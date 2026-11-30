@@ -1,0 +1,581 @@
+// House Hunt — shows what's near a house address, using free OpenStreetMap data.
+// Map: Leaflet + OSM tiles. Address autocomplete: Photon. Places: Nominatim.
+
+// Each category has a `search` recipe: a list of steps. A step runs one Nominatim
+// query `q` in a box around the house and keeps a hit when all of its filters pass:
+//   name — regex on the place name
+//   tags — regex on "category=type religion=…"
+// `q` is free text ("walmart") or an OpenStreetMap tag in brackets ("[amenity=school]").
+// Category-level `exclude` drops places whose name matches.
+// `sizeSplit` colours places by footprint (used to tell big plazas from small ones).
+const DEFAULT_CATEGORIES = [
+  {
+    id: "schools", label: "Schools", icon: "🏫", color: "#f9ab00",
+    search: [{ q: "[amenity=school]" }],
+  },
+  {
+    id: "walmart", label: "Walmart", icon: "🛒", color: "#1a73e8",
+    search: [{ q: "walmart", tags: "^shop=" }],
+  },
+  {
+    id: "community", label: "Community centre", icon: "🏛️", color: "#9334e6",
+    search: [
+      { q: "[amenity=community_centre]" },
+      { q: "[leisure=sports_centre]", name: "community|recreation|rec cent|ymca" },
+    ],
+  },
+  {
+    id: "plazas", label: "Plazas", icon: "🏬", color: "#1098ad",
+    fallbackName: "Retail plaza (unnamed)",
+    sizeSplit: { area: 40000, big: { label: "large", color: "#0b5c6b" }, small: { label: "small", color: "#4dd4e6" } },
+    search: [{ q: "[landuse=retail]" }, { q: "plaza", tags: "^(landuse|shop|place|building)=" }],
+  },
+  {
+    id: "malls", label: "Shopping mall", icon: "🛍️", color: "#e8710a",
+    search: [{ q: "[shop=mall]" }],
+  },
+  {
+    id: "indian-grocery", label: "Indian grocery store", icon: "🥭", color: "#188038",
+    exclude: "west indian|caribbean|african",
+    search: ["supermarket", "convenience", "greengrocer", "grocery", "spices"].map((shop) => ({
+      q: `[shop=${shop}]`,
+      name: "indian|india|desi|punjab|patel|bombay|apna|subzi|sabzi|sabji|mandi|panchvati|masala|spice|asian food|foodasia|kerala|chalo|luxshi|best price|fruiticana|singh|gujarat|tamil|lanka|iqbal|bazaar|sweets",
+    })),
+  },
+  {
+    id: "temple", label: "Temple", icon: "🛕", color: "#d93025",
+    search: [
+      { q: "[amenity=place_of_worship]", tags: "religion=(hindu|jain)" },
+      { q: "[amenity=place_of_worship]", name: "mandir|temple" },
+      { q: "mandir" },
+    ],
+  },
+];
+
+const PALETTE = ["#5f6368", "#c5221f", "#137333", "#1967d2", "#b06000", "#7627bb", "#007b83", "#b80672"];
+const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
+const PHOTON_URL = "https://photon.komoot.io/api/";
+const PAGE_SIZE = 50;       // Nominatim's maximum per request
+const MAX_PAGES = 5;        // up to 250 places per query
+const CACHE_HOURS = 24;
+
+const $ = (id) => document.getElementById(id);
+
+const store = {
+  get(key, fallback) {
+    try { const v = localStorage.getItem("hh." + key); return v === null ? fallback : JSON.parse(v); }
+    catch { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem("hh." + key, JSON.stringify(value)); } catch { /* storage full or unavailable */ }
+  },
+};
+
+const state = {
+  categories: store.get("categories.v4", null) || DEFAULT_CATEGORIES.map((c) => ({ ...c, enabled: true })),
+  myPlaces: store.get("myplaces", []),   // places you pinned yourself: { id, name, address, lat, lng, catId }
+  results: {},   // category id -> [{ name, address, pos, dist, marker, color }]
+  errors: {},    // category id -> message
+  open: {},      // category id -> list expanded?
+  home: null,    // { lat, lng, address }
+  map: null, homeMarker: null, circle: null,
+};
+
+// ---------- helpers ----------
+
+function setStatus(text, isError = false) {
+  $("status").textContent = text;
+  $("status").classList.toggle("error", isError);
+}
+
+function radiusMeters() {
+  const n = Number($("radius").value);
+  return $("unit").value === "mi" ? n * 1609.344 : n * 1000;
+}
+
+function formatDist(meters) {
+  const v = $("unit").value === "mi" ? meters / 1609.344 : meters / 1000;
+  return `${v.toFixed(1)} ${$("unit").value}`;
+}
+
+function haversine(a, b) {
+  const R = 6371000, rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+function boundsAround(center, meters) {
+  const dLat = meters / 111320;
+  const dLng = meters / (111320 * Math.cos(center.lat * Math.PI / 180));
+  return { north: center.lat + dLat, south: center.lat - dLat, east: center.lng + dLng, west: center.lng - dLng };
+}
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+function pinIcon(icon, color, home = false) {
+  const pin = el("div", { className: home ? "pin home" : "pin", textContent: icon });
+  if (color) pin.style.background = color;
+  const size = home ? 44 : 32;
+  return L.divIcon({ html: pin, className: "pin-wrap", iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2] });
+}
+
+function saveCategories() { store.set("categories.v4", state.categories); }
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- data sources ----------
+
+// Nominatim allows one request per second, so every call goes through this queue.
+let nominatimQueue = Promise.resolve();
+function nominatim(params) {
+  const run = async () => {
+    const res = await fetch(`${NOMINATIM_URL}?${new URLSearchParams({ format: "jsonv2", ...params })}`);
+    if (!res.ok) throw new Error(`search returned ${res.status}`);
+    return res.json();
+  };
+  const result = nominatimQueue.then(run);
+  nominatimQueue = result.catch(() => {}).then(() => sleep(1100));
+  return result;
+}
+
+async function geocode(address) {
+  const [hit] = await nominatim({ q: address, limit: 1 });
+  return hit ? { lat: Number(hit.lat), lng: Number(hit.lon), address: hit.display_name } : null;
+}
+
+// Search results are remembered for a day, so repeat searches are instant
+// and don't hit the free server again.
+const cache = store.get("cache", {});
+for (const key of Object.keys(cache)) {
+  if (Date.now() - cache[key].at > CACHE_HOURS * 3600 * 1000) delete cache[key];
+}
+const inFlight = new Map();
+
+// Every place matching `q` inside the box, fetched page by page.
+function placesInBox(q, box) {
+  const viewbox = [box.west, box.north, box.east, box.south].map((n) => n.toFixed(4)).join(",");
+  const key = `${q}|${viewbox}`;
+  if (cache[key]) return Promise.resolve(cache[key].hits);
+  if (inFlight.has(key)) return inFlight.get(key);
+
+  const job = (async () => {
+    const hits = [];
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const batch = await nominatim({
+        q, viewbox, bounded: 1, limit: PAGE_SIZE, extratags: 1,
+        exclude_place_ids: hits.map((h) => h.id).join(","),
+      });
+      for (const h of batch) {
+        const [south, north, west, east] = (h.boundingbox || []).map(Number);
+        const parts = h.display_name.split(",").map((x) => x.trim());
+        hits.push({
+          id: h.place_id,
+          name: h.name || "",
+          address: parts.slice(h.name ? 1 : 0, h.name ? 4 : 3).join(", "),
+          lat: Number(h.lat), lng: Number(h.lon),
+          tags: `${h.category}=${h.type} religion=${h.extratags?.religion || ""}`,
+          // Footprint in square metres, from the outline's bounding box.
+          area: Number.isFinite(south) ? haversine({ lat: south, lng: west }, { lat: north, lng: west }) * haversine({ lat: south, lng: west }, { lat: south, lng: east }) : 0,
+          osmUrl: `https://www.openstreetmap.org/${h.osm_type}/${h.osm_id}`,
+        });
+      }
+      if (batch.length < PAGE_SIZE) break;
+    }
+    cache[key] = { at: Date.now(), hits };
+    store.set("cache", cache);
+    return hits;
+  })();
+  inFlight.set(key, job);
+  job.catch(() => {}).then(() => inFlight.delete(key));
+  return job;
+}
+
+async function findPlaces(cat, home, radius) {
+  const box = boundsAround(home, radius);
+  const steps = cat.search || [{ q: cat.query || cat.label }];
+  const out = [];
+  for (const step of steps) {
+    const nameRe = step.name ? new RegExp(step.name, "i") : null;
+    const tagsRe = step.tags ? new RegExp(step.tags) : null;
+    for (const h of await placesInBox(step.q, box)) {
+      if (nameRe && !nameRe.test(h.name)) continue;
+      if (tagsRe && !tagsRe.test(h.tags)) continue;
+      out.push({ ...h, pos: { lat: h.lat, lng: h.lng } });
+    }
+  }
+  return out;
+}
+
+// ---------- searching ----------
+
+async function searchAddress() {
+  const address = $("address").value.trim();
+  if (!address) return;
+  hideSuggestions();
+  setStatus("Finding address…");
+  try {
+    const home = await geocode(address);
+    if (!home) { setStatus("Couldn't find that address. Try adding the city or postal code.", true); return; }
+    setHome(home, address);
+  } catch (err) {
+    setStatus(`Address lookup failed: ${err.message}`, true);
+  }
+}
+
+function setHome(home, typed) {
+  state.home = home;
+  store.set("address", typed);
+  store.set("home", home);
+  drawHome();
+  refreshAll();
+}
+
+function drawHome() {
+  if (state.homeMarker) state.homeMarker.remove();
+  state.homeMarker = L.marker(state.home, { icon: pinIcon("🏠", null, true), zIndexOffset: 1000, title: state.home.address })
+    .bindPopup(el("div", { className: "info" }, el("b", { textContent: "The house" }), el("div", { textContent: state.home.address })))
+    .addTo(state.map);
+  if (state.circle) state.circle.remove();
+  state.circle = L.circle(state.home, { radius: radiusMeters(), color: "#1a73e8", weight: 1, fillOpacity: 0.05, interactive: false }).addTo(state.map);
+  state.map.fitBounds(state.circle.getBounds());
+}
+
+async function refreshAll() {
+  if (!state.home) return;
+  const home = state.home;
+  clearResults();
+  renderCategories();
+  const enabled = state.categories.filter((c) => c.enabled);
+  let done = 0;
+  setStatus(`Searching ${enabled.length} categories…`);
+  await Promise.all(enabled.map(async (cat) => {
+    await fetchCategory(cat);
+    if (state.home === home) setStatus(`Searching… ${++done} of ${enabled.length} categories done`);
+  }));
+  if (state.home !== home) return;
+  const total = Object.values(state.results).reduce((n, list) => n + list.length, 0);
+  const failed = Object.keys(state.errors).length;
+  setStatus(`${total} places within ${$("radius").value} ${$("unit").value}` + (failed ? ` · ${failed} categories failed, untick and tick them to retry` : ""), failed > 0);
+}
+
+function clearResults(id) {
+  const ids = id ? [id] : [...new Set([...Object.keys(state.results), ...Object.keys(state.errors)])];
+  for (const key of ids) {
+    (state.results[key] || []).forEach((r) => r.marker.remove());
+    delete state.results[key];
+    delete state.errors[key];
+  }
+}
+
+async function fetchCategory(cat) {
+  const home = state.home, radius = radiusMeters();
+  let found = [];
+  let error = null;
+  try {
+    found = await findPlaces(cat, home, radius);
+  } catch (err) {
+    console.error(`Search failed for ${cat.label}`, err);
+    error = err.message;
+  }
+
+  // The house or radius may have changed while this request was in flight.
+  if (state.home !== home || radiusMeters() !== radius) return;
+
+  // Places you pinned yourself come first so they win over duplicates.
+  const mine = state.myPlaces.filter((p) => p.catId === cat.id)
+    .map((p) => ({ name: p.name, address: p.address, pos: { lat: p.lat, lng: p.lng }, area: 0, myId: p.id }));
+
+  const seen = new Set();
+  const list = [];
+  const excludeRe = cat.exclude ? new RegExp(cat.exclude, "i") : null;
+  for (const p of [...mine, ...found]) {
+    if (excludeRe && !p.myId && excludeRe.test(p.name)) continue;
+    const dist = haversine(home, p.pos);
+    if (dist > radius) continue;
+    // The same place is often mapped twice (a point and a building outline).
+    const keys = [p.osmUrl, p.name && `${p.name.toLowerCase()}|${p.pos.lat.toFixed(3)}|${p.pos.lng.toFixed(3)}`].filter(Boolean);
+    if (keys.some((k) => seen.has(k))) continue;
+    keys.forEach((k) => seen.add(k));
+    const size = cat.sizeSplit ? (p.area >= cat.sizeSplit.area ? cat.sizeSplit.big : cat.sizeSplit.small) : null;
+    list.push({ ...p, name: p.name || cat.fallbackName || cat.label, dist, color: size ? size.color : cat.color, sizeLabel: size ? size.label : "" });
+  }
+  list.sort((a, b) => a.dist - b.dist);
+
+  clearResults(cat.id);
+  if (error) state.errors[cat.id] = error;
+  state.results[cat.id] = list.map((r) => {
+    r.marker = L.marker(r.pos, { icon: pinIcon(cat.icon, r.color), title: r.name }).bindPopup(() => infoContent(cat, r));
+    if (cat.enabled) r.marker.addTo(state.map);
+    return r;
+  });
+  renderCategories();
+}
+
+function infoContent(cat, r) {
+  const dirUrl = `https://www.google.com/maps/dir/?api=1&origin=${state.home.lat},${state.home.lng}&destination=${r.pos.lat},${r.pos.lng}`;
+  const kind = r.sizeLabel ? `${cat.label} (${r.sizeLabel})` : cat.label;
+  const links = el("div", {}, el("a", { href: dirUrl, target: "_blank", rel: "noopener", textContent: "Directions" }));
+  if (r.osmUrl) links.append(el("a", { href: r.osmUrl, target: "_blank", rel: "noopener", textContent: "Details" }));
+  if (r.myId) {
+    const remove = el("a", { href: "#", textContent: "Remove my pin" });
+    remove.addEventListener("click", (e) => { e.preventDefault(); removeMyPlace(r.myId, cat); });
+    links.append(remove);
+  }
+  return el("div", { className: "info" },
+    el("b", { textContent: r.name }),
+    el("div", { className: "meta", textContent: `${cat.icon} ${kind} · ${formatDist(r.dist)} away${r.myId ? " · added by you" : ""}` }),
+    el("div", { textContent: r.address }),
+    links);
+}
+
+// ---------- address autocomplete ----------
+
+let suggestTimer = null, suggestSeq = 0, suggestions = [], activeSuggestion = -1;
+
+function suggestionLabel(p) {
+  const street = [p.housenumber, p.street].filter(Boolean).join(" ");
+  const first = p.name && p.name !== street ? [p.name, street] : [street];
+  return [...first, p.city || p.town || p.village, p.state, p.postcode, p.country].filter(Boolean).join(", ");
+}
+
+async function fetchSuggestions(text) {
+  const seq = ++suggestSeq;
+  const params = new URLSearchParams({ q: text, limit: 6, lang: "en" });
+  // Prefer matches near the current house, if there is one.
+  if (state.home) { params.set("lat", state.home.lat); params.set("lon", state.home.lng); }
+  try {
+    const res = await fetch(`${PHOTON_URL}?${params}`);
+    if (!res.ok || seq !== suggestSeq) return;
+    const json = await res.json();
+    if (seq !== suggestSeq) return;
+    const seen = new Set();
+    suggestions = json.features.map((f) => ({
+      label: suggestionLabel(f.properties),
+      lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0],
+    })).filter((s) => s.label && !seen.has(s.label) && seen.add(s.label));
+    activeSuggestion = -1;
+    renderSuggestions();
+  } catch { /* autocomplete is optional; typing the full address still works */ }
+}
+
+function renderSuggestions() {
+  const ul = $("suggestions");
+  ul.replaceChildren(...suggestions.map((s, i) => {
+    const li = el("li", { textContent: s.label, className: i === activeSuggestion ? "active" : "" });
+    // mousedown fires before the input loses focus
+    li.addEventListener("mousedown", (e) => { e.preventDefault(); pickSuggestion(s); });
+    return li;
+  }));
+  ul.hidden = suggestions.length === 0;
+}
+
+function hideSuggestions() {
+  clearTimeout(suggestTimer);
+  suggestSeq++;
+  suggestions = [];
+  renderSuggestions();
+}
+
+function pickSuggestion(s) {
+  $("address").value = s.label;
+  hideSuggestions();
+  setHome({ lat: s.lat, lng: s.lng, address: s.label }, s.label);
+}
+
+$("address").addEventListener("input", () => {
+  clearTimeout(suggestTimer);
+  const text = $("address").value.trim();
+  if (text.length < 3) { hideSuggestions(); return; }
+  suggestTimer = setTimeout(() => fetchSuggestions(text), 250);
+});
+
+$("address").addEventListener("keydown", (e) => {
+  if (!suggestions.length) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    const step = e.key === "ArrowDown" ? 1 : -1;
+    activeSuggestion = (activeSuggestion + step + suggestions.length) % suggestions.length;
+    renderSuggestions();
+  } else if (e.key === "Enter" && activeSuggestion >= 0) {
+    e.preventDefault();
+    pickSuggestion(suggestions[activeSuggestion]);
+  } else if (e.key === "Escape") {
+    hideSuggestions();
+  }
+});
+
+$("address").addEventListener("blur", hideSuggestions);
+
+// ---------- sidebar ----------
+
+function renderCategories() {
+  const ul = $("categories");
+  ul.replaceChildren();
+  for (const cat of state.categories) {
+    const list = state.results[cat.id];
+    const error = state.errors[cat.id];
+    const toggle = el("input", { type: "checkbox", checked: cat.enabled, title: "Show on map" });
+    toggle.addEventListener("change", () => toggleCategory(cat, toggle.checked));
+
+    const badge = el("span", { className: "badge", textContent: cat.icon });
+    badge.style.background = cat.color;
+
+    const name = el("span", { className: "cat-name", textContent: cat.label, title: "Show / hide the list" });
+    name.addEventListener("click", () => { state.open[cat.id] = !state.open[cat.id]; renderCategories(); });
+
+    const count = el("span", { className: "cat-count", textContent: error ? "!" : list ? String(list.length) : "" });
+    const remove = el("button", { type: "button", className: "cat-remove", textContent: "✕", title: `Remove ${cat.label}` });
+    remove.addEventListener("click", () => removeCategory(cat));
+
+    const li = el("li", { className: "cat" }, el("div", { className: "cat-head" }, toggle, badge, name, count, remove));
+
+    if (cat.sizeSplit) {
+      const legend = el("div", { className: "legend" });
+      for (const size of [cat.sizeSplit.big, cat.sizeSplit.small]) {
+        const dot = el("span", { className: "dot" });
+        dot.style.background = size.color;
+        legend.append(dot, `${size.label}  `);
+      }
+      li.append(legend);
+    }
+
+    if (list && cat.enabled && state.open[cat.id]) {
+      const places = el("ul", { className: "places" });
+      if (!list.length) {
+        places.append(el("li", { className: "empty", textContent: error ? `Search failed: ${error}` : "None found in range" }));
+      }
+      for (const r of list) {
+        const dot = el("span", { className: "dot" });
+        dot.style.background = r.color;
+        const item = el("li", {},
+          el("span", { className: "p-name" }, dot, r.name),
+          el("span", { className: "p-dist", textContent: formatDist(r.dist) }));
+        item.addEventListener("click", () => { state.map.panTo(r.pos); r.marker.openPopup(); });
+        places.append(item);
+      }
+      li.append(places);
+    }
+    ul.append(li);
+  }
+
+  // Keep the "pin a missing place" category picker in step with the list.
+  const select = $("place-cat");
+  const chosen = select.value;
+  select.replaceChildren(...state.categories.map((c) => el("option", { value: c.id, textContent: `${c.icon} ${c.label}` })));
+  if (state.categories.some((c) => c.id === chosen)) select.value = chosen;
+}
+
+function toggleCategory(cat, enabled) {
+  cat.enabled = enabled;
+  saveCategories();
+  const list = state.results[cat.id];
+  if (list && !state.errors[cat.id]) list.forEach((r) => (enabled ? r.marker.addTo(state.map) : r.marker.remove()));
+  else if (enabled && state.home) fetchCategory(cat);
+  renderCategories();
+}
+
+function removeCategory(cat) {
+  clearResults(cat.id);
+  state.categories = state.categories.filter((c) => c !== cat);
+  saveCategories();
+  renderCategories();
+}
+
+function addCategory(icon, label, query) {
+  const cat = {
+    id: `custom-${Date.now()}`,
+    label, icon,
+    color: PALETTE[state.categories.length % PALETTE.length],
+    query: query || label,
+    enabled: true,
+  };
+  state.categories.push(cat);
+  state.open[cat.id] = true;
+  saveCategories();
+  renderCategories();
+  if (state.home) fetchCategory(cat);
+}
+
+// ---------- pinning places the map data is missing ----------
+
+async function addMyPlace(name, address, catId) {
+  const note = $("place-note");
+  note.textContent = "Looking up that address…";
+  note.classList.remove("error");
+  try {
+    const hit = await geocode(address);
+    if (!hit) { note.textContent = "Couldn't find that address."; note.classList.add("error"); return false; }
+    state.myPlaces.push({ id: `mine-${Date.now()}`, name, address, lat: hit.lat, lng: hit.lng, catId });
+    store.set("myplaces", state.myPlaces);
+    note.textContent = `Pinned ${name}.`;
+    const cat = state.categories.find((c) => c.id === catId);
+    if (cat && state.home) { state.open[cat.id] = true; fetchCategory(cat); }
+    return true;
+  } catch (err) {
+    note.textContent = `Lookup failed: ${err.message}`;
+    note.classList.add("error");
+    return false;
+  }
+}
+
+function removeMyPlace(id, cat) {
+  state.myPlaces = state.myPlaces.filter((p) => p.id !== id);
+  store.set("myplaces", state.myPlaces);
+  state.map.closePopup();
+  if (state.home) fetchCategory(cat);
+}
+
+// ---------- events ----------
+
+$("address-form").addEventListener("submit", (e) => { e.preventDefault(); searchAddress(); });
+
+$("add-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const label = $("add-label").value.trim();
+  if (!label) return;
+  addCategory($("add-icon").value.trim() || "📍", label, $("add-query").value.trim());
+  e.target.reset();
+});
+
+$("place-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = $("place-name").value.trim(), address = $("place-address").value.trim();
+  if (!name || !address) return;
+  if (await addMyPlace(name, address, $("place-cat").value)) { $("place-name").value = ""; $("place-address").value = ""; }
+});
+
+$("reset-list").addEventListener("click", () => {
+  clearResults();
+  state.categories = DEFAULT_CATEGORIES.map((c) => ({ ...c, enabled: true }));
+  saveCategories();
+  renderCategories();
+  if (state.home) refreshAll();
+});
+
+for (const id of ["radius", "unit"]) {
+  $(id).addEventListener("change", () => {
+    store.set(id, $(id).value);
+    if (state.home) { drawHome(); refreshAll(); }
+  });
+}
+
+function init() {
+  $("address").value = store.get("address", "");
+  $("radius").value = store.get("radius", "5");
+  $("unit").value = store.get("unit", "km");
+  state.map = L.map("map").setView([20, 0], 2);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  }).addTo(state.map);
+  renderCategories();
+  const home = store.get("home", null);
+  if ($("address").value && home) { state.home = home; drawHome(); refreshAll(); }
+}
+
+init();
