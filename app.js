@@ -50,11 +50,18 @@ const DEFAULT_CATEGORIES = [
       { q: "mandir" },
     ],
   },
+  {
+    // Stations are sparse, so this looks at least 15 km out whatever radius is chosen.
+    id: "go-train", label: "GO train station", icon: "🚆", color: "#00853f",
+    minRadius: 15000, suffix: " GO",
+    search: [{ q: "[railway=station]", tags: "network=.*GO Transit" }],
+  },
 ];
 
 const PALETTE = ["#5f6368", "#c5221f", "#137333", "#1967d2", "#b06000", "#7627bb", "#007b83", "#b80672"];
 const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
 const PHOTON_URL = "https://photon.komoot.io/api/";
+const OSRM_URL = "https://router.project-osrm.org/route/v1/driving/";
 const PAGE_SIZE = 50;       // Nominatim's maximum per request
 const MAX_PAGES = 5;        // up to 250 places per query
 const CACHE_HOURS = 24;
@@ -76,6 +83,10 @@ const state = {
   myPlaces: store.get("myplaces", []),   // places you pinned yourself: { id, name, address, lat, lng, catId }
   results: {},   // category id -> [{ name, address, pos, dist, marker, color }]
   errors: {},    // category id -> message
+  history: store.get("history", []),   // addresses searched before: { label, home, at }
+  loading: new Set(),  // category ids still being searched
+  routes: {},    // category id -> { line, place } driving route to the closest place
+  pickedRoute: null,   // route line for a place you clicked
   open: {},      // category id -> list expanded?
   home: null,    // { lat, lng, address }
   map: null, homeMarker: null, circle: null,
@@ -126,6 +137,16 @@ function pinIcon(icon, color, home = false) {
 
 function saveCategories() { store.set("categories.v4", state.categories); }
 
+// A saved list keeps your edits, but still picks up defaults added to the app later.
+(function addNewDefaults() {
+  const seen = store.get("defaultsSeen", null) || ["schools", "walmart", "community", "plazas", "malls", "indian-grocery", "temple"];
+  for (const d of DEFAULT_CATEGORIES) {
+    if (!seen.includes(d.id) && !state.categories.some((c) => c.id === d.id)) state.categories.push({ ...d, enabled: true });
+  }
+  store.set("defaultsSeen", DEFAULT_CATEGORIES.map((d) => d.id));
+  saveCategories();
+})();
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- data sources ----------
@@ -134,9 +155,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let nominatimQueue = Promise.resolve();
 function nominatim(params) {
   const run = async () => {
-    const res = await fetch(`${NOMINATIM_URL}?${new URLSearchParams({ format: "jsonv2", ...params })}`);
-    if (!res.ok) throw new Error(`search returned ${res.status}`);
-    return res.json();
+    // The free server sometimes answers "too busy"; wait and try again.
+    for (let attempt = 1; ; attempt++) {
+      const res = await fetch(`${NOMINATIM_URL}?${new URLSearchParams({ format: "jsonv2", ...params })}`);
+      if (res.ok) return res.json();
+      if (attempt === 3 || (res.status !== 429 && res.status < 500)) throw new Error(`search returned ${res.status}`);
+      await sleep(2500 * attempt);
+    }
   };
   const result = nominatimQueue.then(run);
   nominatimQueue = result.catch(() => {}).then(() => sleep(1100));
@@ -178,7 +203,7 @@ function placesInBox(q, box) {
           name: h.name || "",
           address: parts.slice(h.name ? 1 : 0, h.name ? 4 : 3).join(", "),
           lat: Number(h.lat), lng: Number(h.lon),
-          tags: `${h.category}=${h.type} religion=${h.extratags?.religion || ""}`,
+          tags: `${h.category}=${h.type} religion=${h.extratags?.religion || ""} network=${h.extratags?.network || ""}`,
           // Footprint in square metres, from the outline's bounding box.
           area: Number.isFinite(south) ? haversine({ lat: south, lng: west }, { lat: north, lng: west }) * haversine({ lat: south, lng: west }, { lat: south, lng: east }) : 0,
           osmUrl: `https://www.openstreetmap.org/${h.osm_type}/${h.osm_id}`,
@@ -211,6 +236,29 @@ async function findPlaces(cat, home, radius) {
   return out;
 }
 
+// Driving route between two points, from the free OSRM demo server.
+// Times assume free-flowing traffic.
+const routeCache = new Map();
+function drivingRoute(from, to) {
+  const key = `${from.lng},${from.lat};${to.lng},${to.lat}`;
+  if (!routeCache.has(key)) {
+    const job = (async () => {
+      const res = await fetch(`${OSRM_URL}${key}?overview=full&geometries=geojson`);
+      if (!res.ok) throw new Error(`routing returned ${res.status}`);
+      const route = (await res.json()).routes?.[0];
+      if (!route) throw new Error("no driving route found");
+      return { meters: route.distance, seconds: route.duration, path: route.geometry.coordinates.map(([lng, lat]) => [lat, lng]) };
+    })();
+    job.catch(() => routeCache.delete(key));
+    routeCache.set(key, job);
+  }
+  return routeCache.get(key);
+}
+
+function formatDrive(drive) {
+  return `${formatDist(drive.meters)} · ${Math.max(1, Math.round(drive.seconds / 60))} min drive`;
+}
+
 // ---------- searching ----------
 
 async function searchAddress() {
@@ -231,8 +279,36 @@ function setHome(home, typed) {
   state.home = home;
   store.set("address", typed);
   store.set("home", home);
+  rememberAddress(home, typed);
   drawHome();
   refreshAll();
+}
+
+// ---------- address history ----------
+
+const MAX_HISTORY = 15;
+
+function rememberAddress(home, typed) {
+  const same = (h) => Math.abs(h.home.lat - home.lat) < 1e-5 && Math.abs(h.home.lng - home.lng) < 1e-5;
+  state.history = [{ label: home.address || typed, home, at: Date.now() }, ...state.history.filter((h) => !same(h))].slice(0, MAX_HISTORY);
+  store.set("history", state.history);
+  renderHistory();
+}
+
+function renderHistory() {
+  $("history-box").hidden = state.history.length === 0;
+  $("history").replaceChildren(...state.history.map((h) => {
+    const current = state.home && h.home.lat === state.home.lat && h.home.lng === state.home.lng;
+    const name = el("span", { className: "h-name", textContent: h.label, title: h.label });
+    name.addEventListener("click", () => { $("address").value = h.label; setHome(h.home, h.label); });
+    const remove = el("button", { type: "button", className: "cat-remove", textContent: "✕", title: "Forget this address" });
+    remove.addEventListener("click", () => {
+      state.history = state.history.filter((x) => x !== h);
+      store.set("history", state.history);
+      renderHistory();
+    });
+    return el("li", { className: current ? "current" : "" }, name, remove);
+  }));
 }
 
 function drawHome() {
@@ -252,13 +328,15 @@ async function refreshAll() {
   renderCategories();
   const enabled = state.categories.filter((c) => c.enabled);
   let done = 0;
-  setStatus(`Searching ${enabled.length} categories…`);
+  const progress = () => setStatus(`Searching… ${done} of ${enabled.length} categories done. A new address takes about 30 seconds.`);
+  progress();
   await Promise.all(enabled.map(async (cat) => {
     await fetchCategory(cat);
-    if (state.home === home) setStatus(`Searching… ${++done} of ${enabled.length} categories done`);
+    done++;
+    if (state.home === home) progress();
   }));
   if (state.home !== home) return;
-  const total = Object.values(state.results).reduce((n, list) => n + list.length, 0);
+  const total = Object.values(state.results).reduce((n, list) => n + list.filter((r) => r.dist <= radiusMeters()).length, 0);
   const failed = Object.keys(state.errors).length;
   setStatus(`${total} places within ${$("radius").value} ${$("unit").value}` + (failed ? ` · ${failed} categories failed, untick and tick them to retry` : ""), failed > 0);
 }
@@ -267,24 +345,31 @@ function clearResults(id) {
   const ids = id ? [id] : [...new Set([...Object.keys(state.results), ...Object.keys(state.errors)])];
   for (const key of ids) {
     (state.results[key] || []).forEach((r) => r.marker.remove());
+    if (state.routes[key]) state.routes[key].line.remove();
     delete state.results[key];
     delete state.errors[key];
+    delete state.routes[key];
   }
+  if (state.pickedRoute && !id) { state.pickedRoute.remove(); state.pickedRoute = null; }
 }
 
 async function fetchCategory(cat) {
-  const home = state.home, radius = radiusMeters();
+  const home = state.home, chosenRadius = radiusMeters();
+  const radius = Math.max(chosenRadius, cat.minRadius || 0);
   let found = [];
   let error = null;
+  state.loading.add(cat.id);
+  renderCategories();
   try {
     found = await findPlaces(cat, home, radius);
   } catch (err) {
     console.error(`Search failed for ${cat.label}`, err);
     error = err.message;
   }
+  state.loading.delete(cat.id);
 
   // The house or radius may have changed while this request was in flight.
-  if (state.home !== home || radiusMeters() !== radius) return;
+  if (state.home !== home || radiusMeters() !== chosenRadius) return;
 
   // Places you pinned yourself come first so they win over duplicates.
   const mine = state.myPlaces.filter((p) => p.catId === cat.id)
@@ -302,7 +387,9 @@ async function fetchCategory(cat) {
     if (keys.some((k) => seen.has(k))) continue;
     keys.forEach((k) => seen.add(k));
     const size = cat.sizeSplit ? (p.area >= cat.sizeSplit.area ? cat.sizeSplit.big : cat.sizeSplit.small) : null;
-    list.push({ ...p, name: p.name || cat.fallbackName || cat.label, dist, color: size ? size.color : cat.color, sizeLabel: size ? size.label : "" });
+    let name = p.name || cat.fallbackName || cat.label;
+    if (cat.suffix && p.name && !new RegExp(`\\b${cat.suffix.trim()}\\b`).test(name)) name += cat.suffix;
+    list.push({ ...p, name, dist, color: size ? size.color : cat.color, sizeLabel: size ? size.label : "" });
   }
   list.sort((a, b) => a.dist - b.dist);
 
@@ -310,10 +397,46 @@ async function fetchCategory(cat) {
   if (error) state.errors[cat.id] = error;
   state.results[cat.id] = list.map((r) => {
     r.marker = L.marker(r.pos, { icon: pinIcon(cat.icon, r.color), title: r.name }).bindPopup(() => infoContent(cat, r));
+    r.marker.on("popupopen", () => showPickedRoute(cat, r));
     if (cat.enabled) r.marker.addTo(state.map);
     return r;
   });
   renderCategories();
+  if (list.length) drawClosestRoute(cat, list[0], home);
+}
+
+// Line along the roads from the house to the closest place in a category,
+// labelled with the driving distance and time.
+async function drawClosestRoute(cat, r, home) {
+  try {
+    r.drive = await drivingRoute(home, r.pos);
+  } catch (err) {
+    console.warn(`No driving route for ${cat.label}`, err);
+    return;
+  }
+  // Results may have been replaced while the route was loading.
+  if (state.home !== home || state.results[cat.id]?.[0] !== r) return;
+  if (state.routes[cat.id]) state.routes[cat.id].line.remove();
+  const line = L.polyline(r.drive.path, { color: cat.color, weight: 5, opacity: 0.85 });
+  line.on("click", () => r.marker.openPopup());
+  // The label sits on the destination pin, so labels for different categories don't pile up.
+  r.marker.bindTooltip(`${cat.icon} ${formatDrive(r.drive)}`, { permanent: true, direction: "top", offset: [0, -16], className: "route-label" });
+  state.routes[cat.id] = { line, place: r };
+  if (cat.enabled) line.addTo(state.map);
+  renderCategories();
+}
+
+// Clicking any other place shows its driving route too, as a dashed line.
+async function showPickedRoute(cat, r) {
+  if (state.pickedRoute) { state.pickedRoute.remove(); state.pickedRoute = null; }
+  if (state.routes[cat.id]?.place === r) return;   // already drawn as the closest
+  const home = state.home;
+  try {
+    r.drive = await drivingRoute(home, r.pos);
+  } catch { return; }
+  if (state.home !== home || !r.marker.isPopupOpen()) return;
+  r.marker.setPopupContent(infoContent(cat, r));
+  state.pickedRoute = L.polyline(r.drive.path, { color: r.color, weight: 4, opacity: 0.9, dashArray: "6 8" }).addTo(state.map);
 }
 
 function infoContent(cat, r) {
@@ -328,7 +451,8 @@ function infoContent(cat, r) {
   }
   return el("div", { className: "info" },
     el("b", { textContent: r.name }),
-    el("div", { className: "meta", textContent: `${cat.icon} ${kind} · ${formatDist(r.dist)} away${r.myId ? " · added by you" : ""}` }),
+    el("div", { className: "meta", textContent: `${cat.icon} ${kind}${r.myId ? " · added by you" : ""}` }),
+    el("div", { className: "drive", textContent: r.drive ? `🚗 ${formatDrive(r.drive)}` : `${formatDist(r.dist)} in a straight line` }),
     el("div", { textContent: r.address }),
     links);
 }
@@ -428,11 +552,20 @@ function renderCategories() {
     const name = el("span", { className: "cat-name", textContent: cat.label, title: "Show / hide the list" });
     name.addEventListener("click", () => { state.open[cat.id] = !state.open[cat.id]; renderCategories(); });
 
-    const count = el("span", { className: "cat-count", textContent: error ? "!" : list ? String(list.length) : "" });
+    const count = el("span", { className: "cat-count", textContent: state.loading.has(cat.id) ? "searching…" : error ? "!" : list ? String(list.length) : "" });
     const remove = el("button", { type: "button", className: "cat-remove", textContent: "✕", title: `Remove ${cat.label}` });
     remove.addEventListener("click", () => removeCategory(cat));
 
     const li = el("li", { className: "cat" }, el("div", { className: "cat-head" }, toggle, badge, name, count, remove));
+
+    const closest = state.routes[cat.id]?.place;
+    if (closest && cat.enabled) {
+      const line = el("div", { className: "closest", title: "Show on map" },
+        el("span", { className: "closest-name", textContent: `Closest: ${closest.name}` }),
+        el("span", { className: "closest-drive", textContent: `🚗 ${formatDrive(closest.drive)}` }));
+      line.addEventListener("click", () => { state.map.fitBounds(state.routes[cat.id].line.getBounds().pad(0.3)); closest.marker.openPopup(); });
+      li.append(line);
+    }
 
     if (cat.sizeSplit) {
       const legend = el("div", { className: "legend" });
@@ -474,8 +607,11 @@ function toggleCategory(cat, enabled) {
   cat.enabled = enabled;
   saveCategories();
   const list = state.results[cat.id];
-  if (list && !state.errors[cat.id]) list.forEach((r) => (enabled ? r.marker.addTo(state.map) : r.marker.remove()));
-  else if (enabled && state.home) fetchCategory(cat);
+  if (list && !state.errors[cat.id]) {
+    list.forEach((r) => (enabled ? r.marker.addTo(state.map) : r.marker.remove()));
+    const route = state.routes[cat.id];
+    if (route) enabled ? route.line.addTo(state.map) : route.line.remove();
+  } else if (enabled && state.home) fetchCategory(cat);
   renderCategories();
 }
 
@@ -575,7 +711,10 @@ function init() {
   }).addTo(state.map);
   renderCategories();
   const home = store.get("home", null);
+  // Addresses searched before this history existed still get an entry.
+  if (home && !state.history.length) state.history = [{ label: home.address, home, at: Date.now() }];
   if ($("address").value && home) { state.home = home; drawHome(); refreshAll(); }
+  renderHistory();
 }
 
 init();

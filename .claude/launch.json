@@ -4,7 +4,7 @@
     {
       "name": "house-hunt",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "4317"],
+      "runtimeArgs": ["serve.py", "4317"],
       "port": 4317
     }
   ]

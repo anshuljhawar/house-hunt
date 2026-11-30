@@ -127,3 +127,25 @@ main { position: relative; height: 100vh; }
   #sidebar { height: auto; border-right: none; border-bottom: 1px solid var(--line); order: 2; }
   main { height: 60vh; order: 1; }
 }
+
+/* Driving routes */
+.route-label {
+  background: #fff; border: 1px solid rgba(0,0,0,.25); border-radius: 10px;
+  padding: 1px 7px; font: 600 12px system-ui, sans-serif; color: #1f2328;
+  box-shadow: 0 1px 3px rgba(0,0,0,.3); white-space: nowrap;
+}
+.route-label::before { display: none; }
+.info .drive { font-weight: 600; margin-bottom: 4px; }
+.closest { padding: 0 0 8px 34px; margin-top: -4px; cursor: pointer; font-size: 13px; }
+.closest:hover .closest-name { text-decoration: underline; }
+.closest-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.closest-drive { display: block; color: var(--muted); }
+.cat-count { font-size: 12px; }
+
+/* Recent addresses */
+#history-box { margin-top: 14px; }
+#history { list-style: none; margin: 0; padding: 0; }
+#history li { display: flex; align-items: center; gap: 6px; padding: 3px 0; }
+#history .h-name { flex: 1; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#history .h-name:hover { text-decoration: underline; }
+#history li.current .h-name { font-weight: 600; }
