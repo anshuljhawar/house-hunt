@@ -34,8 +34,9 @@ Then open http://localhost:4317.
 - **Driving routes** from the house to the closest place in every category,
   labelled with distance and time. Click any other place to route to it.
 - **Recent addresses** are saved, so you can flip between houses.
-- **Your own categories:** add one with an emoji and a search phrase, or remove
-  the ones you don't care about.
+- **Your own categories:** start typing and pick from suggestions such as
+  Hospital, Park, Gym or Gurdwara, or add anything else with an emoji and a
+  search phrase. Remove the ones you don't care about.
 - **Pin a missing place:** if the map data doesn't know a store or temple, add it
   by name and address.
 

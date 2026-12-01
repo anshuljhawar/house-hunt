@@ -104,6 +104,44 @@ const DEFAULT_CATEGORIES = [
   },
 ];
 
+// Ready-made categories offered as you type in "Add a category". Each one fills in
+// the icon and uses a precise OpenStreetMap recipe instead of a loose text search.
+const worship = (religion) => [{ q: "[amenity=place_of_worship]", tags: `religion=${religion}` }];
+const CATEGORY_PRESETS = [
+  { label: "Hospital", icon: "🏥", search: [{ q: "[amenity=hospital]" }] },
+  { label: "Walk-in clinic / doctor", icon: "🩺", search: [{ q: "[amenity=clinic]" }, { q: "[amenity=doctors]" }], extra: "walk-in clinic" },
+  { label: "Pharmacy", icon: "💊", search: [{ q: "[amenity=pharmacy]" }] },
+  { label: "Dentist", icon: "🦷", search: [{ q: "[amenity=dentist]" }] },
+  { label: "Daycare", icon: "🧸", search: [{ q: "[amenity=childcare]" }, { q: "[amenity=kindergarten]" }], extra: "daycare" },
+  { label: "Library", icon: "📚", search: [{ q: "[amenity=library]" }] },
+  { label: "University / college", icon: "🎓", search: [{ q: "[amenity=university]" }, { q: "[amenity=college]" }] },
+  { label: "Park", icon: "🌳", search: [{ q: "[leisure=park]" }] },
+  { label: "Playground", icon: "🛝", search: [{ q: "[leisure=playground]" }] },
+  { label: "Dog park", icon: "🐕", search: [{ q: "[leisure=dog_park]" }] },
+  { label: "Gym", icon: "🏋️", search: [{ q: "[leisure=fitness_centre]" }], extra: "gym" },
+  { label: "Golf course", icon: "⛳", search: [{ q: "[leisure=golf_course]" }] },
+  { label: "Cinema", icon: "🎬", search: [{ q: "[amenity=cinema]" }] },
+  { label: "Restaurant", icon: "🍽️", search: [{ q: "[amenity=restaurant]" }] },
+  { label: "Cafe", icon: "☕", search: [{ q: "[amenity=cafe]" }] },
+  { label: "Tim Hortons", icon: "🍩", search: [{ q: "tim hortons", tags: "^amenity=" }] },
+  { label: "Supermarket", icon: "🛒", search: [{ q: "[shop=supermarket]" }] },
+  { label: "Costco", icon: "📦", search: [{ q: "costco", tags: "^shop=" }, { q: "[shop=wholesale]", name: "costco" }], exclude: "tire|gas|fuel|pharmacy|optical|liquor" },
+  { label: "Liquor store (LCBO)", icon: "🍷", search: [{ q: "[shop=alcohol]" }] },
+  { label: "Gas station", icon: "⛽", search: [{ q: "[amenity=fuel]" }] },
+  { label: "EV charging", icon: "🔌", search: [{ q: "[amenity=charging_station]" }] },
+  { label: "Bank", icon: "🏦", search: [{ q: "[amenity=bank]" }] },
+  { label: "Post office", icon: "📮", search: [{ q: "[amenity=post_office]" }] },
+  { label: "Bus station", icon: "🚌", search: [{ q: "[amenity=bus_station]" }] },
+  { label: "Train station", icon: "🚉", search: [{ q: "[railway=station]" }] },
+  { label: "Police station", icon: "👮", search: [{ q: "[amenity=police]" }] },
+  { label: "Fire station", icon: "🚒", search: [{ q: "[amenity=fire_station]" }] },
+  { label: "Gurdwara", icon: "🪯", search: worship("sikh"), extra: "gurdwara" },
+  { label: "Mosque", icon: "🕌", search: worship("muslim"), extra: "mosque" },
+  { label: "Church", icon: "⛪", search: worship("christian") },
+  { label: "Synagogue", icon: "🕍", search: worship("jewish") },
+  { label: "Buddhist temple", icon: "☸️", search: worship("buddhist") },
+];
+
 const PALETTE = ["#5f6368", "#c5221f", "#137333", "#1967d2", "#b06000", "#7627bb", "#007b83", "#b80672"];
 const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
 const PHOTON_URL = "https://photon.komoot.io/api/";
@@ -222,8 +260,10 @@ function nominatim(params) {
 }
 
 async function geocode(address) {
-  const [hit] = await nominatim({ q: address, limit: 1 });
-  return hit ? { lat: Number(hit.lat), lng: Number(hit.lon), address: hit.display_name } : null;
+  const [hit] = await nominatim({ q: address, limit: 1, addressdetails: 1 });
+  if (!hit) return null;
+  const a = hit.address || {};
+  return { lat: Number(hit.lat), lng: Number(hit.lon), address: hit.display_name, city: a.city || a.town || a.village || a.municipality || "" };
 }
 
 // Search results are remembered for a day, so repeat searches are instant
@@ -410,6 +450,44 @@ function rememberAddress(home, typed) {
   renderHistory();
 }
 
+// City for an address that was saved before cities were recorded, read from its text:
+// the part just before "… Region / County", or else the part before the province.
+function cityFromLabel(label) {
+  const parts = label.split(",").map((x) => x.trim()).filter(Boolean);
+  const region = parts.findIndex((x) => /\b(region|county|municipality|district|division)\b/i.test(x));
+  if (region > 0) return parts[region - 1];
+  let end = parts.length - 1;                      // drop country, postal code, province
+  if (end >= 0) end--;
+  if (end >= 0 && /\d/.test(parts[end])) end--;
+  if (end >= 0) end--;
+  return end >= 1 ? parts[end] : "";
+}
+
+// "58, Indigo Street, Laurentian West, Kitchener, …" -> "58 Indigo Street"
+function streetFromLabel(label) {
+  const parts = label.split(",").map((x) => x.trim()).filter(Boolean);
+  return /^\d+[a-z]?$/i.test(parts[0]) && parts[1] ? `${parts[0]} ${parts[1]}` : parts[0];
+}
+
+// Tag colours for cities (background, text).
+const CITY_COLORS = [
+  ["#e8f0fe", "#1a56b8"], ["#e6f4ea", "#137333"], ["#fef7e0", "#955a00"], ["#fce8e6", "#b3261e"],
+  ["#f3e8fd", "#7627bb"], ["#e0f7fa", "#00697a"], ["#fde7f3", "#a8176b"], ["#ede7e3", "#5d4037"],
+  ["#e8eaf6", "#3949ab"], ["#f1f8e9", "#4b6b1c"],
+];
+// A city keeps the colour it is first given (remembered in the browser), and a new
+// city takes the colour used least so far, so cities only share once all are in use.
+const cityColorIndex = store.get("cityColors", {});
+function cityColor(city) {
+  const key = city.toLowerCase();
+  if (!(key in cityColorIndex)) {
+    const used = CITY_COLORS.map((_, i) => Object.values(cityColorIndex).filter((v) => v === i).length);
+    cityColorIndex[key] = used.indexOf(Math.min(...used));
+    store.set("cityColors", cityColorIndex);
+  }
+  return CITY_COLORS[cityColorIndex[key] % CITY_COLORS.length];
+}
+
 const HISTORY_SHOWN = 3;   // the rest sit behind a "more" link
 let historyExpanded = false;
 
@@ -423,7 +501,15 @@ function renderHistory() {
   more.classList.toggle("open", historyExpanded);
   $("history").replaceChildren(...shown.map((h) => {
     const current = state.home && h.home.lat === state.home.lat && h.home.lng === state.home.lng;
-    const name = el("span", { className: "h-name", textContent: h.label, title: h.label });
+    const city = h.home.city || cityFromLabel(h.label);
+    const name = el("span", { className: "h-name", title: h.label }, el("span", { className: "h-street", textContent: streetFromLabel(h.label) }));
+    if (city) {
+      const tag = el("span", { className: "city-tag", textContent: city });
+      const [bg, fg] = cityColor(city);
+      tag.style.background = bg;
+      tag.style.color = fg;
+      name.append(tag);
+    }
     name.addEventListener("click", () => { $("address").value = h.label; setHome(h.home, h.label); });
     const remove = el("button", { type: "button", className: "cat-remove", textContent: "✕", title: "Forget this address" });
     remove.addEventListener("click", () => {
@@ -606,6 +692,7 @@ async function fetchSuggestions(text) {
     const seen = new Set();
     suggestions = json.features.map((f) => ({
       label: suggestionLabel(f.properties),
+      city: f.properties.city || f.properties.town || f.properties.village || "",
       lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0],
     })).filter((s) => s.label && !seen.has(s.label) && seen.add(s.label));
     activeSuggestion = -1;
@@ -634,7 +721,7 @@ function hideSuggestions() {
 function pickSuggestion(s) {
   $("address").value = s.label;
   hideSuggestions();
-  setHome({ lat: s.lat, lng: s.lng, address: s.label }, s.label);
+  setHome({ lat: s.lat, lng: s.lng, address: s.label, city: s.city }, s.label);
 }
 
 $("address").addEventListener("input", () => {
@@ -754,14 +841,16 @@ function removeCategory(cat) {
   renderCategories();
 }
 
-function addCategory(icon, label, query) {
+function addCategory(icon, label, query, preset = null) {
   const cat = {
     id: `custom-${Date.now()}`,
     label, icon,
     color: PALETTE[state.categories.length % PALETTE.length],
-    query: query || label,
     enabled: true,
   };
+  // A preset brings its own recipe; anything else is a free-text search.
+  if (preset && !query) Object.assign(cat, { search: preset.search, extra: preset.extra, exclude: preset.exclude });
+  else cat.query = query || label;
   state.categories.push(cat);
   state.open[cat.id] = true;
   saveCategories();
@@ -802,12 +891,67 @@ function removeMyPlace(id, cat) {
 
 $("address-form").addEventListener("submit", (e) => { e.preventDefault(); searchAddress(); });
 
+// ---------- category suggestions ----------
+
+let presetMatches = [], activePreset = -1;
+const presetByLabel = (text) => CATEGORY_PRESETS.find((p) => p.label.toLowerCase() === text.trim().toLowerCase());
+
+function renderPresets() {
+  const ul = $("preset-list");
+  ul.replaceChildren(...presetMatches.map((p, i) => {
+    const li = el("li", { className: i === activePreset ? "active" : "", textContent: `${p.icon}  ${p.label}` });
+    li.addEventListener("mousedown", (e) => { e.preventDefault(); pickPreset(p); });
+    return li;
+  }));
+  ul.hidden = presetMatches.length === 0;
+}
+
+function updatePresets() {
+  const text = $("add-label").value.trim().toLowerCase();
+  const have = new Set(state.categories.map((c) => c.label.toLowerCase()));
+  const pool = CATEGORY_PRESETS.filter((p) => !have.has(p.label.toLowerCase()));
+  // Names starting with what was typed first, then names containing it.
+  presetMatches = [
+    ...pool.filter((p) => p.label.toLowerCase().startsWith(text)),
+    ...pool.filter((p) => text && !p.label.toLowerCase().startsWith(text) && p.label.toLowerCase().includes(text)),
+  ].slice(0, 8);
+  activePreset = -1;
+  renderPresets();
+}
+
+function hidePresets() { presetMatches = []; renderPresets(); }
+
+function pickPreset(p) {
+  $("add-label").value = p.label;
+  $("add-icon").value = p.icon;
+  hidePresets();
+}
+
+$("add-label").addEventListener("input", updatePresets);
+$("add-label").addEventListener("focus", updatePresets);
+$("add-label").addEventListener("blur", hidePresets);
+$("add-label").addEventListener("keydown", (e) => {
+  if (!presetMatches.length) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    activePreset = (activePreset + (e.key === "ArrowDown" ? 1 : -1) + presetMatches.length) % presetMatches.length;
+    renderPresets();
+  } else if (e.key === "Enter" && activePreset >= 0) {
+    e.preventDefault();
+    pickPreset(presetMatches[activePreset]);
+  } else if (e.key === "Escape") {
+    hidePresets();
+  }
+});
+
 $("add-form").addEventListener("submit", (e) => {
   e.preventDefault();
   const label = $("add-label").value.trim();
   if (!label) return;
-  addCategory($("add-icon").value.trim() || "📍", label, $("add-query").value.trim());
+  const preset = presetByLabel(label);
+  addCategory($("add-icon").value.trim() || (preset ? preset.icon : "📍"), label, $("add-query").value.trim(), preset);
   e.target.reset();
+  hidePresets();
 });
 
 $("place-form").addEventListener("submit", async (e) => {

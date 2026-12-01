@@ -174,9 +174,14 @@ main { position: relative; height: 100vh; }
 #history-box { margin-top: 14px; }
 #history { list-style: none; margin: 0; padding: 0; }
 #history li { display: flex; align-items: center; gap: 6px; padding: 3px 0; }
-#history .h-name { flex: 1; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#history .h-name:hover { text-decoration: underline; }
-#history li.current .h-name { font-weight: 600; }
+#history .h-name { flex: 1; min-width: 0; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+#history .h-street { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#history .h-name:hover .h-street { text-decoration: underline; }
+#history li.current .h-street { font-weight: 600; }
+.city-tag {
+  flex: none; padding: 1px 8px; border-radius: 999px;
+  background: #e8f0fe; color: #1a56b8; font-size: 12px; font-weight: 600; white-space: nowrap;
+}
 #history-more {
   padding: 4px 22px 4px 0; font-size: 13px; text-decoration: none;
   background: var(--chevron) no-repeat right 2px center / 13px;
@@ -206,3 +211,17 @@ main { position: relative; height: 100vh; }
 .section[open] > summary::after { transform: none; }
 .section > summary:hover { color: var(--text); }
 .section #add-form, .section #place-form { margin-top: 0; padding: 0 0 6px; border-top: none; }
+
+/* Category suggestions (same look as the address suggestions) */
+.preset-wrap { position: relative; min-width: 0; }
+.preset-wrap input { width: 100%; }
+.dropdown {
+  position: absolute; bottom: calc(100% + 4px); left: 0; right: 0; z-index: 2000;
+  max-height: 260px; overflow-y: auto;
+  list-style: none; margin: 0; padding: 4px 0;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.14);
+}
+.dropdown[hidden] { display: none; }
+.dropdown li { padding: 7px 10px; cursor: pointer; white-space: pre; }
+.dropdown li:hover, .dropdown li.active { background: var(--panel); }

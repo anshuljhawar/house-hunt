@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>House Hunt</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
   <aside id="sidebar">
@@ -52,8 +52,11 @@
       <summary>Add a category</summary>
       <form id="add-form">
       <div class="add-grid">
-        <input id="add-icon" type="text" maxlength="4" placeholder="🏥" aria-label="Icon (emoji)" required>
-        <input id="add-label" type="text" placeholder="Name, e.g. Hospital" aria-label="Name" required>
+        <input id="add-icon" type="text" maxlength="4" placeholder="📍" aria-label="Icon (emoji)">
+        <div class="preset-wrap">
+          <input id="add-label" type="text" placeholder="Start typing, e.g. Hospital" aria-label="Name" autocomplete="off" required>
+          <ul id="preset-list" class="dropdown" hidden></ul>
+        </div>
       </div>
       <input id="add-query" type="text" placeholder="Search phrase (optional, defaults to name)" aria-label="Search phrase">
       <div class="row">
@@ -83,6 +86,6 @@
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="app.js?v=17"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>
