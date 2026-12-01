@@ -33,16 +33,42 @@ h2 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing
 
 input, select, button {
   font: inherit;
-  padding: 8px 10px;
+  height: 38px;
+  padding: 0 12px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: #fff;
   color: var(--text);
   min-width: 0;
 }
+input[type="checkbox"] { height: auto; padding: 0; accent-color: var(--accent); }
+input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 1px;
+}
+
+/* One chevron, reused for selects, expandable rows and sections */
+:root {
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+}
+select {
+  appearance: none; -webkit-appearance: none;
+  padding-right: 32px;
+  background: #fff var(--chevron) no-repeat right 10px center / 14px;
+  cursor: pointer;
+}
+.chevron {
+  width: 26px; height: 26px; padding: 0; flex: none;
+  border: none; border-radius: 6px;
+  background: var(--chevron) no-repeat center / 14px;
+  transform: rotate(-90deg);
+  transition: transform .15s ease;
+}
+.chevron.open { transform: none; }
+.chevron:hover { background-color: rgba(0,0,0,.06); }
+.chevron:disabled { opacity: .35; cursor: default; }
 
 button { cursor: pointer; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-button.link { background: none; border: none; color: var(--muted); font-weight: 400; text-decoration: underline; padding: 8px 0; }
+button.link { background: none; border: none; height: auto; color: var(--muted); font-weight: 400; text-decoration: underline; padding: 8px 0; }
 
 #address-form { display: flex; gap: 8px; }
 .address-wrap { flex: 1; position: relative; min-width: 0; }
@@ -69,8 +95,10 @@ button.link { background: none; border: none; color: var(--muted); font-weight: 
 .cat-head input { margin: 0; }
 .cat-name { flex: 1; font-weight: 600; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cat-count { color: var(--muted); font-variant-numeric: tabular-nums; }
-.cat-remove { background: none; border: none; color: var(--muted); padding: 2px 6px; font-weight: 400; }
+.cat-remove { background: none; border: none; height: auto; color: var(--muted); padding: 2px 6px; font-weight: 400; opacity: 0; transition: opacity .12s; }
+.cat-head:hover .cat-remove, #history li:hover .cat-remove, .cat-remove:focus-visible { opacity: 1; }
 .cat-remove:hover { color: #b3261e; }
+@media (hover: none) { .cat-remove { opacity: 1; } }
 
 .badge {
   display: inline-grid;
@@ -149,3 +177,32 @@ main { position: relative; height: 100vh; }
 #history .h-name { flex: 1; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #history .h-name:hover { text-decoration: underline; }
 #history li.current .h-name { font-weight: 600; }
+#history-more {
+  padding: 4px 22px 4px 0; font-size: 13px; text-decoration: none;
+  background: var(--chevron) no-repeat right 2px center / 13px;
+}
+#history-more:hover { color: var(--text); }
+#history-more.open {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10l4-4 4 4'/%3E%3C/svg%3E");
+}
+
+.radius-row label { color: var(--muted); }
+.radius-row select { height: 34px; }
+
+/* Collapsible sections */
+.section { margin-top: 14px; border-top: 1px solid var(--line); }
+.section > summary {
+  list-style: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 0 10px;
+  font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+}
+.section > summary::-webkit-details-marker { display: none; }
+.section > summary::after {
+  content: ""; width: 26px; height: 26px; flex: none;
+  background: var(--chevron) no-repeat center / 14px;
+  transform: rotate(-90deg); transition: transform .15s ease;
+}
+.section[open] > summary::after { transform: none; }
+.section > summary:hover { color: var(--text); }
+.section #add-form, .section #place-form { margin-top: 0; padding: 0 0 6px; border-top: none; }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>House Hunt</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
   <aside id="sidebar">
@@ -22,8 +22,8 @@
       <button type="submit">Search</button>
     </form>
 
-    <div class="row">
-      <label>Within
+    <div class="row radius-row">
+      <label for="radius">Within</label>
         <select id="radius">
           <option value="2">2</option>
           <option value="5" selected>5</option>
@@ -31,7 +31,6 @@
           <option value="15">15</option>
           <option value="25">25</option>
         </select>
-      </label>
       <select id="unit" aria-label="Distance unit">
         <option value="km">km</option>
         <option value="mi">miles</option>
@@ -41,6 +40,7 @@
     <div id="history-box" hidden>
       <h2>Recent addresses</h2>
       <ul id="history"></ul>
+      <button type="button" id="history-more" class="link" hidden></button>
     </div>
 
     <p id="status" role="status"></p>
@@ -48,8 +48,9 @@
 
     <ul id="categories"></ul>
 
-    <form id="add-form">
-      <h2>Add a category</h2>
+    <details class="section">
+      <summary>Add a category</summary>
+      <form id="add-form">
       <div class="add-grid">
         <input id="add-icon" type="text" maxlength="4" placeholder="🏥" aria-label="Icon (emoji)" required>
         <input id="add-label" type="text" placeholder="Name, e.g. Hospital" aria-label="Name" required>
@@ -59,10 +60,12 @@
         <button type="submit">Add</button>
         <button type="button" id="reset-list" class="link">Reset list to defaults</button>
       </div>
-    </form>
+      </form>
+    </details>
 
-    <form id="place-form">
-      <h2>Pin a missing place</h2>
+    <details class="section">
+      <summary>Pin a missing place</summary>
+      <form id="place-form">
       <p class="hint">If the free map data doesn't know a store or temple, add it yourself.</p>
       <input id="place-name" type="text" placeholder="Name, e.g. Sabzi Mandi" aria-label="Place name" required>
       <input id="place-address" type="text" placeholder="Its address" aria-label="Place address" required>
@@ -71,7 +74,8 @@
         <button type="submit">Pin</button>
       </div>
       <p id="place-note" class="hint" role="status"></p>
-    </form>
+      </form>
+    </details>
   </aside>
 
   <main>
@@ -79,6 +83,6 @@
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

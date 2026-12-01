@@ -410,9 +410,18 @@ function rememberAddress(home, typed) {
   renderHistory();
 }
 
+const HISTORY_SHOWN = 3;   // the rest sit behind a "more" link
+let historyExpanded = false;
+
 function renderHistory() {
   $("history-box").hidden = state.history.length === 0;
-  $("history").replaceChildren(...state.history.map((h) => {
+  const shown = historyExpanded ? state.history : state.history.slice(0, HISTORY_SHOWN);
+  const hidden = state.history.length - HISTORY_SHOWN;
+  const more = $("history-more");
+  more.hidden = hidden <= 0;
+  more.textContent = historyExpanded ? "Show fewer" : `${hidden} more`;
+  more.classList.toggle("open", historyExpanded);
+  $("history").replaceChildren(...shown.map((h) => {
     const current = state.home && h.home.lat === state.home.lat && h.home.lng === state.home.lng;
     const name = el("span", { className: "h-name", textContent: h.label, title: h.label });
     name.addEventListener("click", () => { $("address").value = h.label; setHome(h.home, h.label); });
@@ -666,14 +675,20 @@ function renderCategories() {
     const badge = el("span", { className: "badge", textContent: cat.icon });
     badge.style.background = cat.color;
 
+    const open = Boolean(state.open[cat.id]) && cat.enabled;
+    const toggleList = () => { state.open[cat.id] = !state.open[cat.id]; renderCategories(); };
     const name = el("span", { className: "cat-name", textContent: cat.label, title: "Show / hide the list" });
-    name.addEventListener("click", () => { state.open[cat.id] = !state.open[cat.id]; renderCategories(); });
+    name.addEventListener("click", toggleList);
+    const chevron = el("button", { type: "button", className: `chevron${open ? " open" : ""}`, title: open ? "Hide the list" : "Show the list" });
+    chevron.setAttribute("aria-expanded", String(open));
+    chevron.disabled = !cat.enabled;
+    chevron.addEventListener("click", toggleList);
 
     const count = el("span", { className: "cat-count", textContent: state.loading.has(cat.id) ? "searching…" : error ? "!" : list ? String(list.length) : "" });
     const remove = el("button", { type: "button", className: "cat-remove", textContent: "✕", title: `Remove ${cat.label}` });
     remove.addEventListener("click", () => removeCategory(cat));
 
-    const li = el("li", { className: "cat" }, el("div", { className: "cat-head" }, toggle, badge, name, count, remove));
+    const li = el("li", { className: "cat" }, el("div", { className: "cat-head" }, toggle, badge, name, count, chevron, remove));
 
     const closest = state.routes[cat.id]?.place;
     if (closest && cat.enabled) {
@@ -809,6 +824,8 @@ $("reset-list").addEventListener("click", () => {
   renderCategories();
   if (state.home) refreshAll();
 });
+
+$("history-more").addEventListener("click", () => { historyExpanded = !historyExpanded; renderHistory(); });
 
 for (const id of ["radius", "unit"]) {
   $(id).addEventListener("change", () => {
