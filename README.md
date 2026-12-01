@@ -42,6 +42,37 @@ Then open http://localhost:4317.
 Everything you save (categories, pins, history, cached results) stays in your
 browser's local storage.
 
+## Optional: fuller results from Google Places and Foursquare
+
+OpenStreetMap misses many small stores, plazas and temples. If you have an API
+key for Google Places or Foursquare (or both), the app adds their results to
+the map alongside OpenStreetMap's. It works fine without either.
+
+1. Copy `keys.example.json` to `keys.json`.
+2. Paste in the keys you have, and leave the other blank:
+   - **Google:** an API key with **Places API (New)** enabled. Needs a Google
+     Cloud billing account; Google gives a monthly free quota.
+   - **Foursquare:** a **service API key** from the Foursquare developer console.
+3. Reload the page. The line under the search box shows which sources are on.
+
+`keys.json` is git-ignored and never sent to the browser: the page asks
+`serve.py`, which calls Google or Foursquare for it. Only categories with an
+`extra` phrase (Google) or an `fsq` recipe (Foursquare) in `app.js`, plus any
+category you add yourself, use the keyed sources, to keep request counts low.
+Foursquare's text search is loose, so its recipes also filter by Foursquare
+category and name. Each new address costs roughly 5 to 10 Google requests and
+6 Foursquare requests.
+
+Foursquare's free Sandbox plan is small: 500 free Pro calls when this was
+written, so about 80 new addresses. With no card on file, calls simply stop when
+it runs out. To stretch it, Foursquare answers are saved in `.cache/` for a
+week; delete that folder to force fresh results. Google answers are never saved
+to disk.
+
+Check each provider's terms before relying on this beyond personal use. In
+particular, Google's terms expect Places results to be shown on a Google map,
+which this app (Leaflet and OpenStreetMap) is not.
+
 ## Changing the default categories
 
 Defaults live at the top of `app.js` as search recipes: an OpenStreetMap tag
@@ -58,6 +89,7 @@ for whatever matters where you live.
 | Address autocomplete | [Photon](https://photon.komoot.io) |
 | Place search | [Nominatim](https://nominatim.org) |
 | Driving routes | [OSRM](https://project-osrm.org) demo server |
+| Extra places (optional, needs a key) | Google Places API, Foursquare Places API |
 
 These are free public services meant for light personal use, so the app sends
 one place search per second and caches results for a day. A new address takes

@@ -8,6 +8,16 @@
 // `q` is free text ("walmart") or an OpenStreetMap tag in brackets ("[amenity=school]").
 // Category-level `exclude` drops places whose name matches.
 // `sizeSplit` colours places by footprint (used to tell big plazas from small ones).
+// `extra` is the phrase sent to Google Places and Foursquare when you have added
+// keys for them (see README); categories without it use OpenStreetMap only.
+// Foursquare's text search is loose (a search for "Indian grocery store" also returns
+// beer stores), so `fsq` narrows it: `queries` to run, and a hit is kept only when its
+// Foursquare category matches `categories`, its name matches `name` (if given) and
+// does not match `exclude`. Built-in categories without `fsq` skip Foursquare.
+// `google` filters Google's results the same way, using Google's place types.
+// Words that mark a grocery store as Indian / South Asian, since map data rarely says so.
+const INDIAN_NAMES = "indian|india|desi|punjab|patel|bombay|apna|subzi|sabzi|sabji|mandi|panchvati|masala|spice|asian food|foodasia|kerala|chalo|luxshi|best price|fruiticana|singh|gujarat|tamil|lanka|iqbal|bazaar|sweets";
+
 const DEFAULT_CATEGORIES = [
   {
     id: "schools", label: "Schools", icon: "🏫", color: "#f9ab00",
@@ -19,6 +29,9 @@ const DEFAULT_CATEGORIES = [
   },
   {
     id: "community", label: "Community centre", icon: "🏛️", color: "#9334e6",
+    extra: "community centre",
+    google: { categories: "community_center|sports_complex|recreation", name: "community cent|recreation|rec cent" },
+    fsq: { queries: ["community centre"], categories: "Recreation Center|Community Center", name: "community cent|recreation|rec cent" },
     search: [
       { q: "[amenity=community_centre]" },
       { q: "[leisure=sports_centre]", name: "community|recreation|rec cent|ymca" },
@@ -27,23 +40,47 @@ const DEFAULT_CATEGORIES = [
   {
     id: "plazas", label: "Plazas", icon: "🏬", color: "#1098ad",
     fallbackName: "Retail plaza (unnamed)",
+    extra: "shopping plaza",
+    google: { categories: "shopping_mall|plaza" },
+    fsq: {
+      queries: ["plaza", "shopping mall"],
+      categories: "Shopping Plaza|Shopping Mall|Strip Mall",
+      name: "plaza|centre|center|square|mall|corners|village|common|market|place",
+      exclude: "dental|clinic|office|medical|pharmacy",
+    },
     sizeSplit: { area: 40000, big: { label: "large", color: "#0b5c6b" }, small: { label: "small", color: "#4dd4e6" } },
     search: [{ q: "[landuse=retail]" }, { q: "plaza", tags: "^(landuse|shop|place|building)=" }],
   },
   {
     id: "malls", label: "Shopping mall", icon: "🛍️", color: "#e8710a",
+    google: { categories: "shopping_mall", name: "mall|centre|center|outlet", exclude: "terminal|station|parking" },
+    extra: "shopping mall",   // no `fsq`: Foursquare files every plaza under "Shopping Mall"
     search: [{ q: "[shop=mall]" }],
   },
   {
     id: "indian-grocery", label: "Indian grocery store", icon: "🥭", color: "#188038",
     exclude: "west indian|caribbean|african",
+    extra: "Indian grocery store",
+    google: {
+      categories: "grocery|supermarket|food_store|market|convenience_store|wholesaler",
+      exclude: "restaurant|sweets|tandoor|grill|paan|cuisine|chaat|gali|meat shop|freshco|walmart|no frills|fortinos|costco|metro|sobeys|food basics",
+    },
+    fsq: {
+      queries: ["indian grocery", "sabzi mandi"],
+      categories: "Grocery Store|Supermarket|Fruit and Vegetable|Food and Beverage Retail|Convenience Store",
+      name: INDIAN_NAMES,
+      exclude: "online|delivery|tandoor|restaurant|cuisine|kitchen|grill",
+    },
     search: ["supermarket", "convenience", "greengrocer", "grocery", "spices"].map((shop) => ({
       q: `[shop=${shop}]`,
-      name: "indian|india|desi|punjab|patel|bombay|apna|subzi|sabzi|sabji|mandi|panchvati|masala|spice|asian food|foodasia|kerala|chalo|luxshi|best price|fruiticana|singh|gujarat|tamil|lanka|iqbal|bazaar|sweets",
+      name: INDIAN_NAMES,
     })),
   },
   {
     id: "temple", label: "Temple", icon: "🛕", color: "#d93025",
+    extra: "Hindu temple",
+    google: { categories: "hindu_temple|place_of_worship" },
+    fsq: { queries: ["hindu temple"], categories: "Temple" },
     search: [
       { q: "[amenity=place_of_worship]", tags: "religion=(hindu|jain)" },
       { q: "[amenity=place_of_worship]", name: "mandir|temple" },
@@ -93,6 +130,8 @@ const state = {
   results: {},   // category id -> [{ name, address, pos, dist, marker, color }]
   errors: {},    // category id -> message
   history: store.get("history", []),   // addresses searched before: { label, home, at }
+  sources: {},   // extra place sources with keys: { google: true, foursquare: false }
+  sourceErrors: {},  // source name -> last error message
   loading: new Set(),  // category ids still being searched
   routes: {},    // category id -> { line, place } driving route to the closest place
   pickedRoute: null,   // route line for a place you clicked
@@ -147,7 +186,12 @@ function pinIcon(icon, color, home = false) {
 function saveCategories() { store.set("categories.v4", state.categories); }
 
 // A saved list keeps your edits, but still picks up defaults added to the app later.
-(function addNewDefaults() {
+(function refreshDefaults() {
+  // Built-in categories keep their on/off state but always use the current recipe.
+  state.categories = state.categories.map((c) => {
+    const d = DEFAULT_CATEGORIES.find((x) => x.id === c.id);
+    return d ? { ...d, enabled: c.enabled } : c;
+  });
   const seen = store.get("defaultsSeen", null) || ["schools", "walmart", "community", "plazas", "malls", "indian-grocery", "temple"];
   for (const d of DEFAULT_CATEGORIES) {
     if (!seen.includes(d.id) && !state.categories.some((c) => c.id === d.id)) state.categories.push({ ...d, enabled: true });
@@ -242,7 +286,69 @@ async function findPlaces(cat, home, radius) {
       out.push({ ...h, pos: { lat: h.lat, lng: h.lng } });
     }
   }
-  return out;
+
+  // Add what Google Places and Foursquare know, when keys are set up.
+  const phrase = cat.extra || cat.query;
+  const sources = phrase ? Object.keys(state.sources).filter((name) => state.sources[name]) : [];
+  const jobs = [];
+  for (const name of sources) {
+    const recipe = name === "foursquare" ? cat.fsq : cat.google;
+    if (recipe) {
+      const catRe = new RegExp(recipe.categories, "i");
+      const nameRe = recipe.name ? new RegExp(recipe.name, "i") : null;
+      const notRe = recipe.exclude ? new RegExp(recipe.exclude, "i") : null;
+      const keep = (p) => p.categories.some((c) => catRe.test(c)) && (!nameRe || nameRe.test(p.name)) && !(notRe && notRe.test(p.name));
+      for (const q of recipe.queries || [phrase]) jobs.push(extraPlaces(name, q, home, radius, keep));
+    } else if (name === "foursquare" && !cat.query) {
+      continue;   // built-in category with no Foursquare recipe
+    } else {
+      jobs.push(extraPlaces(name, phrase, home, radius));
+    }
+  }
+  return [...out, ...(await Promise.all(jobs)).flat()];
+}
+
+const SOURCE_NAMES = { google: "Google", foursquare: "Foursquare" };
+
+// Places from an optional keyed source, fetched through serve.py so the key
+// never reaches the browser. A failing source is reported but never blocks the rest.
+async function extraPlaces(source, phrase, home, radius, keep = null) {
+  try {
+    const params = new URLSearchParams({ source, q: phrase, lat: home.lat, lng: home.lng, radius: Math.round(radius) });
+    const res = await fetch(`/api/places?${params}`);
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || `returned ${res.status}`);
+    delete state.sourceErrors[source];
+    return json.places.filter((p) => !keep || keep({ ...p, categories: p.categories || [] })).map((p) => ({
+      name: p.name, address: p.address, pos: { lat: p.lat, lng: p.lng }, area: 0, osmUrl: p.url, source,
+    }));
+  } catch (err) {
+    console.warn(`${SOURCE_NAMES[source]} search failed`, err);
+    state.sourceErrors[source] = err.message;
+    return [];
+  } finally {
+    renderSources();
+  }
+}
+
+function renderSources() {
+  const on = Object.keys(state.sources).filter((name) => state.sources[name]);
+  const parts = ["OpenStreetMap", ...on.map((name) => SOURCE_NAMES[name] + (state.sourceErrors[name] ? " (failing)" : ""))];
+  const errors = on.filter((name) => state.sourceErrors[name]).map((name) => `${SOURCE_NAMES[name]}: ${state.sourceErrors[name]}`);
+  $("sources").textContent = `Place data: ${parts.join(" + ")}` + (errors.length ? `. ${errors.join(". ")}` : "");
+  $("sources").classList.toggle("error", errors.length > 0);
+}
+
+// Two entries are the same place when they sit close together and one name contains the other.
+function samePlace(a, b) {
+  const metres = haversine(a.pos, b.pos);
+  if (metres > 600) return false;
+  const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const x = norm(a.name), y = norm(b.name);
+  if (!x || !y) return false;
+  // Sources pin a big plaza at different spots, so identical names match from further away.
+  if (x === y) return true;
+  return metres <= 150 && (x.includes(y) || y.includes(x));
 }
 
 // Driving route between two points, from the free OSRM demo server.
@@ -394,6 +500,8 @@ async function fetchCategory(cat) {
     // The same place is often mapped twice (a point and a building outline).
     const keys = [p.osmUrl, p.name && `${p.name.toLowerCase()}|${p.pos.lat.toFixed(3)}|${p.pos.lng.toFixed(3)}`].filter(Boolean);
     if (keys.some((k) => seen.has(k))) continue;
+    // The same store usually comes back from OpenStreetMap, Google and Foursquare.
+    if (p.source && list.some((kept) => samePlace(kept, p))) continue;
     keys.forEach((k) => seen.add(k));
     const size = cat.sizeSplit ? (p.area >= cat.sizeSplit.area ? cat.sizeSplit.big : cat.sizeSplit.small) : null;
     let name = p.name || cat.fallbackName || cat.label;
@@ -460,7 +568,7 @@ function infoContent(cat, r) {
   }
   return el("div", { className: "info" },
     el("b", { textContent: r.name }),
-    el("div", { className: "meta", textContent: `${cat.icon} ${kind}${r.myId ? " · added by you" : ""}` }),
+    el("div", { className: "meta", textContent: `${cat.icon} ${kind}${r.myId ? " · added by you" : ""}${r.source ? ` · via ${SOURCE_NAMES[r.source]}` : ""}` }),
     el("div", { className: "drive", textContent: r.drive ? `🚗 ${formatDrive(r.drive)}` : `${formatDist(r.dist)} in a straight line` }),
     el("div", { textContent: r.address }),
     links);
@@ -709,7 +817,7 @@ for (const id of ["radius", "unit"]) {
   });
 }
 
-function init() {
+async function init() {
   $("address").value = store.get("address", "");
   $("radius").value = store.get("radius", "5");
   $("unit").value = store.get("unit", "km");
@@ -719,6 +827,14 @@ function init() {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(state.map);
   renderCategories();
+  renderSources();
+  // Ask the local server which optional sources have keys. A plain static
+  // server has no such endpoint, and then the app just uses OpenStreetMap.
+  try {
+    const res = await fetch("/api/sources");
+    if (res.ok) state.sources = await res.json();
+  } catch { /* OpenStreetMap only */ }
+  renderSources();
   const home = store.get("home", null);
   // Addresses searched before this history existed still get an entry.
   if (home && !state.history.length) state.history = [{ label: home.address, home, at: Date.now() }];

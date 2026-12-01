@@ -1,1 +1,4 @@
 .DS_Store
+keys.json
+.cache/
+__pycache__/
