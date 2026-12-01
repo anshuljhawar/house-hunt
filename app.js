@@ -56,6 +56,15 @@ const DEFAULT_CATEGORIES = [
     minRadius: 15000, suffix: " GO",
     search: [{ q: "[railway=station]", tags: "network=.*GO Transit" }],
   },
+  {
+    id: "grocery-chains", label: "Costco, FreshCo, No Frills, Fortinos", icon: "🧺", color: "#c2185b",
+    exclude: "tire|gas|fuel|pharmacy|optical|liquor",
+    search: [
+      { q: "[shop=supermarket]", name: "costco|fresh ?co|no ?frills|fortinos" },
+      { q: "[shop=wholesale]", name: "costco" },
+      { q: "costco", tags: "^shop=" },
+    ],
+  },
 ];
 
 const PALETTE = ["#5f6368", "#c5221f", "#137333", "#1967d2", "#b06000", "#7627bb", "#007b83", "#b80672"];

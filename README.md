@@ -11,6 +11,7 @@ with the driving distance and time to the closest of each:
 - 🥭 Indian grocery stores
 - 🛕 Temples
 - 🚆 GO train stations
+- 🧺 Costco, FreshCo, No Frills and Fortinos
 - anything else you add in the page
 
 It runs on your own machine with free OpenStreetMap data. There is no API key,
