@@ -22,6 +22,7 @@ const INDIAN_NAMES = "indian|india|desi|punjab|patel|bombay|apna|subzi|sabzi|sab
 const DEFAULT_CATEGORIES = [
   {
     id: "schools", label: "Schools", icon: "🏫", color: "#f9ab00",
+    ratings: true,   // add Ontario test-result ratings (see schools.js)
     search: [{ q: "[amenity=school]" }],
   },
   {
@@ -342,7 +343,7 @@ async function findPlaces(cat, home, radius) {
   return [...out, ...(await Promise.all(jobs)).flat()];
 }
 
-const SOURCE_NAMES = { google: "Google", foursquare: "Foursquare" };
+const SOURCE_NAMES = { google: "Google", foursquare: "Foursquare", ontario: "Ontario school list" };
 
 // Places from an optional keyed source, fetched through serve.py so the key
 // never reaches the browser. A failing source is reported but never blocks the rest.
@@ -612,9 +613,17 @@ async function fetchCategory(cat) {
   }
   list.sort((a, b) => a.dist - b.dist);
 
+  let rated = list;
+  if (cat.ratings) {
+    // Schools the province lists but the map data lacks are added in the same shape.
+    const makePlace = (p) => ({ address: "", area: 0, color: cat.color, sizeLabel: "", source: "ontario", ...p });
+    rated = await SchoolRatings.rate(list, home, radius, makePlace);
+    if (state.home !== home || radiusMeters() !== chosenRadius) return;
+  }
+
   clearResults(cat.id);
   if (error) state.errors[cat.id] = error;
-  state.results[cat.id] = list.map((r) => {
+  state.results[cat.id] = rated.map((r) => {
     r.marker = state.map.marker({
       pos: r.pos, icon: cat.icon, color: r.color, title: r.name,
       popup: () => infoContent(cat, r),
@@ -624,7 +633,7 @@ async function fetchCategory(cat) {
     return r;
   });
   renderCategories();
-  if (list.length) drawClosestRoute(cat, list[0], home);
+  if (rated.length) drawClosestRoute(cat, rated[0], home);
 }
 
 // Line along the roads from the house to the closest place in a category,
@@ -671,12 +680,14 @@ function infoContent(cat, r) {
     remove.addEventListener("click", (e) => { e.preventDefault(); removeMyPlace(r.myId, cat); });
     links.append(remove);
   }
-  return el("div", { className: "info" },
+  const box = el("div", { className: "info" },
     el("b", { textContent: r.name }),
     el("div", { className: "meta", textContent: `${cat.icon} ${kind}${r.myId ? " · added by you" : ""}${r.source ? ` · via ${SOURCE_NAMES[r.source]}` : ""}` }),
-    el("div", { className: "drive", textContent: r.drive ? `🚗 ${formatDrive(r.drive)}` : `${formatDist(r.dist)} in a straight line` }),
-    el("div", { textContent: r.address }),
-    links);
+    el("div", { className: "drive", textContent: r.drive ? `🚗 ${formatDrive(r.drive)}` : `${formatDist(r.dist)} in a straight line` }));
+  if (r.rating) box.append(SchoolRatings.details(r.rating));
+  if (r.address) box.append(el("div", { textContent: r.address }));
+  box.append(links);
+  return box;
 }
 
 // ---------- address autocomplete ----------
@@ -796,6 +807,17 @@ function renderCategories() {
       li.append(line);
     }
 
+    if (cat.ratings && list && cat.enabled) {
+      const best = list.filter((r) => r.rating && r.rating.score != null).sort((a, b) => b.rating.score - a.rating.score || a.dist - b.dist)[0];
+      if (best) {
+        const line = el("div", { className: "closest", title: "Show on map" },
+          el("span", { className: "closest-name", textContent: `Best rated: ${best.name}` }),
+          el("span", { className: "closest-drive" }, SchoolRatings.chip(best.rating), ` out of 10 · ${formatDist(best.dist)} away`));
+        line.addEventListener("click", () => { state.map.panTo(best.pos); best.marker.openPopup(); });
+        li.append(line);
+      }
+    }
+
     if (cat.sizeSplit) {
       const legend = el("div", { className: "legend" });
       for (const size of [cat.sizeSplit.big, cat.sizeSplit.small]) {
@@ -814,9 +836,10 @@ function renderCategories() {
       for (const r of list) {
         const dot = el("span", { className: "dot" });
         dot.style.background = r.color;
-        const item = el("li", {},
-          el("span", { className: "p-name" }, dot, r.name),
-          el("span", { className: "p-dist", textContent: formatDist(r.dist) }));
+        const label = el("span", { className: "p-name" }, dot, r.name);
+        const item = el("li", {}, label);
+        if (cat.ratings) item.append(SchoolRatings.chip(r.rating));
+        item.append(el("span", { className: "p-dist", textContent: formatDist(r.dist) }));
         item.addEventListener("click", () => { state.map.panTo(r.pos); r.marker.openPopup(); });
         places.append(item);
       }

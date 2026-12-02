@@ -228,3 +228,18 @@ main { position: relative; height: 100vh; }
 
 /* Route label when drawn on a Google map */
 .gm-label { position: absolute; transform: translate(-50%, -100%); pointer-events: none; }
+
+/* School ratings */
+.rating-chip {
+  flex: none; display: inline-block; min-width: 30px; padding: 0 6px; border-radius: 6px;
+  font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums;
+}
+.rating-chip.good { background: #d7f0dd; color: #0d652d; }
+.rating-chip.mid { background: #fdefc3; color: #7a4f00; }
+.rating-chip.low { background: #fadad7; color: #a50e0e; }
+.rating-chip.none { background: #eceae5; color: #6b7280; font-weight: 400; }
+.places li .p-name { flex: 1; min-width: 0; }
+.rating-box { margin: 4px 0 6px; padding: 6px 8px; border-radius: 8px; background: #f7f6f3; font-size: 12px; }
+.rating-head { font-weight: 600; margin-bottom: 3px; font-size: 13px; }
+.rating-facts { margin-top: 3px; color: #1f2328; }
+.rating-source { margin-top: 3px; color: #6b7280; font-size: 11px; }

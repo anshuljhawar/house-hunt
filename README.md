@@ -60,6 +60,9 @@ it behind a login (for example Cloudflare Access) or deploy without keys.
 - **Nearby places** for each category within 2 to 25 km, each with its own icon.
 - **Driving routes** from the house to the closest place in every category,
   labelled with distance and time. Click any other place to route to it.
+- **School ratings (Ontario):** each school shows a score out of 10 from the
+  province's published test results, how it compares with other Ontario
+  schools, and the Grade 3, 6, 9 and 10 results behind it.
 - **Recent addresses** are saved, so you can flip between houses.
 - **Your own categories:** start typing and pick from suggestions such as
   Hospital, Park, Gym or Gurdwara, or add anything else with an emoji and a
@@ -133,6 +136,26 @@ Results are only as complete as OpenStreetMap is in your area. Small plazas and
 ethnic grocery stores are often missing; you can pin them yourself, or
 [add them to OpenStreetMap](https://www.openstreetmap.org/fixthemap). Drive
 times assume free-flowing traffic.
+
+## School ratings
+
+Ratings come from Ontario's open dataset
+[School information and student demographics](https://data.ontario.ca/dataset/school-information-and-student-demographics)
+(Ontario Ministry of Education, Open Government Licence - Ontario), which lists
+publicly funded schools with their EQAO results. Private schools are not in it.
+
+The score is not an official ranking. It is the average share of a school's
+students who met the provincial standard across the tests published for that
+school, shown out of 10, plus the share of Ontario schools of the same level
+that it beats. Test results reflect who attends a school as well as how it
+teaches, so treat the score as one input, not a verdict.
+
+To refresh the data when the province publishes a new year, download the
+latest English `.xlsx` from that page and run (needs `pip install openpyxl`):
+
+```bash
+python3 tools/build_school_ratings.py path/to/file.xlsx "2025-26"
+```
 
 ## Licence
 
