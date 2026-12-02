@@ -91,7 +91,7 @@ const DEFAULT_CATEGORIES = [
   },
   {
     // Stations are sparse, so this looks at least 15 km out whatever radius is chosen.
-    id: "go-train", label: "GO train station", icon: "🚆", color: "#00853f",
+    id: "go-train", label: "GO train station", icon: "🚆", color: "#37474f",
     minRadius: 15000, suffix: " GO",
     search: [{ q: "[railway=station]", tags: "network=.*GO Transit" }],
   },
@@ -144,7 +144,17 @@ const CATEGORY_PRESETS = [
   { label: "Buddhist temple", icon: "☸️", search: worship("buddhist") },
 ];
 
-const PALETTE = ["#5f6368", "#c5221f", "#137333", "#1967d2", "#b06000", "#7627bb", "#007b83", "#b80672"];
+// Colours offered to categories you add yourself. Each new one takes the colour that
+// looks least like the ones already in use, so two route lines never look alike.
+const PALETTE = ["#795548", "#283593", "#827717", "#00695c", "#ad1457", "#6a1b9a", "#ef6c00", "#0277bd", "#558b2f", "#c62828", "#5f6368", "#00838f"];
+
+function distinctColor(inUse) {
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const gap = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
+  const taken = inUse.filter((c) => /^#[0-9a-f]{6}$/i.test(c));
+  if (!taken.length) return PALETTE[0];
+  return PALETTE.map((c) => [Math.min(...taken.map((t) => gap(c, t))), c]).sort((a, b) => b[0] - a[0])[0][1];
+}
 const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
 const PHOTON_URL = "https://photon.komoot.io/api/";
 const OSRM_URL = "https://router.project-osrm.org/route/v1/driving/";
@@ -890,7 +900,7 @@ function addCategory(icon, label, query, preset = null) {
   const cat = {
     id: `custom-${Date.now()}`,
     label, icon,
-    color: PALETTE[state.categories.length % PALETTE.length],
+    color: distinctColor(state.categories.map((c) => c.color)),
     enabled: true,
   };
   // A preset brings its own recipe; anything else is a free-text search.
