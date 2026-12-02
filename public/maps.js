@@ -13,9 +13,13 @@
 const MapKit = (() => {
   const NO_GOOGLE_FLAG = "hh.noGoogleMap";   // set for the browser session when Google refuses to load
 
+  // Smaller pins on phones, where a full-size pin covers too much of the map.
+  const compact = window.matchMedia("(max-width: 760px)").matches;
+  const pinSize = (home) => (compact ? (home ? 36 : 24) : (home ? 44 : 32));
+
   function pinElement(icon, color, home) {
     const pin = document.createElement("div");
-    pin.className = home ? "pin home" : "pin";
+    pin.className = (home ? "pin home" : "pin") + (compact ? " compact" : "");
     pin.textContent = icon;
     if (color) pin.style.background = color;
     return pin;
@@ -27,7 +31,7 @@ const MapKit = (() => {
   function pinImage(icon, color, home) {
     const key = `${icon}|${color}|${home}`;
     if (!pinImages.has(key)) {
-      const size = home ? 44 : 32, pad = 4, scale = 2;      // drawn at 2x for sharp screens
+      const size = pinSize(home), pad = 4, scale = 2;       // drawn at 2x for sharp screens
       const full = size + pad * 2;
       const canvas = document.createElement("canvas");
       canvas.width = canvas.height = full * scale;
@@ -62,7 +66,7 @@ const MapKit = (() => {
       kind: "leaflet",
 
       marker({ pos, icon, color, home = false, title, popup, onOpen }) {
-        const size = home ? 44 : 32;
+        const size = pinSize(home);
         const m = L.marker(pos, {
           icon: L.divIcon({ html: pinElement(icon, color, home), className: "pin-wrap", iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2] }),
           title, zIndexOffset: home ? 1000 : 0,

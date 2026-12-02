@@ -150,12 +150,6 @@ main { position: relative; height: 100vh; }
 .info .meta { color: #6b7280; margin: 2px 0 6px; }
 .info a { color: #1a73e8; margin-right: 10px; }
 
-@media (max-width: 760px) {
-  body { grid-template-columns: 1fr; grid-template-rows: auto 60vh; }
-  #sidebar { height: auto; border-right: none; border-bottom: 1px solid var(--line); order: 2; }
-  main { height: 60vh; order: 1; }
-}
-
 /* Driving routes */
 .route-label {
   background: #fff; border: 1px solid rgba(0,0,0,.25); border-radius: 10px;
@@ -253,3 +247,43 @@ main { position: relative; height: 100vh; }
 }
 #address-clear:hover { background: rgba(0,0,0,.07); color: var(--text); }
 #address-clear[hidden] { display: none; }
+
+/* ---------- Phones ----------
+   One scrolling page: search box pinned at the top (so suggestions open above the
+   keyboard, over the map), then the map, then the lists. On wider screens the same
+   elements sit in the left sidebar. */
+@media (max-width: 760px) {
+  html, body { height: auto; }
+  body { display: flex; flex-direction: column; background: var(--panel); }
+  #sidebar { display: contents; }                 /* its children join the page's own flow */
+  #sidebar > * { order: 3; margin-left: 14px; margin-right: 14px; }
+  #sidebar > header { order: 0; margin-top: 10px; }
+  #sidebar > header .sub { display: none; }
+  h1 { font-size: 18px; }
+
+  #address-form {
+    order: 1; position: sticky; top: 0; z-index: 1500;
+    margin: 6px 0 0; padding: 8px 14px; background: var(--panel);
+  }
+  #sidebar > .radius-row { order: 1; margin-top: 2px; }
+  main { order: 2; height: 52vh; height: 52svh; margin-top: 10px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  #sidebar > #history-box { margin-top: 12px; }
+  #sidebar > .section:last-of-type { margin-bottom: 28px; }
+
+  /* 16px text stops iOS zooming the page when a box is tapped */
+  input, select, button { font-size: 16px; }
+  .rating-chip, .cat-count, button.link, #history-more { font-size: 13px; }
+  #suggestions { max-height: 45vh; overflow-y: auto; }
+  #suggestions li { padding: 11px 12px; }
+  .cat-remove { opacity: 1; }
+  .chevron { width: 34px; height: 34px; }
+}
+
+/* The address box is a search field: hide the browser's own clear button (we have one). */
+#address::-webkit-search-cancel-button, #address::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+#address { -webkit-appearance: none; appearance: none; }
+
+/* Phone-size pins, and no distance labels on the map (the lists below carry them) */
+.pin.compact { width: 24px; height: 24px; font-size: 13px; border-width: 1.5px; }
+.pin.home.compact { width: 36px; height: 36px; font-size: 19px; }
+@media (max-width: 760px) { .route-label { display: none !important; } }
