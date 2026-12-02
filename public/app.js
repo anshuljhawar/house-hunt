@@ -1,5 +1,6 @@
 // House Hunt — shows what's near a house address, using free OpenStreetMap data.
-// Map: Leaflet + OSM tiles. Address autocomplete: Photon. Places: Nominatim.
+// Map: Google Maps or Leaflet + OSM tiles (see maps.js). Address autocomplete: Photon.
+// Places: Nominatim, plus Google Places and Foursquare when keys are set up.
 
 // Each category has a `search` recipe: a list of steps. A step runs one Nominatim
 // query `q` in a box around the house and keeps a hit when all of its filters pass:
@@ -212,13 +213,6 @@ function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
   return node;
-}
-
-function pinIcon(icon, color, home = false) {
-  const pin = el("div", { className: home ? "pin home" : "pin", textContent: icon });
-  if (color) pin.style.background = color;
-  const size = home ? 44 : 32;
-  return L.divIcon({ html: pin, className: "pin-wrap", iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2] });
 }
 
 function saveCategories() { store.set("categories.v4", state.categories); }
@@ -521,14 +515,27 @@ function renderHistory() {
   }));
 }
 
+// A map set up while its tab is in the background can't size itself, so frame the
+// search area again the first time the page is actually looked at.
+let needsReframe = document.hidden;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !needsReframe) return;
+  needsReframe = false;
+  if (state.circle) state.circle.fit();
+});
+
 function drawHome() {
+  if (!state.map) return;   // the map is still loading; init draws the house once it is ready
   if (state.homeMarker) state.homeMarker.remove();
-  state.homeMarker = L.marker(state.home, { icon: pinIcon("🏠", null, true), zIndexOffset: 1000, title: state.home.address })
-    .bindPopup(el("div", { className: "info" }, el("b", { textContent: "The house" }), el("div", { textContent: state.home.address })))
-    .addTo(state.map);
+  const home = state.home;
+  state.homeMarker = state.map.marker({
+    pos: home, icon: "🏠", home: true, title: home.address,
+    popup: () => el("div", { className: "info" }, el("b", { textContent: "The house" }), el("div", { textContent: home.address })),
+  });
+  state.homeMarker.show(true);
   if (state.circle) state.circle.remove();
-  state.circle = L.circle(state.home, { radius: radiusMeters(), color: "#1a73e8", weight: 1, fillOpacity: 0.05, interactive: false }).addTo(state.map);
-  state.map.fitBounds(state.circle.getBounds());
+  state.circle = state.map.circle(home, radiusMeters());
+  state.circle.fit();
 }
 
 async function refreshAll() {
@@ -608,9 +615,12 @@ async function fetchCategory(cat) {
   clearResults(cat.id);
   if (error) state.errors[cat.id] = error;
   state.results[cat.id] = list.map((r) => {
-    r.marker = L.marker(r.pos, { icon: pinIcon(cat.icon, r.color), title: r.name }).bindPopup(() => infoContent(cat, r));
-    r.marker.on("popupopen", () => showPickedRoute(cat, r));
-    if (cat.enabled) r.marker.addTo(state.map);
+    r.marker = state.map.marker({
+      pos: r.pos, icon: cat.icon, color: r.color, title: r.name,
+      popup: () => infoContent(cat, r),
+      onOpen: () => showPickedRoute(cat, r),
+    });
+    r.marker.show(cat.enabled);
     return r;
   });
   renderCategories();
@@ -629,12 +639,11 @@ async function drawClosestRoute(cat, r, home) {
   // Results may have been replaced while the route was loading.
   if (state.home !== home || state.results[cat.id]?.[0] !== r) return;
   if (state.routes[cat.id]) state.routes[cat.id].line.remove();
-  const line = L.polyline(r.drive.path, { color: cat.color, weight: 5, opacity: 0.85 });
-  line.on("click", () => r.marker.openPopup());
+  const line = state.map.line(r.drive.path, { color: cat.color, weight: 5, opacity: 0.85, onClick: () => r.marker.openPopup() });
   // The label sits on the destination pin, so labels for different categories don't pile up.
-  r.marker.bindTooltip(`${cat.icon} ${formatDrive(r.drive)}`, { permanent: true, direction: "top", offset: [0, -16], className: "route-label" });
+  r.marker.setLabel(`${cat.icon} ${formatDrive(r.drive)}`);
   state.routes[cat.id] = { line, place: r };
-  if (cat.enabled) line.addTo(state.map);
+  line.show(cat.enabled);
   renderCategories();
 }
 
@@ -647,8 +656,9 @@ async function showPickedRoute(cat, r) {
     r.drive = await drivingRoute(home, r.pos);
   } catch { return; }
   if (state.home !== home || !r.marker.isPopupOpen()) return;
-  r.marker.setPopupContent(infoContent(cat, r));
-  state.pickedRoute = L.polyline(r.drive.path, { color: r.color, weight: 4, opacity: 0.9, dashArray: "6 8" }).addTo(state.map);
+  r.marker.refreshPopup();
+  state.pickedRoute = state.map.line(r.drive.path, { color: r.color, weight: 4, opacity: 0.9, dashed: true });
+  state.pickedRoute.show(true);
 }
 
 function infoContent(cat, r) {
@@ -782,7 +792,7 @@ function renderCategories() {
       const line = el("div", { className: "closest", title: "Show on map" },
         el("span", { className: "closest-name", textContent: `Closest: ${closest.name}` }),
         el("span", { className: "closest-drive", textContent: `🚗 ${formatDrive(closest.drive)}` }));
-      line.addEventListener("click", () => { state.map.fitBounds(state.routes[cat.id].line.getBounds().pad(0.3)); closest.marker.openPopup(); });
+      line.addEventListener("click", () => { state.routes[cat.id].line.fit(); closest.marker.openPopup(); });
       li.append(line);
     }
 
@@ -827,9 +837,9 @@ function toggleCategory(cat, enabled) {
   saveCategories();
   const list = state.results[cat.id];
   if (list && !state.errors[cat.id]) {
-    list.forEach((r) => (enabled ? r.marker.addTo(state.map) : r.marker.remove()));
+    list.forEach((r) => r.marker.show(enabled));
     const route = state.routes[cat.id];
-    if (route) enabled ? route.line.addTo(state.map) : route.line.remove();
+    if (route) route.line.show(enabled);
   } else if (enabled && state.home) fetchCategory(cat);
   renderCategories();
 }
@@ -982,19 +992,17 @@ async function init() {
   $("address").value = store.get("address", "");
   $("radius").value = store.get("radius", "5");
   $("unit").value = store.get("unit", "km");
-  state.map = L.map("map").setView([20, 0], 2);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-  }).addTo(state.map);
   renderCategories();
   renderSources();
-  // Ask the local server which optional sources have keys. A plain static
-  // server has no such endpoint, and then the app just uses OpenStreetMap.
+  // Ask the server which optional keys are set up. A plain static server has no
+  // such endpoint, and then the app uses OpenStreetMap for both places and the map.
+  let config = {};
   try {
     const res = await fetch("/api/sources");
-    if (res.ok) state.sources = await res.json();
+    if (res.ok) config = await res.json();
   } catch { /* OpenStreetMap only */ }
+  state.sources = { google: Boolean(config.google), foursquare: Boolean(config.foursquare) };
+  state.map = await MapKit.create($("map"), config.mapsKey);
   renderSources();
   const home = store.get("home", null);
   // Addresses searched before this history existed still get an entry.

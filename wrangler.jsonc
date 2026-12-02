@@ -1,0 +1,15 @@
+{
+  // Cloudflare deployment: static site from ./public, plus a small Worker for /api/*.
+  // Deploy with `npx wrangler deploy`. Optional keys go in as secrets:
+  //   npx wrangler secret put GOOGLE_KEY
+  //   npx wrangler secret put FOURSQUARE_KEY
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "house-hunt",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  }
+}

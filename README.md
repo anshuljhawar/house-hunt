@@ -27,6 +27,33 @@ python3 serve.py
 
 Then open http://localhost:4317.
 
+## Deploy to Cloudflare
+
+The same app runs on Cloudflare's free plan: the files in `public/` are served
+as a static site, and `worker/index.js` does the job `serve.py` does locally.
+
+```bash
+npx wrangler deploy
+```
+
+To use Google Places or Foursquare on the deployed site, add the keys as
+secrets (they are never uploaded from `keys.json`):
+
+```bash
+npx wrangler secret put GOOGLE_KEY
+```
+
+```bash
+npx wrangler secret put FOURSQUARE_KEY
+```
+
+```bash
+npx wrangler secret put GOOGLE_MAPS_KEY
+```
+
+A deployed site with keys lets anyone who can open it spend your quotas, so put
+it behind a login (for example Cloudflare Access) or deploy without keys.
+
 ## What it does
 
 - **Address autocomplete** as you type.
@@ -54,6 +81,12 @@ the map alongside OpenStreetMap's. It works fine without either.
    - **Google:** an API key with **Places API (New)** enabled. Needs a Google
      Cloud billing account; Google gives a monthly free quota.
    - **Foursquare:** a **service API key** from the Foursquare developer console.
+   - **Google map (optional):** put a second, browser key on the `googleMaps`
+     line to draw the map with Google Maps instead of OpenStreetMap. This key is
+     visible to anyone who opens the page, so restrict it in Google Cloud to the
+     **Maps JavaScript API** and to your own addresses (for example
+     `http://localhost:4317/*`), and cap "Map loads per day". If Google refuses
+     the key, the app falls back to the OpenStreetMap map.
 3. Reload the page. The line under the search box shows which sources are on.
 
 `keys.json` is git-ignored and never sent to the browser: the page asks
@@ -72,7 +105,7 @@ to disk.
 
 Check each provider's terms before relying on this beyond personal use. In
 particular, Google's terms expect Places results to be shown on a Google map,
-which this app (Leaflet and OpenStreetMap) is not.
+so set the `googleMaps` key as well if you use the `google` one.
 
 ## Changing the default categories
 
@@ -86,7 +119,7 @@ for whatever matters where you live.
 | Purpose | Service |
 |---|---|
 | Map tiles and place data | [OpenStreetMap](https://www.openstreetmap.org/copyright) |
-| Map display | [Leaflet](https://leafletjs.com) |
+| Map display | [Leaflet](https://leafletjs.com), or Google Maps with a key |
 | Address autocomplete | [Photon](https://photon.komoot.io) |
 | Place search | [Nominatim](https://nominatim.org) |
 | Driving routes | [OSRM](https://project-osrm.org) demo server |

@@ -18,6 +18,7 @@ import urllib.request
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 4317
 ROOT = os.path.dirname(os.path.abspath(__file__))
+PUBLIC = os.path.join(ROOT, "public")      # the only folder that is served
 KEYS_FILE = os.path.join(ROOT, "keys.json")
 
 GOOGLE_URL = "https://places.googleapis.com/v1/places:searchText"
@@ -143,6 +144,9 @@ SOURCES = {"google": google_places, "foursquare": foursquare_places}
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=PUBLIC, **kwargs)
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
@@ -159,7 +163,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         url = urllib.parse.urlparse(self.path)
         if url.path == "/api/sources":
             keys = load_keys()
-            self.send_json({name: name in keys for name in SOURCES})
+            config = {name: name in keys for name in SOURCES}
+            # The map key runs in the browser, so unlike the others it is sent to the page.
+            # Restrict it in Google Cloud to the Maps JavaScript API and to your own addresses.
+            config["mapsKey"] = keys.get("googleMaps", "")
+            self.send_json(config)
         elif url.path == "/api/places":
             self.places(urllib.parse.parse_qs(url.query))
         elif os.path.basename(url.path) == "keys.json":
@@ -193,7 +201,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    os.chdir(ROOT)
     load_disk_cache()
     with http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler) as server:
         found = ", ".join(sorted(set(load_keys()) & set(SOURCES))) or "none (OpenStreetMap only)"

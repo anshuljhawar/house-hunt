@@ -225,3 +225,6 @@ main { position: relative; height: 100vh; }
 .dropdown[hidden] { display: none; }
 .dropdown li { padding: 7px 10px; cursor: pointer; white-space: pre; }
 .dropdown li:hover, .dropdown li.active { background: var(--panel); }
+
+/* Route label when drawn on a Google map */
+.gm-label { position: absolute; transform: translate(-50%, -100%); pointer-events: none; }
