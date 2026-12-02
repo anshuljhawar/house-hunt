@@ -505,7 +505,7 @@ function renderHistory() {
       tag.style.color = fg;
       name.append(tag);
     }
-    name.addEventListener("click", () => { $("address").value = h.label; setHome(h.home, h.label); });
+    name.addEventListener("click", () => { $("address").value = h.label; showAddressClear(); setHome(h.home, h.label); });
     const remove = el("button", { type: "button", className: "cat-remove", textContent: "✕", title: "Forget this address" });
     remove.addEventListener("click", () => {
       state.history = state.history.filter((x) => x !== h);
@@ -741,11 +741,23 @@ function hideSuggestions() {
 
 function pickSuggestion(s) {
   $("address").value = s.label;
+  showAddressClear();
   hideSuggestions();
   setHome({ lat: s.lat, lng: s.lng, address: s.label, city: s.city }, s.label);
 }
 
+// The ✕ inside the address box empties it, ready for a new address. The map stays as it is.
+const showAddressClear = () => { $("address-clear").hidden = $("address").value === ""; };
+$("address-clear").addEventListener("mousedown", (e) => e.preventDefault());   // keep focus in the box
+$("address-clear").addEventListener("click", () => {
+  $("address").value = "";
+  hideSuggestions();
+  showAddressClear();
+  $("address").focus();
+});
+
 $("address").addEventListener("input", () => {
+  showAddressClear();
   clearTimeout(suggestTimer);
   const text = $("address").value.trim();
   if (text.length < 3) { hideSuggestions(); return; }
@@ -1013,6 +1025,7 @@ for (const id of ["radius", "unit"]) {
 
 async function init() {
   $("address").value = store.get("address", "");
+  showAddressClear();
   $("radius").value = store.get("radius", "5");
   $("unit").value = store.get("unit", "km");
   renderCategories();

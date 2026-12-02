@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>House Hunt</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=25">
+  <link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
   <aside id="sidebar">
@@ -17,6 +17,7 @@
     <form id="address-form">
       <div class="address-wrap">
         <input id="address" type="text" placeholder="Start typing a house address" autocomplete="off" required>
+        <button type="button" id="address-clear" title="Clear the address" aria-label="Clear the address" hidden>✕</button>
         <ul id="suggestions" hidden></ul>
       </div>
       <button type="submit">Search</button>
@@ -86,8 +87,8 @@
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="maps.js?v=25"></script>
-  <script src="schools.js?v=25"></script>
-  <script src="app.js?v=25"></script>
+  <script src="maps.js?v=26"></script>
+  <script src="schools.js?v=26"></script>
+  <script src="app.js?v=26"></script>
 </body>
 </html>
