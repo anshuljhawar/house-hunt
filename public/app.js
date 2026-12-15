@@ -525,13 +525,30 @@ function suggestionLabel(p) {
   return [...first, p.city || p.town || p.village, p.state, p.postcode, p.country].filter(Boolean).join(", ");
 }
 
+// Fallback for address suggestions: Photon straight from the browser, limited to
+// Canada and the US like the Worker's version.
+async function photonDirect(text) {
+  const params = new URLSearchParams({ q: text, limit: "10", lang: "en", bbox: "-170,18,-52,72" });
+  if (state.home) { params.set("lat", state.home.lat.toFixed(3)); params.set("lon", state.home.lng.toFixed(3)); }
+  const res = await fetch(`https://photon.komoot.io/api/?${params}`);
+  if (!res.ok) throw new Error(`suggestions returned ${res.status}`);
+  const answer = await res.json();
+  return { features: (answer.features || []).filter((f) => ["CA", "US"].includes(String(f.properties?.countrycode || "").toUpperCase())).slice(0, 6) };
+}
+
 async function fetchSuggestions(text) {
   const seq = ++suggestSeq;
   const params = { q: text };
   // Prefer matches near the current house, if there is one.
   if (state.home) { params.lat = state.home.lat.toFixed(3); params.lng = state.home.lng.toFixed(3); }
   try {
-    const json = await api("suggest", params);
+    let json;
+    try {
+      json = await api("suggest", params);
+    } catch {
+      // Photon sometimes refuses requests from Cloudflare's network; ask it directly then.
+      json = await photonDirect(text);
+    }
     if (seq !== suggestSeq) return;
     const seen = new Set();
     suggestions = json.features.map((f) => ({

@@ -41,7 +41,7 @@ Three lookups stay live, and go through the Cloudflare Worker in
 
 | Lookup | Service | Per address |
 |---|---|---|
-| Address suggestions while typing | [Photon](https://photon.komoot.io) | a few, cached for a day |
+| Address suggestions while typing | [Photon](https://photon.komoot.io) | a few, cached for a day (Photon sometimes refuses Cloudflare's network; the page then asks it directly) |
 | Finding the address | [Nominatim](https://nominatim.org) | 1, cached for 30 days |
 | Drive times and route lines | [OSRM](https://project-osrm.org) | 1 for all categories, cached for a week |
 
