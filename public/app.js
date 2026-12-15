@@ -385,9 +385,9 @@ function renderSources() {
 }
 
 // Two entries are the same place when they sit close together and one name contains the other.
-function samePlace(a, b) {
+function samePlace(a, b, maxMetres = 600) {
   const metres = haversine(a.pos, b.pos);
-  if (metres > 600) return false;
+  if (metres > maxMetres) return false;
   const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
   const x = norm(a.name), y = norm(b.name);
   if (!x || !y) return false;
@@ -614,7 +614,10 @@ async function fetchCategory(cat) {
     const keys = [p.osmUrl, p.name && `${p.name.toLowerCase()}|${p.pos.lat.toFixed(3)}|${p.pos.lng.toFixed(3)}`].filter(Boolean);
     if (keys.some((k) => seen.has(k))) continue;
     // The same store usually comes back from OpenStreetMap, Google and Foursquare.
-    if (p.source && list.some((kept) => samePlace(kept, p))) continue;
+    // The map data also often has one place twice under the same name (a point and a
+    // building outline a little apart), which the key check above misses.
+    // Kept tight between two map-data entries so two branches of a chain stay separate.
+    if (list.some((kept) => samePlace(kept, p, p.source || kept.source ? 600 : 250))) continue;
     keys.forEach((k) => seen.add(k));
     const size = cat.sizeSplit ? (p.area >= cat.sizeSplit.area ? cat.sizeSplit.big : cat.sizeSplit.small) : null;
     let name = p.name || cat.fallbackName || cat.label;

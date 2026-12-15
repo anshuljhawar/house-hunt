@@ -50,6 +50,13 @@ const SchoolRatings = (() => {
     return ta.some((w) => tb.has(w));
   }
 
+  // Same distinctive words in the same order: "St. Evan Catholic Elementary School" and
+  // "St Evan Catholic School" match, "St. Evan" and "St. John the Evangelist" do not.
+  function sameName(a, b) {
+    const ta = tokens(a).join(" "), tb = tokens(b).join(" ");
+    return ta !== "" && ta === tb;
+  }
+
   // "green" / "amber" / "red": top, middle and bottom third of Ontario schools of that level.
   const band = (s) => (s.pct == null ? "none" : s.pct >= 67 ? "good" : s.pct >= 33 ? "mid" : "low");
 
@@ -69,7 +76,8 @@ const SchoolRatings = (() => {
     let data;
     try { data = await load(); } catch (err) { console.warn(err.message); return places; }
 
-    const nearby = data.schools.filter((s) => metres(home, s) <= radius + 500);
+    // Look a little past the search circle so schools near its edge can still be paired.
+    const nearby = data.schools.filter((s) => metres(home, s) <= radius + 2500);
     // Pair each map school with the closest ministry record that plausibly is the same
     // school: very close by, or close and sharing a distinctive word in the name.
     const pairs = [];
@@ -80,6 +88,26 @@ const SchoolRatings = (() => {
     pairs.sort((a, b) => a.d - b.d);
     const usedPlace = new Set(), usedSchool = new Set();
     for (const { i, j } of pairs) {
+      if (usedPlace.has(i) || usedSchool.has(j)) continue;
+      usedPlace.add(i); usedSchool.add(j);
+      places[i].rating = toRating(nearby[j], data.meta);
+    }
+
+    // The province's location is sometimes off by a kilometre or more (St. Evan Catholic in
+    // Caledon is listed 1.3 km from its building). So a school still unpaired after that
+    // is matched by exact name from further away. The map's location is kept: it usually
+    // marks the building itself.
+    const far = [];
+    places.forEach((p, i) => {
+      if (usedPlace.has(i)) return;
+      nearby.forEach((s, j) => {
+        if (usedSchool.has(j) || !sameName(p.name, s.name)) return;
+        const d = metres(p.pos, s);
+        if (d <= 2500) far.push({ i, j, d });
+      });
+    });
+    far.sort((a, b) => a.d - b.d);
+    for (const { i, j } of far) {
       if (usedPlace.has(i) || usedSchool.has(j)) continue;
       usedPlace.add(i); usedSchool.add(j);
       places[i].rating = toRating(nearby[j], data.meta);
