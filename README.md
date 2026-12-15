@@ -3,7 +3,7 @@
 Thinking about buying a house in Canada or the US? Enter its address and see
 what's nearby on a map, sorted by drive distance, with the route to the closest of each:
 
-- 🏫 Schools (with ratings in Ontario, from the province's published test results)
+- 🏫 Schools, with ratings from published test results in Ontario, BC, Alberta and US public schools
 - 🛒 Walmart
 - 🏛️ Community centres
 - 🏬 Plazas (large and small in different colours)
@@ -31,7 +31,10 @@ files, so a search calls no place API and finishes in about a second:
 | Shops, temples, community centres, malls, schools… (Canada and US) | [Overture Maps](https://overturemaps.org) places | CDLA-Permissive-2.0 (Foursquare data Apache-2.0) |
 | Plazas, with their size | OpenStreetMap, via Overture's land use layer | ODbL |
 | Transit stations | Each agency's GTFS timetable, found through the [Mobility Database](https://mobilitydatabase.org) | Each agency's own (listed in `transit/sources.json`) |
-| School ratings | Ontario Ministry of Education | Open Government Licence – Ontario |
+| School ratings, Ontario | Ministry of Education, School information and student demographics (EQAO results) | Open Government Licence – Ontario |
+| School ratings, BC | Foundation Skills Assessment and Graduation Assessments, with the K-12 school list | Open Government Licence – British Columbia |
+| School ratings, Alberta | Provincial Achievement Test results by school; locations from Statistics Canada's Open Database of Educational Facilities | Open Government Licence – Alberta / – Canada |
+| School ratings, US | EDFacts 2021-22 state test results (US Department of Education), via the [Education Data Center](https://www.eddatacenter.org); locations from NCES EDGE | Federal data; Education Data Center mirror free for non-commercial use with credit; NCES public domain |
 
 `tools/build_places.py` turns those into about 9 million places in roughly 8,300
 map tiles in `public/data/`. Tiles adapt to density, from 1° in empty country
@@ -151,22 +154,30 @@ node --test tests/*.test.*
 ```
 
 They check the category rules against real examples, school-rating matching
-against the provincial data, which categories show in which country, and how the
+and wording against a sample of real school rows (`tests/fixtures`), which categories show in which country, and how the
 Worker reads routes, distances and transit trips.
 
-## Refreshing school ratings
+## School ratings
 
-When Ontario publishes a new year, download the latest English `.xlsx` from
-[School information and student demographics](https://data.ontario.ca/dataset/school-information-and-student-demographics)
-and run (needs `pip install openpyxl`):
+`tools/build_school_ratings.py` downloads every source itself and runs in the
+weekly build. The score is not an official ranking: it is the average share of a
+school's students meeting the standard across the tests published for it, out of
+10, plus the share of schools of the same level in the same province or state it
+beats. Standards differ from place to place, so scores compare only within one.
 
-```bash
-python3 tools/build_school_ratings.py path/to/file.xlsx "2025-26"
-```
-
-The score is not an official ranking: it is the average share of a school's
-students meeting the provincial standard across the EQAO tests published for
-it, out of 10, plus the share of Ontario schools of the same level it beats.
+- **Ontario:** EQAO, Grades 3, 6, 9 and 10, latest year on data.ontario.ca.
+- **BC:** share on track or better, Foundation Skills Assessment (Grades 4 and 7)
+  and Graduation Assessments (Grades 10 and 12).
+- **Alberta:** share of writers at the acceptable standard on the Grade 6 and 9
+  Provincial Achievement Tests. About 120 schools opened since 2022 have no
+  location in Statistics Canada's list yet and are left out.
+- **US:** share proficient in maths and reading, 2021-22, the latest year
+  available as one free national file (ed.gov stopped publishing these files).
+  Illinois and Utah are missing from it, and in some big states (CA, TX, NY, FL…)
+  high schools have no results. The two source files are 1 GB; the build keeps a
+  reduced copy in `.cache/schools/`, which CI caches.
+- **Not available:** Quebec, Saskatchewan, Manitoba and the Atlantic provinces
+  publish school results only as PDFs, or by board, or not at all.
 
 ## Licence
 

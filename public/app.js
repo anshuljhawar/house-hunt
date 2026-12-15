@@ -132,7 +132,7 @@ async function findPlaces(cat, home, radius) {
   return PlaceData.find(cat, home, radius);
 }
 
-const SOURCE_NAMES = { google: "Google", ontario: "Ontario school list" };
+const SOURCE_NAMES = { google: "Google", schoollist: "the published school list" };
 
 // Places from Google, on request only (the "More from Google" button), fetched through
 // the Worker so the key never reaches the browser. Google's terms forbid storing them.
@@ -150,7 +150,7 @@ async function googlePlaces(cat, home, radius) {
 async function renderSources() {
   const info = await PlaceData.info();
   $("sources").textContent = info
-    ? `Place data: Overture Maps (${info.release}), OpenStreetMap, Ontario school list, transit agencies. Updated ${info.built}.`
+    ? `Place data: Overture Maps (${info.release}), OpenStreetMap, school results, transit agencies. Updated ${info.built}.`
     : "Place data is unavailable right now.";
   $("sources").classList.toggle("error", !info);
 }
@@ -467,7 +467,7 @@ async function fetchCategory(cat, { route = true } = {}) {
   let rated = list;
   if (cat.ratings) {
     // Schools the province lists but the map data lacks are added in the same shape.
-    const makePlace = (p) => ({ address: "", area: 0, color: cat.color, sizeLabel: "", source: "ontario", ...p });
+    const makePlace = (p) => ({ address: "", area: 0, color: cat.color, sizeLabel: "", source: "schoollist", ...p });
     rated = await SchoolRatings.rate(list, home, radius, makePlace);
     if (state.home !== home || radiusMeters() !== chosenRadius) return;
   }

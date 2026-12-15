@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>House Hunt</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=45">
+  <link rel="stylesheet" href="style.css?v=46">
 </head>
 <body>
   <aside id="sidebar">
@@ -104,11 +104,15 @@
       <div class="about">
         <p>House Hunt is free and open source:
           <a href="https://github.com/anshuljhawar/house-hunt" target="_blank" rel="noopener">github.com/anshuljhawar/house-hunt</a>.
-          It covers Canada and the United States; school ratings are for Ontario.</p>
+          It covers Canada and the United States. School ratings cover Ontario, BC, Alberta and US public schools.</p>
         <p><b>Data.</b> Places: <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps Foundation</a>
           (CDLA-Permissive-2.0; includes Foursquare data under Apache-2.0).
           Plazas: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL).
-          School results: Ontario Ministry of Education, Open Government Licence – Ontario.
+          School results: Ontario Ministry of Education (Open Government Licence – Ontario);
+          BC Ministry of Education and Child Care (Open Government Licence – British Columbia);
+          Alberta Education (Open Government Licence – Alberta), with school locations from Statistics Canada (Open Government Licence – Canada);
+          US Department of Education EDFacts 2021-22, data sourced from the Education Data Center
+          (<a href="https://www.eddatacenter.org" target="_blank" rel="noopener">www.eddatacenter.org</a>), with locations from NCES.
           Transit stations: the transit agencies' own timetables, found through the
           <a href="https://mobilitydatabase.org" target="_blank" rel="noopener">Mobility Database</a>
           (<a href="data/transit/sources.json" target="_blank" rel="noopener">list of agencies</a>).
@@ -123,7 +127,7 @@
           comes from Google (or OpenStreetMap). Requests pass through this site's server, which keeps no
           record of them. Your recent addresses, categories, commute places and pinned places are saved only in this browser.</p>
         <p><b>Limits.</b> Drive times assume no traffic; transit times follow published timetables for a weekday morning. Place data can be incomplete or out of date;
-          school scores are a summary of EQAO results, not an official ranking. Always check before you buy.</p>
+          school scores summarise published test results (the share of students meeting the standard) and are not an official ranking; standards differ between provinces and states, so a score only compares schools in the same one, and US results are from 2021-22. Always check before you buy.</p>
       </div>
     </details>
   </aside>
@@ -133,10 +137,10 @@
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="maps.js?v=45"></script>
-  <script src="places.js?v=45"></script>
-  <script src="categories.js?v=45"></script>
-  <script src="schools.js?v=45"></script>
-  <script src="app.js?v=45"></script>
+  <script src="maps.js?v=46"></script>
+  <script src="places.js?v=46"></script>
+  <script src="categories.js?v=46"></script>
+  <script src="schools.js?v=46"></script>
+  <script src="app.js?v=46"></script>
 </body>
 </html>

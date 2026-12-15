@@ -18,7 +18,7 @@ const NOT_CHRISTIAN_ETC = "christian|catholic|baptist|anglican|pentecostal|prote
 const DEFAULT_CATEGORIES = [
   {
     id: "schools", label: "Schools", icon: "🏫", color: "#f9ab00",
-    ratings: true,   // add Ontario test-result ratings (see schools.js)
+    ratings: true,   // add test-result ratings where they are published (see schools.js)
     match: { cats: "^((elementary|high|middle|public|private|montessori|religious|charter)_)?school$" },
     // School board offices, unions, early-years centres and the odd jail are filed under schools too.
     exclude: "public schools$|school district|\\bdistrict\\b|holding cent|detention|correctional|jail|board of education|department of education|central office|school board|board office|\\bboard\\b|educators|federation|trustee|student services|learning centres?|preschool|pre-school|early years|early learning|day ?care|child care|przedszkole|tutoring|kumon|driving|nursing|aquatics|swim|ymca|spirit of math|prep cent|medix|career|college of|dance|music",

@@ -46,6 +46,18 @@ jobs:
       - name: Build transit stations (agency timetables via the Mobility Database)
         run: python tools/build_transit.py
 
+      # The US results files are 1 GB and fixed; the build keeps a small reduced copy here.
+      - uses: actions/cache@v4
+        with:
+          path: .cache/schools
+          key: school-sources-${{ hashFiles('tools/build_school_ratings.py') }}
+          restore-keys: school-sources-
+
+      - name: Build school ratings (provincial and state test results)
+        run: |
+          pip install openpyxl
+          python tools/build_school_ratings.py
+
       - name: Deploy to Cloudflare
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
         run: npx --yes wrangler@4 deploy

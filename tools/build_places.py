@@ -247,9 +247,9 @@ Transit stations (transit/): the transit agencies' own GTFS timetables, found
   through the Mobility Database (https://mobilitydatabase.org). Each agency and
   its licence is listed in transit/sources.json.
 
-School ratings (ontario-schools.json): Ontario Ministry of Education, "School
-  information and student demographics". Contains information licensed under
-  the Open Government Licence - Ontario.
+School ratings (schools/): built by tools/build_school_ratings.py from provincial
+  and state test results; each source and its licence is listed in schools/meta.json
+  and on the page.
 """
 
 

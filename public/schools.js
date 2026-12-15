@@ -1,38 +1,53 @@
-// School ratings for Ontario, from the province's open data (see tools/build_school_ratings.py).
+// School ratings from published test results (see tools/build_school_ratings.py), for
+// each province or state that publishes them openly.
 //
 // The rating is not an official ranking. It is the average share of a school's students
-// who met the provincial standard across the EQAO tests published for that school, shown
-// out of 10, together with how that compares with other Ontario schools of the same level.
+// who met the standard across the tests published for that school, shown out of 10,
+// together with how that compares with schools of the same level in the same province
+// or state. Standards differ between places, so scores only compare within one.
 
 const SchoolRatings = (() => {
-  const DATA_URL = "data/ontario-schools.json";
-  // Rough box around Ontario, so the file isn't downloaded for houses elsewhere.
-  const ONTARIO = { south: 41.6, north: 56.9, west: -95.2, east: -74.3 };
-  const TESTS = [
-    ["Grade 3", [["reading", "g3r"], ["writing", "g3w"], ["maths", "g3m"]]],
-    ["Grade 6", [["reading", "g6r"], ["writing", "g6w"], ["maths", "g6m"]]],
-    ["Grade 9", [["maths", "g9m"]]],
-    ["Grade 10", [["literacy test", "lit"]]],
-  ];
+  const BASE = "data/schools/";
   // Words that say nothing about which school it is.
   const GENERIC = new Set(("public school schools catholic elementary secondary high senior junior middle intermediate "
     + "academy collegiate institute vocational the of and st saint ss sr jr ps hs ci es ecole école élémentaire elementaire "
     + "secondaire catholique publique separate district community centre center campus").split(" "));
 
-  let loading = null;   // Promise of { meta, schools } once requested
+  let metaJob = null;          // Promise of meta.json
+  const tiles = new Map();     // "a_b" -> Promise of that cell's schools
 
-  function load() {
-    if (!loading) {
-      loading = fetch(DATA_URL).then((res) => {
-        if (!res.ok) throw new Error(`school ratings file returned ${res.status}`);
-        return res.json();
-      }).then((data) => {
-        const schools = data.schools.map((row) => Object.fromEntries(data.fields.map((f, i) => [f, row[i]])));
-        return { meta: data, schools };
-      });
-      loading.catch(() => { loading = null; });   // allow a retry later
+  const getJson = (path) => fetch(BASE + path).then((res) => {
+    if (!res.ok) throw new Error(`school ratings ${path} returned ${res.status}`);
+    return res.json();
+  });
+
+  function loadMeta() {
+    if (!metaJob) {
+      metaJob = getJson("meta.json").then((m) => ({ ...m, tileSet: new Set(m.tiles) }));
+      metaJob.catch(() => { metaJob = null; });   // allow a retry later
     }
-    return loading;
+    return metaJob;
+  }
+
+  // Schools within `radius` metres of home, from the cells (meta.cell degrees wide) that box touches.
+  async function schoolsNear(home, radius) {
+    const meta = await loadMeta();
+    const size = meta.cell || 1, corner = (x) => Math.floor(x / size) * size;
+    const dLat = radius / 111320, dLng = radius / (111320 * Math.cos(home.lat * Math.PI / 180));
+    const keys = [];
+    for (let a = corner(home.lat - dLat); a <= corner(home.lat + dLat); a += size) {
+      for (let b = corner(home.lng - dLng); b <= corner(home.lng + dLng); b += size) if (meta.tileSet.has(`${a}_${b}`)) keys.push(`${a}_${b}`);
+    }
+    const lists = await Promise.all(keys.map((k) => {
+      if (!tiles.has(k)) {
+        const job = getJson(`t/${k}.json`);
+        job.catch(() => tiles.delete(k));
+        tiles.set(k, job);
+      }
+      return tiles.get(k);
+    }));
+    const schools = lists.flat().map((row) => Object.fromEntries(meta.fields.map((f, i) => [f, row[i]])));
+    return { meta, schools: schools.filter((s) => metres(home, s) <= radius) };
   }
 
   function metres(a, b) {
@@ -57,27 +72,28 @@ const SchoolRatings = (() => {
     return ta !== "" && ta === tb;
   }
 
-  // "green" / "amber" / "red": top, middle and bottom third of Ontario schools of that level.
+  // "green" / "amber" / "red": top, middle and bottom third of schools of that level there.
   const band = (s) => (s.pct == null ? "none" : s.pct >= 67 ? "good" : s.pct >= 33 ? "mid" : "low");
 
   function toRating(s, meta) {
+    const source = meta.sources[s.source] || {};
     return {
-      score: s.score, pct: s.pct, band: band(s), level: s.level.replace(/ schools?$/i, "").toLowerCase(),
-      grades: s.grades, board: s.board, enrolment: s.enrolment, lang: s.lang, tests: s, year: meta.year,
-      officialName: s.name,
+      score: s.score, pct: s.pct, band: band(s), level: String(s.level || "").replace(/ schools?$/i, "").toLowerCase(),
+      grades: s.grades, info: s.info, tests: s.tests || {}, source, officialName: s.name,
     };
   }
+
+  // "better than 92% of Ontario elementary schools"
+  const comparison = (r) => `better than ${r.pct}% of ${r.source.label || ""} ${r.level ? `${r.level} ` : ""}schools`.replace(/\s+/g, " ");
 
   // Attach a rating to each school already found on the map, and add ministry-listed
   // schools the map data missed. `places` are the app's result objects ({ name, pos, dist, ... }).
   async function rate(places, home, radius, makePlace) {
-    const inOntario = home.lat > ONTARIO.south && home.lat < ONTARIO.north && home.lng > ONTARIO.west && home.lng < ONTARIO.east;
-    if (!inOntario) return places;
     let data;
-    try { data = await load(); } catch (err) { console.warn(err.message); return places; }
-
     // Look a little past the search circle so schools near its edge can still be paired.
-    const nearby = data.schools.filter((s) => metres(home, s) <= radius + 2500);
+    try { data = await schoolsNear(home, radius + 2500); } catch (err) { console.warn(err.message); return places; }
+    const nearby = data.schools;
+    if (!nearby.length) return places;
     // Pair each map school with the closest ministry record that plausibly is the same
     // school: very close by, or close and sharing a distinctive word in the name.
     const pairs = [];
@@ -121,8 +137,9 @@ const SchoolRatings = (() => {
 
     // Schools the province lists that the map data doesn't have.
     const added = [];
+    // Only rated ones: the US list also has holding centres, virtual schools and the like.
     nearby.forEach((s, j) => {
-      if (usedSchool.has(j)) return;
+      if (usedSchool.has(j) || s.score == null) return;
       const dist = metres(home, s);
       if (dist > radius) return;
       added.push(makePlace({ name: s.name, pos: { lat: s.lat, lng: s.lng }, dist, rating: toRating(s, data.meta) }));
@@ -136,7 +153,7 @@ const SchoolRatings = (() => {
     span.className = `rating-chip ${rating && rating.score != null ? rating.band : "none"}`;
     span.textContent = rating && rating.score != null ? rating.score.toFixed(1) : "–";
     span.title = rating && rating.score != null
-      ? `${rating.score.toFixed(1)} out of 10, better than ${rating.pct}% of Ontario ${rating.level} schools`
+      ? `${rating.score.toFixed(1)} out of 10, ${comparison(rating)}`
       : "No published test results";
     return span;
   }
@@ -150,18 +167,19 @@ const SchoolRatings = (() => {
     if (rating.score != null) {
       const head = document.createElement("div");
       head.className = "rating-head";
-      head.append(chip(rating), ` out of 10 · better than ${rating.pct}% of Ontario ${rating.level} schools`);
+      head.append(chip(rating), ` out of 10 · ${comparison(rating)}`);
       box.append(head);
-      for (const [grade, parts] of TESTS) {
+      for (const [grade, parts] of rating.source.tests || []) {
         const shown = parts.filter(([, code]) => rating.tests[code] != null).map(([label, code]) => `${label} ${rating.tests[code]}%`);
         if (shown.length) line(`${grade}: ${shown.join(" · ")}`);
       }
     } else {
       line("No published test results for this school.");
     }
-    const facts = [rating.grades && `Grades ${rating.grades}`, rating.enrolment && `${rating.enrolment} students`, rating.board, rating.lang !== "English" && rating.lang].filter(Boolean);
+    const facts = [rating.grades && `Grades ${rating.grades}`, rating.info].filter(Boolean);
     if (facts.length) line(facts.join(" · "), "rating-facts");
-    line(`% of students meeting the provincial standard (EQAO), ${rating.year}. Ontario Ministry of Education open data.`, "rating-source");
+    const src = rating.source;
+    line(`${src.what || "Test results"}, ${src.year || ""}. ${src.by || ""}.`.replace(/, \./, "."), "rating-source");
     return box;
   }
 

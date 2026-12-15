@@ -1,0 +1,166 @@
+{
+ "fields": [
+  "source",
+  "name",
+  "level",
+  "grades",
+  "lat",
+  "lng",
+  "score",
+  "pct",
+  "info",
+  "tests"
+ ],
+ "sources": {
+  "BC": {
+   "label": "BC",
+   "what": "% of students on track or better on the Foundation Skills Assessment and graduation assessments",
+   "by": "BC Ministry of Education and Child Care open data",
+   "url": "https://catalogue.data.gov.bc.ca/dataset/bc-schools-foundation-skills-assessment-fsa-",
+   "licence": "Open Government Licence – British Columbia",
+   "year": "2024-25 and 2025-26",
+   "tests": [
+    [
+     "Grade 4",
+     [
+      [
+       "literacy",
+       "g4l"
+      ],
+      [
+       "numeracy",
+       "g4n"
+      ]
+     ]
+    ],
+    [
+     "Grade 7",
+     [
+      [
+       "literacy",
+       "g7l"
+      ],
+      [
+       "numeracy",
+       "g7n"
+      ]
+     ]
+    ],
+    [
+     "Grade 10",
+     [
+      [
+       "numeracy",
+       "n10"
+      ],
+      [
+       "literacy",
+       "l10"
+      ]
+     ]
+    ],
+    [
+     "Grade 12",
+     [
+      [
+       "literacy",
+       "l12"
+      ]
+     ]
+    ]
+   ]
+  },
+  "ON": {
+   "label": "Ontario",
+   "what": "% of students meeting the provincial standard (EQAO)",
+   "by": "Ontario Ministry of Education, School information and student demographics",
+   "url": "https://data.ontario.ca/dataset/school-information-and-student-demographics",
+   "licence": "Open Government Licence – Ontario",
+   "year": "2024-25 (preliminary)",
+   "tests": [
+    [
+     "Grade 3",
+     [
+      [
+       "reading",
+       "g3r"
+      ],
+      [
+       "writing",
+       "g3w"
+      ],
+      [
+       "maths",
+       "g3m"
+      ]
+     ]
+    ],
+    [
+     "Grade 6",
+     [
+      [
+       "reading",
+       "g6r"
+      ],
+      [
+       "writing",
+       "g6w"
+      ],
+      [
+       "maths",
+       "g6m"
+      ]
+     ]
+    ],
+    [
+     "Grade 9",
+     [
+      [
+       "maths",
+       "g9m"
+      ]
+     ]
+    ],
+    [
+     "Grade 10",
+     [
+      [
+       "literacy test",
+       "lit"
+      ]
+     ]
+    ]
+   ]
+  },
+  "US-FL": {
+   "label": "Florida",
+   "what": "% of students proficient on Florida's state tests (maths and reading)",
+   "by": "US Department of Education (EDFacts), via the Education Data Center (www.eddatacenter.org); locations from NCES",
+   "url": "https://www.zelma.ai/edfacts",
+   "licence": "EDFacts: US federal data. Education Data Center: free for non-commercial use with credit. NCES EDGE: public domain",
+   "year": "2021-22",
+   "tests": [
+    [
+     "State tests",
+     [
+      [
+       "maths",
+       "m"
+      ],
+      [
+       "reading",
+       "r"
+      ]
+     ]
+    ]
+   ]
+  }
+ },
+ "built": "2026-12-15",
+ "cell": 2,
+ "tiles": [
+  "24_-82",
+  "42_-80",
+  "48_-124"
+ ]
+}
