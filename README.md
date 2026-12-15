@@ -101,10 +101,14 @@ category and name. Each new address costs roughly 5 to 10 Google requests and
 6 Foursquare requests.
 
 Foursquare's free Sandbox plan is small: 500 free Pro calls when this was
-written, so about 80 new addresses. With no card on file, calls simply stop when
-it runs out. To stretch it, Foursquare answers are saved in `.cache/` for a
-week; delete that folder to force fresh results. Google answers are never saved
-to disk.
+written, so about 80 address searches. With no card on file, calls simply stop
+when it runs out.
+
+Google and Foursquare results are never cached, not even briefly: Google's terms
+forbid storing names and addresses, and Foursquare's free plan forbids caching
+anything except place IDs. So every search, including a repeat of the same
+address, spends calls. (OpenStreetMap results are cached in the browser for a
+day, as that service asks.)
 
 Check each provider's terms before relying on this beyond personal use. In
 particular, Google's terms expect Places results to be shown on a Google map,
@@ -129,7 +133,8 @@ for whatever matters where you live.
 | Extra places (optional, needs a key) | Google Places API, Foursquare Places API |
 
 These are free public services meant for light personal use, so the app sends
-one place search per second and caches results for a day. A new address takes
+one place search per second and caches OpenStreetMap results in the browser for
+a day. A new address takes
 about 30 seconds.
 
 Results are only as complete as OpenStreetMap is in your area. Small plazas and

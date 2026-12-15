@@ -11,7 +11,6 @@ import json
 import math
 import os
 import sys
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -27,31 +26,9 @@ GOOGLE_MAX_PAGES = 2          # 20 places per page; each page is one billable re
 FOURSQUARE_URL = "https://places-api.foursquare.com/places/search"
 FOURSQUARE_VERSION = "2025-06-17"
 
-# Foursquare's free plan allows only a few hundred calls, so its answers are kept
-# on disk for a week and reused. Google's terms don't allow storing results, so
-# those are kept in memory only, until the server stops.
-CACHE_FILE = os.path.join(ROOT, ".cache", "foursquare.json")
-CACHE_DAYS = 7
-_cache = {}
-
-
-def load_disk_cache():
-    try:
-        with open(CACHE_FILE, encoding="utf-8") as f:
-            saved = json.load(f)
-    except (OSError, ValueError):
-        return
-    cutoff = time.time() - CACHE_DAYS * 86400
-    for key, entry in saved.items():
-        if entry.get("at", 0) >= cutoff:
-            _cache[key] = entry
-
-
-def save_disk_cache():
-    keep = {key: entry for key, entry in _cache.items() if key.startswith("foursquare|")}
-    os.makedirs(os.path.dirname(CACHE_FILE), exist_ok=True)
-    with open(CACHE_FILE, "w", encoding="utf-8") as f:
-        json.dump(keep, f)
+# Results from Google and Foursquare are never stored: both providers' terms forbid
+# caching names and addresses (Foursquare's free plan forbids caching anything but
+# place IDs). Every lookup goes to the provider.
 
 
 def load_keys():
@@ -188,20 +165,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if not key:
             self.send_json({"error": f"no {source} key in keys.json"}, 400)
             return
-        cache_key = f"{source}|{text.lower()}|{lat:.4f}|{lng:.4f}|{round(radius)}"
-        if cache_key not in _cache:
-            try:
-                _cache[cache_key] = {"at": time.time(), "places": search(key, text, lat, lng, radius)}
-            except Exception as err:  # report any upstream failure to the page
-                self.send_json({"error": str(err)}, 502)
-                return
-            if source == "foursquare":
-                save_disk_cache()
-        self.send_json({"places": _cache[cache_key]["places"]})
+        try:
+            places = search(key, text, lat, lng, radius)
+        except Exception as err:  # report any upstream failure to the page
+            self.send_json({"error": str(err)}, 502)
+            return
+        self.send_json({"places": places})
 
 
 if __name__ == "__main__":
-    load_disk_cache()
     with http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler) as server:
         found = ", ".join(sorted(set(load_keys()) & set(SOURCES))) or "none (OpenStreetMap only)"
         print(f"House Hunt running at http://localhost:{PORT}")

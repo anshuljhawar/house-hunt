@@ -9,10 +9,8 @@ const GOOGLE_FIELDS = "places.id,places.displayName,places.formattedAddress,plac
 const GOOGLE_MAX_PAGES = 2;            // 20 places per page; each page is one billable request
 const FOURSQUARE_URL = "https://places-api.foursquare.com/places/search";
 const FOURSQUARE_VERSION = "2025-06-17";
-const FOURSQUARE_CACHE_DAYS = 7;       // its free plan is small, so answers are reused
-const GOOGLE_MEMORY_MINUTES = 60;      // Google results are never stored, only held in memory briefly
-
-const memory = new Map();              // lives only as long as this Worker instance
+// Results are never cached: Google's terms forbid storing names and addresses, and
+// Foursquare's free plan forbids caching anything but place IDs.
 
 const json = (payload, status = 200) => new Response(JSON.stringify(payload), {
   status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
@@ -99,18 +97,6 @@ async function places(url, env, ctx) {
   const key = env[source.secret];
   if (!key) return json({ error: `no ${q.get("source")} key configured` }, 400);
 
-  const cacheKey = `${q.get("source")}|${text.toLowerCase()}|${lat.toFixed(4)}|${lng.toFixed(4)}|${Math.round(radius)}`;
-  const isFoursquare = q.get("source") === "foursquare";
-  const edgeKey = new Request(`https://house-hunt.cache/${encodeURIComponent(cacheKey)}`);
-
-  if (isFoursquare) {
-    const hit = await caches.default.match(edgeKey);
-    if (hit) return json({ places: await hit.json() });
-  } else {
-    const hit = memory.get(cacheKey);
-    if (hit && Date.now() - hit.at < GOOGLE_MEMORY_MINUTES * 60000) return json({ places: hit.places });
-  }
-
   let found;
   try {
     found = await source.search(key, text, lat, lng, radius);
@@ -118,13 +104,6 @@ async function places(url, env, ctx) {
     return json({ error: err.message }, 502);   // the page reports this and carries on without the source
   }
 
-  if (isFoursquare) {
-    ctx.waitUntil(caches.default.put(edgeKey, new Response(JSON.stringify(found), {
-      headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${FOURSQUARE_CACHE_DAYS * 86400}` },
-    })));
-  } else {
-    memory.set(cacheKey, { at: Date.now(), places: found });
-  }
   return json({ places: found });
 }
 
