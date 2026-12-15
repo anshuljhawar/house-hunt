@@ -2,7 +2,7 @@
 // separate house-to-place routes.
 import test from "node:test";
 import assert from "node:assert";
-import { legsToRoutes } from "../worker/index.js";
+import { legsToRoutes, tableToDistances } from "../worker/index.js";
 
 const leg = (distance, duration, coords) => ({ distance, duration, steps: [{ geometry: { coordinates: coords } }] });
 
@@ -20,4 +20,10 @@ test("house → A → house → B becomes two routes, as [lat, lng] paths", () =
 
 test("missing legs become null instead of failing", () => {
   assert.deepStrictEqual(legsToRoutes({ routes: [] }, 2), [null, null]);
+});
+
+test("the distance table skips the house and marks unreachable places as null", () => {
+  const answer = { distances: [[0, 1234.4, null, 900]], durations: [[0, 200.6, null, 95]] };
+  assert.deepStrictEqual(tableToDistances(answer, 3), [{ meters: 1234, seconds: 201 }, null, { meters: 900, seconds: 95 }]);
+  assert.deepStrictEqual(tableToDistances({}, 2), [null, null]);
 });

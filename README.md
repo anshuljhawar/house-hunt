@@ -43,7 +43,7 @@ Three lookups stay live, and go through the Cloudflare Worker in
 |---|---|---|
 | Address suggestions while typing | [Photon](https://photon.komoot.io) | a few, cached for a day (Photon sometimes refuses Cloudflare's network; the page then asks it directly) |
 | Finding the address | [Nominatim](https://nominatim.org) | 1, cached for 30 days |
-| Drive times and route lines | [OSRM](https://project-osrm.org) | 1 for all categories, cached for a week |
+| Drive distances (lists are sorted by drive), times and route lines | [OSRM](https://project-osrm.org) | 1–2 for distances plus 1 for route lines, cached for a week |
 
 The Worker sends an identifying User-Agent, caches what each service allows,
 limits how often one visitor can call (60 suggestions, 20 route requests and 6

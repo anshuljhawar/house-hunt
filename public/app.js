@@ -188,6 +188,44 @@ function drivingRoutes(from, destinations) {
 
 const drivingRoute = (from, to) => drivingRoutes(from, [to])[0];
 
+// Drive distance and time (no route line) to many places at once, for sorting lists.
+const roadCache = new Map();   // same keys as routeCache -> Promise of { meters, seconds } or null
+const MAX_PER_TABLE = 99;      // the Worker's limit
+
+function roadDistances(from, destinations) {
+  const unique = new Map();
+  destinations.forEach((to) => { if (!roadCache.has(routeKey(from, to))) unique.set(routeKey(from, to), to); });
+  const all = [...unique.values()];
+  for (let start = 0; start < all.length; start += MAX_PER_TABLE) {
+    const missing = all.slice(start, start + MAX_PER_TABLE);
+    const job = api("distances", {
+      from: `${from.lat.toFixed(5)},${from.lng.toFixed(5)}`,
+      to: missing.map((t) => `${t.lat.toFixed(5)},${t.lng.toFixed(5)}`).join("|"),
+    }).then(({ distances }) => distances);
+    missing.forEach((to, i) => {
+      const one = job.then((d) => d[i] || null);
+      one.catch(() => roadCache.delete(routeKey(from, to)));
+      roadCache.set(routeKey(from, to), one);
+    });
+  }
+  return destinations.map((to) => roadCache.get(routeKey(from, to)).catch(() => null));
+}
+
+// Puts each category's list in order of drive distance. Places the router can't reach,
+// or every place if the lookup fails, keep their straight-line order after the rest.
+const byRoad = (a, b) => (a.road && b.road ? a.road.meters - b.road.meters : a.road ? -1 : b.road ? 1 : a.dist - b.dist);
+
+async function sortByRoad(cats, home) {
+  const places = cats.flatMap((cat) => state.results[cat.id] || []);
+  const roads = await Promise.all(roadDistances(home, places.map((r) => r.pos)));
+  if (state.home !== home) return;
+  places.forEach((r, i) => { r.road = roads[i]; });
+  cats.forEach((cat) => state.results[cat.id]?.sort(byRoad));
+}
+
+// The distance shown for a place: by road when known, else in a straight line.
+const placeDistance = (r) => (r.drive || r.road ? formatDist((r.drive || r.road).meters) : `~${formatDist(r.dist)}`);
+
 function formatDrive(drive) {
   return `${formatDist(drive.meters)} · ${Math.max(1, Math.round(drive.seconds / 60))} min drive`;
 }
@@ -343,8 +381,13 @@ async function refreshAll() {
     if (state.home === home) progress();
   }));
   if (state.home !== home) return;
+  const found = enabled.filter((c) => state.results[c.id]?.length);
+  setStatus("Working out drive distances…");
+  await sortByRoad(found, home);
+  if (state.home !== home) return;
+  renderCategories();
   // One request for the drive to the closest place in every category.
-  drawClosestRoutes(enabled.filter((c) => state.results[c.id]?.length), home);
+  drawClosestRoutes(found, home);
   const total = Object.values(state.results).reduce((n, list) => n + list.filter((r) => r.dist <= radiusMeters()).length, 0);
   const failed = Object.keys(state.errors).length;
   setStatus(`${total} places within ${$("radius").value} ${$("unit").value}` + (failed ? ` · ${failed} categories failed, untick and tick them to retry` : ""), failed > 0);
@@ -428,16 +471,26 @@ async function fetchCategory(cat, { route = true } = {}) {
     return r;
   });
   renderCategories();
-  if (route && rated.length) drawClosestRoutes([cat], home);
+  if (route && rated.length) {
+    await sortByRoad([cat], home);
+    if (state.home !== home) return;
+    renderCategories();
+    drawClosestRoutes([cat], home);
+  }
 }
 
 // Line along the roads from the house to the closest place in each category,
-// labelled with the driving distance and time. The nearest few as the crow flies are
-// compared by road, since a river or a missing road can make the nearest one a long drive.
+// labelled with the driving distance and time. That's the first in the list, which is
+// sorted by drive; if road distances couldn't be had, the nearest few as the crow flies
+// are compared by road instead.
 const ROAD_CANDIDATES = 3;
 
 async function drawClosestRoutes(cats, home) {
-  const targets = cats.map((cat) => ({ cat, list: state.results[cat.id], options: state.results[cat.id].slice(0, ROAD_CANDIDATES) }));
+  const targets = cats.map((cat) => {
+    const list = state.results[cat.id];
+    // Lists are in drive order once road distances are in; otherwise compare the nearest few.
+    return { cat, list, options: list[0].road ? [list[0]] : list.slice(0, ROAD_CANDIDATES) };
+  });
   const jobs = drivingRoutes(home, targets.flatMap((t) => t.options.map((r) => r.pos)));
   let next = 0;
   await Promise.all(targets.map(async ({ cat, list, options }) => {
@@ -493,8 +546,8 @@ async function topUpFromGoogle(cat, button) {
       list.push(r);
       added++;
     }
-    list.sort((a, b) => a.dist - b.dist);
     state.results[cat.id] = list;
+    await sortByRoad([cat], home);
     state.googleDone[cat.id] = `Google added ${added} more`;
   } catch (err) {
     state.googleDone[cat.id] = `Google search failed: ${err.message}`;
@@ -517,7 +570,7 @@ function infoContent(cat, r) {
   const box = el("div", { className: "info" },
     el("b", { textContent: r.name }),
     el("div", { className: "meta", textContent: `${cat.icon} ${kind}${r.myId ? " · added by you" : ""}${r.source ? ` · via ${SOURCE_NAMES[r.source]}` : ""}` }),
-    el("div", { className: "drive", textContent: r.drive ? `🚗 ${formatDrive(r.drive)}` : `${formatDist(r.dist)} in a straight line` }));
+    el("div", { className: "drive", textContent: r.drive || r.road ? `🚗 ${formatDrive(r.drive || r.road)}` : `${formatDist(r.dist)} in a straight line` }));
   if (r.rating) box.append(SchoolRatings.details(r.rating));
   if (r.address) box.append(el("div", { textContent: r.address }));
   box.append(links);
@@ -689,7 +742,7 @@ function renderCategories() {
       if (best) {
         const line = el("div", { className: "closest", title: "Show on map" },
           el("span", { className: "closest-name", textContent: `Best rated: ${best.name}` }),
-          el("span", { className: "closest-drive" }, SchoolRatings.chip(best.rating), ` out of 10 · ${formatDist(best.dist)} away`));
+          el("span", { className: "closest-drive" }, SchoolRatings.chip(best.rating), ` out of 10 · ${placeDistance(best)} away`));
         line.addEventListener("click", () => { state.map.panTo(best.pos); best.marker.openPopup(); });
         li.append(line);
       }
@@ -725,7 +778,7 @@ function renderCategories() {
         const label = el("span", { className: "p-name" }, dot, r.name);
         const item = el("li", {}, label);
         if (cat.ratings) item.append(SchoolRatings.chip(r.rating));
-        item.append(el("span", { className: "p-dist", textContent: formatDist(r.dist) }));
+        item.append(el("span", { className: "p-dist", textContent: placeDistance(r), title: r.drive || r.road ? "by road" : "in a straight line" }));
         item.addEventListener("click", () => { state.map.panTo(r.pos); r.marker.openPopup(); });
         places.append(item);
       }

@@ -7,6 +7,7 @@
 //   /api/suggest   address suggestions while typing (Photon)
 //   /api/geocode   find the address that was searched for (Nominatim)
 //   /api/routes    drive distance, time and route line to several places (OSRM)
+//   /api/distances drive distance and time to many places, without lines (OSRM)
 //   /api/places    on request only: extra places from Google Places
 //
 // Every service is called on the visitor's behalf, so this Worker is where their
@@ -18,17 +19,19 @@ const USER_AGENT = "HouseHunt/1.0 (+https://github.com/anshuljhawar/house-hunt)"
 const COVERAGE_BBOX = "-170,18,-52,72";   // Canada and the US; minLon,minLat,maxLon,maxLat
 const COUNTRIES = ["CA", "US"];
 const MAX_DESTINATIONS = 15;
+const MAX_TABLE_DESTINATIONS = 99;
 
 const PHOTON_URL = "https://photon.komoot.io/api/";
 const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
 const OSRM_URL = "https://router.project-osrm.org/route/v1/driving/";
+const OSRM_TABLE_URL = "https://router.project-osrm.org/table/v1/driving/";
 const GOOGLE_URL = "https://places.googleapis.com/v1/places:searchText";
 const GOOGLE_FIELDS = "places.id,places.displayName,places.formattedAddress,places.location,places.googleMapsUri,places.types,nextPageToken";
 const GOOGLE_MAX_PAGES = 2;   // 20 places per page; each page is one billable request
 
 // How long answers are kept in Cloudflare's cache. Google results are never kept:
 // its terms forbid storing names and addresses.
-const CACHE_SECONDS = { suggest: 86400, geocode: 30 * 86400, routes: 7 * 86400 };
+const CACHE_SECONDS = { suggest: 86400, geocode: 30 * 86400, routes: 7 * 86400, distances: 7 * 86400 };
 
 const json = (payload, status = 200, extra = {}) => new Response(JSON.stringify(payload), {
   status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...extra },
@@ -123,6 +126,25 @@ async function osrm(home, places) {
   return legsToRoutes(await fetchJson(url, { headers: identify }), places.length);
 }
 
+// Drive distance and time from the house to each place, from OSRM's table service.
+// Places the router cannot reach come back as null.
+function tableToDistances(answer, count) {
+  const meters = answer.distances?.[0] || [], seconds = answer.durations?.[0] || [];
+  return Array.from({ length: count }, (_, i) => (meters[i + 1] == null || seconds[i + 1] == null
+    ? null : { meters: Math.round(meters[i + 1]), seconds: Math.round(seconds[i + 1]) }));
+}
+
+async function distances(q) {
+  const home = point(q.get("from"));
+  const places = String(q.get("to") || "").split("|").map(point);
+  if (!home || !places.length || places.some((p) => !p) || places.length > MAX_TABLE_DESTINATIONS) {
+    throw Object.assign(new Error(`expected from=lat,lng and up to ${MAX_TABLE_DESTINATIONS} to=lat,lng|lat,lng`), { status: 400 });
+  }
+  const coords = [home, ...places].map((p) => `${p.lng.toFixed(5)},${p.lat.toFixed(5)}`).join(";");
+  const answer = await fetchJson(`${OSRM_TABLE_URL}${coords}?sources=0&annotations=distance,duration`, { headers: identify });
+  return { distances: tableToDistances(answer, places.length) };
+}
+
 async function routes(q) {
   const home = point(q.get("from"));
   const places = String(q.get("to") || "").split("|").map(point);
@@ -178,6 +200,7 @@ const ENDPOINTS = {
   suggest: { limiter: "SUGGEST_LIMIT", cache: true, run: (q) => suggest(q) },
   geocode: { limiter: "GEOCODE_LIMIT", cache: true, run: (q) => geocode(q) },
   routes: { limiter: "API_LIMIT", cache: true, run: (q) => routes(q) },
+  distances: { limiter: "API_LIMIT", cache: true, run: (q) => distances(q), service: "routes" },
   places: { limiter: "API_LIMIT", cache: false, run: (q, env) => googlePlaces(env.GOOGLE_KEY, q), needs: "GOOGLE_KEY", service: "google" },
 };
 
@@ -234,4 +257,4 @@ export default {
   },
 };
 
-export { legsToRoutes };
+export { legsToRoutes, tableToDistances };
