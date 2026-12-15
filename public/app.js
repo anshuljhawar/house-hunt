@@ -99,6 +99,8 @@ function saveCategories() { store.set("categories.v4", state.categories); }
     const { search, extra, fsq, google, ...rest } = c;
     return preset ? { ...rest, match: preset.match, exclude: preset.exclude } : { ...rest, query: c.label };
   });
+  // One of each: a page that loaded half old, half new scripts during a deploy could add a category twice.
+  state.categories = state.categories.filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i);
   const seen = store.get("defaultsSeen", null) || ["schools", "walmart", "community", "plazas", "malls", "indian-grocery", "temple"];
   for (const d of DEFAULT_CATEGORIES) {
     if (!seen.includes(d.id) && !state.categories.some((c) => c.id === d.id)) state.categories.push({ ...d, enabled: true });
