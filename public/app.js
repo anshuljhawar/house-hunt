@@ -1,4 +1,4 @@
-// House Hunt — shows what's near a house address in Ontario.
+// House Hunt — shows what's near a house address in Canada and the US.
 // Places come from open data built into static files (places.js, tools/build_places.py),
 // so a search calls no place API. The Worker (worker/index.js) handles the few live
 // lookups: address suggestions, finding the address, and drive times.
@@ -196,7 +196,7 @@ async function searchAddress() {
   setStatus("Finding address…");
   try {
     const home = await geocode(address);
-    if (!home) { setStatus("Couldn't find that address. Try adding the city or postal code.", true); return; }
+    if (!home) { setStatus("Couldn't find that address in Canada or the US. Try adding the city, state or province, or postal code.", true); return; }
     setHome(home, address);
   } catch (err) {
     setStatus(`Address lookup failed: ${err.message}`, true);
@@ -317,11 +317,17 @@ function drawHome() {
   state.circle.fit();
 }
 
+const COVERAGE_NOTE = "House Hunt covers Canada and the United States, and this address is outside that area, so there are no places to show.";
+
 async function refreshAll() {
   if (!state.home) return;
   const home = state.home;
   clearResults();
   renderCategories();
+  if (await PlaceData.covers(home) === false) {
+    if (state.home === home) setStatus(COVERAGE_NOTE, true);
+    return;
+  }
   const enabled = state.categories.filter((c) => c.enabled);
   let done = 0;
   const progress = () => setStatus(`Searching… ${done} of ${enabled.length} categories done.`);

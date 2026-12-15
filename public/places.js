@@ -1,8 +1,10 @@
-// Place data for Ontario, served as static files built by tools/build_places.py.
+// Place data for Canada and the US, served as static files built by tools/build_places.py.
 //
-// The province is cut into 0.1° tiles; a search loads only the few tiles its circle
-// touches (a few hundred KB) and filters them here, in the browser. No place API is
-// called, so searches are fast and cost nothing.
+// The map is cut into tiles that adapt to density: a tile "k_a_b" covers latitudes
+// a/2^k to (a+1)/2^k and longitudes b/2^k to (b+1)/2^k, from 1° in empty country
+// down to 1/64° downtown. A search loads only the tiles its circle touches (a few
+// hundred KB) and filters them here, in the browser. No place API is called, so
+// searches are fast and cost nothing.
 //
 // A category's `match` is one rule or a list of rules (a place matching any rule counts):
 //   cats        regex on the Overture category, e.g. "^pharmacy$"
@@ -15,53 +17,76 @@
 const PlaceData = (() => {
   const BASE = "data/";
   let meta = null;            // Promise of places/meta.json
-  const tiles = new Map();    // tile key -> Promise of [[name, catIndex, lat, lng, confidence], ...]
-  let plazas = null, stations = null;
+  let plazaMeta = null;       // Promise of plazas/meta.json
+  const tiles = new Map();    // file path -> Promise of its JSON
+  let stations = null;
 
   const getJson = (path) => fetch(BASE + path).then((res) => {
     if (!res.ok) throw new Error(`${path} returned ${res.status}`);
     return res.json();
   });
 
+  const once = (cacheVar, path) => {
+    const job = getJson(path);
+    job.catch(() => { if (cacheVar === "meta") meta = null; else plazaMeta = null; });
+    return job;
+  };
   function loadMeta() {
-    if (!meta) {
-      meta = getJson("places/meta.json").then((m) => ({ ...m, tileSet: new Set(m.tiles) }));
-      meta.catch(() => { meta = null; });
-    }
+    if (!meta) meta = once("meta", "places/meta.json").then((m) => ({ ...m, tileSet: new Set(m.tiles) }));
     return meta;
   }
+  function loadPlazaMeta() {
+    if (!plazaMeta) plazaMeta = once("plazaMeta", "plazas/meta.json").then((m) => ({ ...m, tileSet: new Set(m.tiles) }));
+    return plazaMeta;
+  }
 
-  const tileKey = (lat, lng, size) => `${Math.floor(lat / size)}_${Math.floor(lng / size)}`;
-
-  // Tile keys whose squares overlap the circle's bounding box.
-  function tilesFor(home, radius, size) {
+  const boxAround = (home, radius) => {
     const dLat = radius / 111320, dLng = radius / (111320 * Math.cos(home.lat * Math.PI / 180));
+    return { south: home.lat - dLat, north: home.lat + dLat, west: home.lng - dLng, east: home.lng + dLng };
+  };
+
+  // Keys of the existing tiles that overlap the box, checking every tile size.
+  function tilesFor(box, tileSet, maxLevel) {
     const keys = [];
-    for (let a = Math.floor((home.lat - dLat) / size); a <= Math.floor((home.lat + dLat) / size); a++) {
-      for (let b = Math.floor((home.lng - dLng) / size); b <= Math.floor((home.lng + dLng) / size); b++) keys.push(`${a}_${b}`);
+    for (let k = 0; k <= maxLevel; k++) {
+      const n = 2 ** k;
+      for (let a = Math.floor(box.south * n); a <= Math.floor(box.north * n); a++) {
+        for (let b = Math.floor(box.west * n); b <= Math.floor(box.east * n); b++) {
+          const key = `${k}_${a}_${b}`;
+          if (tileSet.has(key)) keys.push(key);
+        }
+      }
     }
     return keys;
   }
 
+  function loadTile(path) {
+    if (!tiles.has(path)) {
+      const job = getJson(path);
+      job.catch(() => tiles.delete(path));
+      tiles.set(path, job);
+    }
+    return tiles.get(path);
+  }
+
   async function placesNear(home, radius) {
     const m = await loadMeta();
-    const keys = tilesFor(home, radius, m.tile).filter((k) => m.tileSet.has(k));
-    const lists = await Promise.all(keys.map((k) => {
-      if (!tiles.has(k)) {
-        const job = getJson(`places/t/${k}.json`);
-        job.catch(() => tiles.delete(k));
-        tiles.set(k, job);
-      }
-      return tiles.get(k);
-    }));
+    const keys = tilesFor(boxAround(home, radius), m.tileSet, m.maxLevel);
+    const lists = await Promise.all(keys.map((k) => loadTile(`places/t/${k}.json`)));
     const out = [];
     for (const list of lists) for (const [name, ci, lat, lng, conf] of list) out.push({ name, cat: m.cats[ci], lat, lng, conf });
     return out;
   }
 
-  async function plazasNear() {
-    if (!plazas) { plazas = getJson("plazas-odbl.json"); plazas.catch(() => { plazas = null; }); }
-    return (await plazas).plazas.map(([name, lat, lng, area]) => ({ name, cat: "retail_area", lat, lng, area }));
+  async function plazasNear(home, radius) {
+    const m = await loadPlazaMeta();
+    const box = boxAround(home, radius);
+    const keys = [];
+    for (let a = Math.floor(box.south); a <= Math.floor(box.north); a++) {
+      for (let b = Math.floor(box.west); b <= Math.floor(box.east); b++) if (m.tileSet.has(`${a}_${b}`)) keys.push(`${a}_${b}`);
+    }
+    const lists = await Promise.all(keys.map((k) => loadTile(`plazas/t/${k}.json`)));
+    return lists.flat().map(([name, lat, lng, area]) => ({ name, cat: "retail_area", lat, lng, area }));
   }
 
   async function stationsNear() {
@@ -89,14 +114,22 @@ const PlaceData = (() => {
 
   // Places for one category inside the circle, as { name, pos, area, cat }.
   async function find(cat, home, radius) {
-    const pool = cat.source === "plazas" ? await plazasNear()
+    const pool = cat.source === "plazas" ? await plazasNear(home, radius)
       : cat.source === "go" ? await stationsNear()
       : await placesNear(home, radius);
     const dLat = radius / 111320, dLng = radius / (111320 * Math.cos(home.lat * Math.PI / 180));
     return pool
       .filter((p) => Math.abs(p.lat - home.lat) <= dLat && Math.abs(p.lng - home.lng) <= dLng)
-      .filter((p) => (cat.source ? true : matches(cat, p)))
+      .filter((p) => (cat.source === "plazas" ? !p.name || !cat.plazaName || rx(cat.plazaName).test(p.name) : cat.source ? true : matches(cat, p)))
       .map((p) => ({ name: p.name, pos: { lat: p.lat, lng: p.lng }, area: p.area || 0, kind: p.cat, address: "" }));
+  }
+
+  // Whether the data covers this spot (Canada and the US): true, false, or null if unknown.
+  async function covers(home) {
+    try {
+      const m = await loadMeta();
+      return tilesFor(boxAround(home, 20000), m.tileSet, m.maxLevel).length > 0;
+    } catch { return null; }
   }
 
   // Overture release and build date, for the credits line.
@@ -104,7 +137,7 @@ const PlaceData = (() => {
     try { const m = await loadMeta(); return { release: m.release, built: m.built }; } catch { return null; }
   }
 
-  return { find, info, _test: { matches, tilesFor, tileKey } };
+  return { find, info, covers, _test: { matches, tilesFor, boxAround } };
 })();
 
 if (typeof module !== "undefined") module.exports = PlaceData;

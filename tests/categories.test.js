@@ -5,7 +5,7 @@ const assert = require("node:assert");
 const PlaceData = require("../public/places.js");
 const { DEFAULT_CATEGORIES, CATEGORY_PRESETS } = require("../public/categories.js");
 
-const { matches, tilesFor } = PlaceData._test;
+const { matches } = PlaceData._test;
 const cat = (id) => DEFAULT_CATEGORIES.find((c) => c.id === id);
 const preset = (label) => CATEGORY_PRESETS.find((p) => p.label === label);
 const place = (name, category) => ({ name, cat: category });
@@ -18,6 +18,10 @@ test("Indian grocery: Indian stores in, West Indian and restaurants out", () => 
   assert.ok(!matches(c, place("Island People West Indian Supermarket", "grocery_store")));
   assert.ok(!matches(c, place("Sabzi Market", "indian_restaurant")));
   assert.ok(!matches(c, place("Metro", "grocery_store")));
+  assert.ok(!matches(c, place("Di Costanzo Design", "grocery_store")), "desi inside Design");
+  assert.ok(!matches(c, place("Penzeys Spices", "specialty_foods_store")));
+  assert.ok(!matches(c, place("Indiana Market", "grocery_store")));
+  assert.ok(matches(c, place("Patel Brothers", "grocery_store")));
 });
 
 test("Temple: Hindu temples in, Sikh and Christian places out", () => {
@@ -26,6 +30,9 @@ test("Temple: Hindu temples in, Sikh and Christian places out", () => {
   assert.ok(matches(c, place("ISKCON Burlington", "religious_organization")));
   assert.ok(!matches(c, place("Guru Ravidass Sabha", "sikh_place_of_worship")));
   assert.ok(!matches(c, place("Temple Baptist Church", "baptist_place_of_worship")));
+  assert.ok(!matches(c, place("Victory Temple", "religious_organization")), "US churches called Temple");
+  assert.ok(matches(c, place("Broome Street Ganesha Temple", "religious_organization")));
+  assert.ok(matches(c, place("Shri Shirdi Sai Baba Temple", "religious_organization")));
 });
 
 test("Schools: schools in, board offices and tutoring out", () => {
@@ -35,11 +42,15 @@ test("Schools: schools in, board offices and tutoring out", () => {
   assert.ok(!matches(c, place("Halton District School Board", "elementary_school")));
   assert.ok(!matches(c, place("Spirit of Math Schools Brampton", "school")));
   assert.ok(!matches(c, place("Driving school", "driving_school")));
+  assert.ok(!matches(c, place("Buffalo Public Schools", "school")));
+  assert.ok(!matches(c, place("Erie County Holding Center", "school")));
 });
 
 test("Malls, chains and Walmart ignore shops filed under them", () => {
   assert.ok(matches(cat("malls"), place("Bramalea City Centre", "shopping_mall")));
   assert.ok(!matches(cat("malls"), place("Kore Lifestyle", "shopping_mall")));
+  assert.ok(!matches(cat("malls"), place("Shareshopship", "shopping_mall")));
+  assert.ok(matches(cat("malls"), place("Jersey Garden Outlet Mall", "shopping_mall")));
   assert.ok(matches(cat("grocery-chains"), place("Fortinos Brampton Worthington", "grocery_store")));
   assert.ok(matches(cat("grocery-chains"), place("Mike's NOFRILLS Brampton", "grocery_store")));
   assert.ok(!matches(cat("grocery-chains"), place("Pane Fresco at Fortinos", "grocery_store")));
@@ -64,8 +75,11 @@ test("Every built-in rule and preset is a valid regular expression", () => {
   }
 });
 
-test("A 5 km search touches only a handful of tiles", () => {
-  const keys = tilesFor({ lat: 43.7109, lng: -79.8105 }, 5000, 0.1);
-  assert.ok(keys.length >= 1 && keys.length <= 6, `got ${keys.length}`);
-  assert.ok(keys.includes("437_-799"));
+test("Adaptive tiles: a search finds the existing tiles of every size around it", () => {
+  const { tilesFor, boxAround } = PlaceData._test;
+  // A downtown 1/64° tile, a 1/16° tile next to it, and an unrelated 1° tile far away.
+  const tileSet = new Set(["6_2797_-5108", "4_699_-1277", "0_49_-123"]);
+  const keys = tilesFor(boxAround({ lat: 43.71, lng: -79.81 }, 5000), tileSet, 6);
+  assert.deepStrictEqual(keys.sort(), ["4_699_-1277", "6_2797_-5108"]);
+  assert.deepStrictEqual(tilesFor(boxAround({ lat: 19.43, lng: -99.13 }, 5000), tileSet, 6), [], "Mexico City: nothing");
 });

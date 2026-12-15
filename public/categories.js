@@ -6,7 +6,9 @@
 // Google key is set up; its `categories`/`name`/`exclude` filter Google's results.
 
 // Words that mark a grocery store as Indian / South Asian, since the data rarely says so.
-const INDIAN_NAMES = "indian|india|desi|punjab|patel|bombay|apna|swadesh|subzi|sabzi|sabji|mandi|panchvati|masala|spice|asian food|foodasia|kerala|chalo|luxshi|best price|fruiticana|singh|gujarat|tamil|lanka|iqbal|bazaar|sweets";
+const INDIAN_NAMES = "\\b(indian?|desi|punjabi?|patel|bombay|apna|swadesh|subzi|sabzi|sabji|mandi|panchvati|masala|asian food|foodasia|kerala|chalo|luxshi|best price|fruiticana|singh|gujarati?|tamil|lanka|sri lankan|iqbal|bazaar)\\b";
+// Words that make a retail area or mall sound like one (US data names many after a single store).
+const PLAZA_WORDS = "\\b(mall|cent(re|er)|plaza|square|village|commons?|place|outlets?|market(place)?|crossing|corners|galleria|shops|promenade|town cent(re|er)|power cent(re|er)|junction|pointe?)\\b";
 const GROCERY_CATS = "^(grocery_store|supermarket|international_grocery_store|specialty_foods_store|produce_store|food_and_beverage_store|imported_food_store|health_market|wholesale_grocer|convenience_store|farmers_market)$";
 const NOT_CHRISTIAN_ETC = "christian|catholic|baptist|anglican|pentecostal|protestant|jehovah|buddhist|jewish|muslim|latter|orthodox|lutheran|presbyterian|methodist";
 
@@ -15,8 +17,8 @@ const DEFAULT_CATEGORIES = [
     id: "schools", label: "Schools", icon: "🏫", color: "#f9ab00",
     ratings: true,   // add Ontario test-result ratings (see schools.js)
     match: { cats: "^((elementary|high|middle|public|private|montessori|religious|charter)_)?school$" },
-    // School board offices, unions and early-years centres are filed under schools too.
-    exclude: "school board|board office|\\bboard\\b|educators|federation|trustee|student services|learning centres?|preschool|pre-school|early years|early learning|day ?care|child care|przedszkole|tutoring|kumon|driving|nursing|aquatics|swim|ymca|spirit of math|prep cent|medix|career|college of|dance|music",
+    // School board offices, unions, early-years centres and the odd jail are filed under schools too.
+    exclude: "public schools$|school district|\\bdistrict\\b|holding cent|detention|correctional|jail|board of education|department of education|central office|school board|board office|\\bboard\\b|educators|federation|trustee|student services|learning centres?|preschool|pre-school|early years|early learning|day ?care|child care|przedszkole|tutoring|kumon|driving|nursing|aquatics|swim|ymca|spirit of math|prep cent|medix|career|college of|dance|music",
   },
   {
     id: "walmart", label: "Walmart", icon: "🛒", color: "#1a73e8",
@@ -35,6 +37,8 @@ const DEFAULT_CATEGORIES = [
   {
     id: "plazas", label: "Plazas", icon: "🏬", color: "#1098ad",
     source: "plazas", fallbackName: "Retail plaza (unnamed)",
+    // Named retail areas count only if the name sounds like a plaza; unnamed ones (15,000 m² and up) all count.
+    plazaName: PLAZA_WORDS,
     google: { phrase: "shopping plaza", categories: "shopping_mall|plaza" },
     sizeSplit: { area: 30000, big: { label: "large", color: "#0b5c6b" }, small: { label: "small", color: "#4dd4e6" } },
   },
@@ -42,7 +46,7 @@ const DEFAULT_CATEGORIES = [
     id: "malls", label: "Shopping mall", icon: "🛍️", color: "#e8710a",
     google: { phrase: "shopping mall", categories: "shopping_mall", name: "mall|centre|center|outlet", exclude: "terminal|station|parking" },
     // Shops and offices inside malls are often filed as "shopping_mall"; keep names that sound like one.
-    match: { cats: "^shopping_mall$", name: "mall|cent(re|er)|plaza|square|village|common|place|outlet|market|crossing|corners|galleria|shops|promenade|town" },
+    match: { cats: "^shopping_mall$", name: PLAZA_WORDS },
     exclude: "terminal|station|parking|dental|clinic|medical|office|inc\\b|ltd\\b",
   },
   {
@@ -60,7 +64,8 @@ const DEFAULT_CATEGORIES = [
     google: { phrase: "Hindu temple", categories: "hindu_temple|place_of_worship" },
     match: [
       { cats: "^(hindu|jain)_place_of_worship$" },
-      { cats: "place_of_worship|religious_organization", name: "mandir|temple|devasthanam|iskcon|hare krishna", excludeCats: NOT_CHRISTIAN_ETC + "|sikh" },
+      // "Temple" alone isn't enough: many US churches are called Temple.
+      { cats: "place_of_worship|religious_organization", name: "mandir|hindu|iskcon|hare krishna|swaminarayan|baps|vedic|devasthanam|venkateswara|balaji|ganesh|shiva|siva|krishna|murugan|durga|sai baba|vishnu|hanuman|\\b(sri|shri)\\b", excludeCats: NOT_CHRISTIAN_ETC + "|sikh" },
     ],
   },
   {

@@ -15,7 +15,8 @@
 // service (the DISABLE variable in wrangler.jsonc).
 
 const USER_AGENT = "HouseHunt/1.0 (+https://github.com/anshuljhawar/house-hunt)";
-const ONTARIO_BBOX = "-95.2,41.6,-74.3,56.9";   // minLon,minLat,maxLon,maxLat
+const COVERAGE_BBOX = "-170,18,-52,72";   // Canada and the US; minLon,minLat,maxLon,maxLat
+const COUNTRIES = ["CA", "US"];
 const MAX_DESTINATIONS = 15;
 
 const PHOTON_URL = "https://photon.komoot.io/api/";
@@ -71,17 +72,22 @@ const point = (text) => {
 async function suggest(q) {
   const query = (q.get("q") || "").trim().slice(0, 120);
   if (query.length < 3) return { features: [] };
-  const params = new URLSearchParams({ q: query, limit: "6", lang: "en", bbox: ONTARIO_BBOX });
+  const params = new URLSearchParams({ q: query, limit: "10", lang: "en", bbox: COVERAGE_BBOX });
   const near = point(`${q.get("lat")},${q.get("lng")}`);
   if (near) { params.set("lat", near.lat.toFixed(3)); params.set("lon", near.lng.toFixed(3)); }
   const answer = await fetchJson(`${PHOTON_URL}?${params}`, { headers: identify });
-  return { features: (answer.features || []).map((f) => ({ geometry: f.geometry, properties: f.properties })) };
+  // The box also takes in parts of Mexico and Greenland; keep Canada and the US only.
+  const features = (answer.features || [])
+    .filter((f) => COUNTRIES.includes(String(f.properties?.countrycode || "").toUpperCase()))
+    .slice(0, 6)
+    .map((f) => ({ geometry: f.geometry, properties: f.properties }));
+  return { features };
 }
 
 async function geocode(q) {
   const query = (q.get("q") || "").trim().slice(0, 200);
   if (!query) return { result: null };
-  const params = new URLSearchParams({ q: query, format: "jsonv2", limit: "1", addressdetails: "1", countrycodes: "ca" });
+  const params = new URLSearchParams({ q: query, format: "jsonv2", limit: "1", addressdetails: "1", countrycodes: "ca,us" });
   const [hit] = await fetchJson(`${NOMINATIM_URL}?${params}`, { headers: identify });
   if (!hit) return { result: null };
   const a = hit.address || {};

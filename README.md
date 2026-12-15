@@ -1,16 +1,16 @@
 # house-hunt
 
-Thinking about buying a house in Ontario? Enter its address and see what's
-nearby on a map, with the drive distance and time to the closest of each:
+Thinking about buying a house in Canada or the US? Enter its address and see
+what's nearby on a map, with the drive distance and time to the closest of each:
 
-- 🏫 Schools, with ratings from Ontario's published test results
+- 🏫 Schools (with ratings in Ontario, from the province's published test results)
 - 🛒 Walmart
 - 🏛️ Community centres
 - 🏬 Plazas (large and small in different colours)
 - 🛍️ Shopping malls
 - 🥭 Indian grocery stores
 - 🛕 Temples
-- 🚆 GO train stations
+- 🚆 GO train stations (Ontario)
 - 🧺 Costco, FreshCo, No Frills and Fortinos
 - anything else you add: hospitals, parks, gyms, gurdwaras, bakeries…
 
@@ -24,14 +24,17 @@ files, so a search calls no place API and finishes in about a second:
 
 | What | Source | Licence |
 |---|---|---|
-| Shops, temples, community centres, malls, schools… | [Overture Maps](https://overturemaps.org) places | CDLA-Permissive-2.0 (Foursquare data Apache-2.0) |
+| Shops, temples, community centres, malls, schools… (Canada and US) | [Overture Maps](https://overturemaps.org) places | CDLA-Permissive-2.0 (Foursquare data Apache-2.0) |
 | Plazas, with their size | OpenStreetMap, via Overture's land use layer | ODbL |
 | GO train stations | Metrolinx GO Transit GTFS | Metrolinx Open Data |
 | School ratings | Ontario Ministry of Education | Open Government Licence – Ontario |
 
-`tools/build_places.py` turns those into about 2,400 map tiles of 0.1° in
-`public/data/` (Ontario only). A search loads the 2–6 tiles around the house,
-a few hundred KB.
+`tools/build_places.py` turns those into about 9 million places in roughly 8,300
+map tiles in `public/data/`. Tiles adapt to density, from 1° in empty country
+down to 1/64° downtown, which keeps the whole of Canada and the US under the
+free plan's 20,000-file limit. A search loads only the tiles around the house,
+typically a few hundred KB. Business services, salons and hotels are left out
+to keep the data small. Outside Canada and the US the page says so.
 
 Three lookups stay live, and go through the Cloudflare Worker in
 `worker/index.js`:
@@ -78,7 +81,7 @@ npx wrangler dev --port 4317
 ```
 
 Then open http://localhost:4317. The first command is needed once; the build
-takes about a minute and needs no keys. For the Google extras, copy
+takes about 3 minutes, downloads about 1 GB and needs no keys. For the Google extras, copy
 `.dev.vars.example` to `.dev.vars` and fill in the keys (it is git-ignored).
 
 ## Deploy
