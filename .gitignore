@@ -5,3 +5,9 @@ __pycache__/
 .wrangler/
 .dev.vars
 node_modules/
+
+# Built by tools/build_places.py (in CI on every deploy), not committed
+public/data/places/
+public/data/plazas-odbl.json
+public/data/go-stations.json
+public/data/ATTRIBUTION.txt

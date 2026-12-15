@@ -1,148 +1,8 @@
-// House Hunt — shows what's near a house address, using free OpenStreetMap data.
-// Map: Google Maps or Leaflet + OSM tiles (see maps.js). Address autocomplete: Photon.
-// Places: Nominatim, plus Google Places and Foursquare when keys are set up.
-
-// Each category has a `search` recipe: a list of steps. A step runs one Nominatim
-// query `q` in a box around the house and keeps a hit when all of its filters pass:
-//   name — regex on the place name
-//   tags — regex on "category=type religion=…"
-// `q` is free text ("walmart") or an OpenStreetMap tag in brackets ("[amenity=school]").
-// Category-level `exclude` drops places whose name matches.
-// `sizeSplit` colours places by footprint (used to tell big plazas from small ones).
-// `extra` is the phrase sent to Google Places and Foursquare when you have added
-// keys for them (see README); categories without it use OpenStreetMap only.
-// Foursquare's text search is loose (a search for "Indian grocery store" also returns
-// beer stores), so `fsq` narrows it: `queries` to run, and a hit is kept only when its
-// Foursquare category matches `categories`, its name matches `name` (if given) and
-// does not match `exclude`. Built-in categories without `fsq` skip Foursquare.
-// `google` filters Google's results the same way, using Google's place types.
-// Words that mark a grocery store as Indian / South Asian, since map data rarely says so.
-const INDIAN_NAMES = "indian|india|desi|punjab|patel|bombay|apna|subzi|sabzi|sabji|mandi|panchvati|masala|spice|asian food|foodasia|kerala|chalo|luxshi|best price|fruiticana|singh|gujarat|tamil|lanka|iqbal|bazaar|sweets";
-
-const DEFAULT_CATEGORIES = [
-  {
-    id: "schools", label: "Schools", icon: "🏫", color: "#f9ab00",
-    ratings: true,   // add Ontario test-result ratings (see schools.js)
-    search: [{ q: "[amenity=school]" }],
-  },
-  {
-    id: "walmart", label: "Walmart", icon: "🛒", color: "#1a73e8",
-    search: [{ q: "walmart", tags: "^shop=" }],
-  },
-  {
-    id: "community", label: "Community centre", icon: "🏛️", color: "#9334e6",
-    extra: "community centre",
-    google: { categories: "community_center|sports_complex|recreation", name: "community cent|recreation|rec cent" },
-    fsq: { queries: ["community centre"], categories: "Recreation Center|Community Center", name: "community cent|recreation|rec cent" },
-    search: [
-      { q: "[amenity=community_centre]" },
-      { q: "[leisure=sports_centre]", name: "community|recreation|rec cent|ymca" },
-    ],
-  },
-  {
-    id: "plazas", label: "Plazas", icon: "🏬", color: "#1098ad",
-    fallbackName: "Retail plaza (unnamed)",
-    extra: "shopping plaza",
-    google: { categories: "shopping_mall|plaza" },
-    fsq: {
-      queries: ["plaza", "shopping mall"],
-      categories: "Shopping Plaza|Shopping Mall|Strip Mall",
-      name: "plaza|centre|center|square|mall|corners|village|common|market|place",
-      exclude: "dental|clinic|office|medical|pharmacy",
-    },
-    sizeSplit: { area: 40000, big: { label: "large", color: "#0b5c6b" }, small: { label: "small", color: "#4dd4e6" } },
-    search: [{ q: "[landuse=retail]" }, { q: "plaza", tags: "^(landuse|shop|place|building)=" }],
-  },
-  {
-    id: "malls", label: "Shopping mall", icon: "🛍️", color: "#e8710a",
-    google: { categories: "shopping_mall", name: "mall|centre|center|outlet", exclude: "terminal|station|parking" },
-    extra: "shopping mall",   // no `fsq`: Foursquare files every plaza under "Shopping Mall"
-    search: [{ q: "[shop=mall]" }],
-  },
-  {
-    id: "indian-grocery", label: "Indian grocery store", icon: "🥭", color: "#188038",
-    exclude: "west indian|caribbean|african",
-    extra: "Indian grocery store",
-    google: {
-      categories: "grocery|supermarket|food_store|market|convenience_store|wholesaler",
-      exclude: "restaurant|sweets|tandoor|grill|paan|cuisine|chaat|gali|meat shop|freshco|walmart|no frills|fortinos|costco|metro|sobeys|food basics",
-    },
-    fsq: {
-      queries: ["indian grocery", "sabzi mandi"],
-      categories: "Grocery Store|Supermarket|Fruit and Vegetable|Food and Beverage Retail|Convenience Store",
-      name: INDIAN_NAMES,
-      exclude: "online|delivery|tandoor|restaurant|cuisine|kitchen|grill",
-    },
-    search: ["supermarket", "convenience", "greengrocer", "grocery", "spices"].map((shop) => ({
-      q: `[shop=${shop}]`,
-      name: INDIAN_NAMES,
-    })),
-  },
-  {
-    id: "temple", label: "Temple", icon: "🛕", color: "#d93025",
-    extra: "Hindu temple",
-    google: { categories: "hindu_temple|place_of_worship" },
-    fsq: { queries: ["hindu temple"], categories: "Temple" },
-    search: [
-      { q: "[amenity=place_of_worship]", tags: "religion=(hindu|jain)" },
-      { q: "[amenity=place_of_worship]", name: "mandir|temple" },
-      { q: "mandir" },
-    ],
-  },
-  {
-    // Stations are sparse, so this looks at least 15 km out whatever radius is chosen.
-    id: "go-train", label: "GO train station", icon: "🚆", color: "#37474f",
-    minRadius: 15000, suffix: " GO",
-    search: [{ q: "[railway=station]", tags: "network=.*GO Transit" }],
-  },
-  {
-    id: "grocery-chains", label: "Costco, FreshCo, No Frills, Fortinos", icon: "🧺", color: "#c2185b",
-    exclude: "tire|gas|fuel|pharmacy|optical|liquor",
-    search: [
-      { q: "[shop=supermarket]", name: "costco|fresh ?co|no ?frills|fortinos" },
-      { q: "[shop=wholesale]", name: "costco" },
-      { q: "costco", tags: "^shop=" },
-    ],
-  },
-];
-
-// Ready-made categories offered as you type in "Add a category". Each one fills in
-// the icon and uses a precise OpenStreetMap recipe instead of a loose text search.
-const worship = (religion) => [{ q: "[amenity=place_of_worship]", tags: `religion=${religion}` }];
-const CATEGORY_PRESETS = [
-  { label: "Hospital", icon: "🏥", search: [{ q: "[amenity=hospital]" }] },
-  { label: "Walk-in clinic / doctor", icon: "🩺", search: [{ q: "[amenity=clinic]" }, { q: "[amenity=doctors]" }], extra: "walk-in clinic" },
-  { label: "Pharmacy", icon: "💊", search: [{ q: "[amenity=pharmacy]" }] },
-  { label: "Dentist", icon: "🦷", search: [{ q: "[amenity=dentist]" }] },
-  { label: "Daycare", icon: "🧸", search: [{ q: "[amenity=childcare]" }, { q: "[amenity=kindergarten]" }], extra: "daycare" },
-  { label: "Library", icon: "📚", search: [{ q: "[amenity=library]" }] },
-  { label: "University / college", icon: "🎓", search: [{ q: "[amenity=university]" }, { q: "[amenity=college]" }] },
-  { label: "Park", icon: "🌳", search: [{ q: "[leisure=park]" }] },
-  { label: "Playground", icon: "🛝", search: [{ q: "[leisure=playground]" }] },
-  { label: "Dog park", icon: "🐕", search: [{ q: "[leisure=dog_park]" }] },
-  { label: "Gym", icon: "🏋️", search: [{ q: "[leisure=fitness_centre]" }], extra: "gym" },
-  { label: "Golf course", icon: "⛳", search: [{ q: "[leisure=golf_course]" }] },
-  { label: "Cinema", icon: "🎬", search: [{ q: "[amenity=cinema]" }] },
-  { label: "Restaurant", icon: "🍽️", search: [{ q: "[amenity=restaurant]" }] },
-  { label: "Cafe", icon: "☕", search: [{ q: "[amenity=cafe]" }] },
-  { label: "Tim Hortons", icon: "🍩", search: [{ q: "tim hortons", tags: "^amenity=" }] },
-  { label: "Supermarket", icon: "🛒", search: [{ q: "[shop=supermarket]" }] },
-  { label: "Costco", icon: "📦", search: [{ q: "costco", tags: "^shop=" }, { q: "[shop=wholesale]", name: "costco" }], exclude: "tire|gas|fuel|pharmacy|optical|liquor" },
-  { label: "Liquor store (LCBO)", icon: "🍷", search: [{ q: "[shop=alcohol]" }] },
-  { label: "Gas station", icon: "⛽", search: [{ q: "[amenity=fuel]" }] },
-  { label: "EV charging", icon: "🔌", search: [{ q: "[amenity=charging_station]" }] },
-  { label: "Bank", icon: "🏦", search: [{ q: "[amenity=bank]" }] },
-  { label: "Post office", icon: "📮", search: [{ q: "[amenity=post_office]" }] },
-  { label: "Bus station", icon: "🚌", search: [{ q: "[amenity=bus_station]" }] },
-  { label: "Train station", icon: "🚉", search: [{ q: "[railway=station]" }] },
-  { label: "Police station", icon: "👮", search: [{ q: "[amenity=police]" }] },
-  { label: "Fire station", icon: "🚒", search: [{ q: "[amenity=fire_station]" }] },
-  { label: "Gurdwara", icon: "🪯", search: worship("sikh"), extra: "gurdwara" },
-  { label: "Mosque", icon: "🕌", search: worship("muslim"), extra: "mosque" },
-  { label: "Church", icon: "⛪", search: worship("christian") },
-  { label: "Synagogue", icon: "🕍", search: worship("jewish") },
-  { label: "Buddhist temple", icon: "☸️", search: worship("buddhist") },
-];
+// House Hunt — shows what's near a house address in Ontario.
+// Places come from open data built into static files (places.js, tools/build_places.py),
+// so a search calls no place API. The Worker (worker/index.js) handles the few live
+// lookups: address suggestions, finding the address, and drive times.
+// Categories and their rules are in categories.js.
 
 // Colours offered to categories you add yourself. Each new one takes the colour that
 // looks least like the ones already in use, so two route lines never look alike.
@@ -155,13 +15,6 @@ function distinctColor(inUse) {
   if (!taken.length) return PALETTE[0];
   return PALETTE.map((c) => [Math.min(...taken.map((t) => gap(c, t))), c]).sort((a, b) => b[0] - a[0])[0][1];
 }
-const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
-const PHOTON_URL = "https://photon.komoot.io/api/";
-const OSRM_URL = "https://router.project-osrm.org/route/v1/driving/";
-const PAGE_SIZE = 50;       // Nominatim's maximum per request
-const MAX_PAGES = 5;        // up to 250 places per query
-const CACHE_HOURS = 24;
-
 const $ = (id) => document.getElementById(id);
 
 const store = {
@@ -180,8 +33,8 @@ const state = {
   results: {},   // category id -> [{ name, address, pos, dist, marker, color }]
   errors: {},    // category id -> message
   history: store.get("history", []),   // addresses searched before: { label, home, at }
-  sources: {},   // extra place sources with keys: { google: true, foursquare: false }
-  sourceErrors: {},  // source name -> last error message
+  sources: {},   // optional keyed sources that are set up: { google: true }
+  googleDone: {},    // category id -> true once topped up from Google for this house
   loading: new Set(),  // category ids still being searched
   routes: {},    // category id -> { line, place } driving route to the closest place
   pickedRoute: null,   // route line for a place you clicked
@@ -233,7 +86,13 @@ function saveCategories() { store.set("categories.v4", state.categories); }
   // Built-in categories keep their on/off state but always use the current recipe.
   state.categories = state.categories.map((c) => {
     const d = DEFAULT_CATEGORIES.find((x) => x.id === c.id);
-    return d ? { ...d, enabled: c.enabled } : c;
+    if (d) return { ...d, enabled: c.enabled };
+    if (c.match || c.query) return c;
+    // Categories added before the switch to open data carried OpenStreetMap search
+    // steps; give them the matching ready-made rules, or a word search on the name.
+    const preset = CATEGORY_PRESETS.find((p) => p.label.toLowerCase() === String(c.label).toLowerCase());
+    const { search, extra, fsq, google, ...rest } = c;
+    return preset ? { ...rest, match: preset.match, exclude: preset.exclude } : { ...rest, query: c.label };
   });
   const seen = store.get("defaultsSeen", null) || ["schools", "walmart", "community", "plazas", "malls", "indian-grocery", "temple"];
   for (const d of DEFAULT_CATEGORIES) {
@@ -247,141 +106,46 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- data sources ----------
 
-// Nominatim allows one request per second, so every call goes through this queue.
-let nominatimQueue = Promise.resolve();
-function nominatim(params) {
-  const run = async () => {
-    // The free server sometimes answers "too busy"; wait and try again.
-    for (let attempt = 1; ; attempt++) {
-      const res = await fetch(`${NOMINATIM_URL}?${new URLSearchParams({ format: "jsonv2", ...params })}`);
-      if (res.ok) return res.json();
-      if (attempt === 3 || (res.status !== 429 && res.status < 500)) throw new Error(`search returned ${res.status}`);
-      await sleep(2500 * attempt);
-    }
-  };
-  const result = nominatimQueue.then(run);
-  nominatimQueue = result.catch(() => {}).then(() => sleep(1100));
-  return result;
+// The few live lookups go through the Worker (worker/index.js), which adds the keys,
+// caches what may be cached, and limits how fast any one visitor can call.
+async function api(path, params) {
+  const res = await fetch(`/api/${path}?${new URLSearchParams(params)}`);
+  let body = null;
+  try { body = await res.json(); } catch { /* not JSON */ }
+  if (!res.ok) throw new Error((body && body.error) || `${path} returned ${res.status}`);
+  return body;
 }
 
 async function geocode(address) {
-  const [hit] = await nominatim({ q: address, limit: 1, addressdetails: 1 });
-  if (!hit) return null;
-  const a = hit.address || {};
-  return { lat: Number(hit.lat), lng: Number(hit.lon), address: hit.display_name, city: a.city || a.town || a.village || a.municipality || "" };
-}
-
-// Search results are remembered for a day, so repeat searches are instant
-// and don't hit the free server again.
-const cache = store.get("cache", {});
-for (const key of Object.keys(cache)) {
-  if (Date.now() - cache[key].at > CACHE_HOURS * 3600 * 1000) delete cache[key];
-}
-const inFlight = new Map();
-
-// Every place matching `q` inside the box, fetched page by page.
-function placesInBox(q, box) {
-  const viewbox = [box.west, box.north, box.east, box.south].map((n) => n.toFixed(4)).join(",");
-  const key = `${q}|${viewbox}`;
-  if (cache[key]) return Promise.resolve(cache[key].hits);
-  if (inFlight.has(key)) return inFlight.get(key);
-
-  const job = (async () => {
-    const hits = [];
-    for (let page = 0; page < MAX_PAGES; page++) {
-      const batch = await nominatim({
-        q, viewbox, bounded: 1, limit: PAGE_SIZE, extratags: 1,
-        exclude_place_ids: hits.map((h) => h.id).join(","),
-      });
-      for (const h of batch) {
-        const [south, north, west, east] = (h.boundingbox || []).map(Number);
-        const parts = h.display_name.split(",").map((x) => x.trim());
-        hits.push({
-          id: h.place_id,
-          name: h.name || "",
-          address: parts.slice(h.name ? 1 : 0, h.name ? 4 : 3).join(", "),
-          lat: Number(h.lat), lng: Number(h.lon),
-          tags: `${h.category}=${h.type} religion=${h.extratags?.religion || ""} network=${h.extratags?.network || ""}`,
-          // Footprint in square metres, from the outline's bounding box.
-          area: Number.isFinite(south) ? haversine({ lat: south, lng: west }, { lat: north, lng: west }) * haversine({ lat: south, lng: west }, { lat: south, lng: east }) : 0,
-          osmUrl: `https://www.openstreetmap.org/${h.osm_type}/${h.osm_id}`,
-        });
-      }
-      if (batch.length < PAGE_SIZE) break;
-    }
-    cache[key] = { at: Date.now(), hits };
-    store.set("cache", cache);
-    return hits;
-  })();
-  inFlight.set(key, job);
-  job.catch(() => {}).then(() => inFlight.delete(key));
-  return job;
+  const { result } = await api("geocode", { q: address });
+  return result;   // { lat, lng, address, city } or null
 }
 
 async function findPlaces(cat, home, radius) {
-  const box = boundsAround(home, radius);
-  const steps = cat.search || [{ q: cat.query || cat.label }];
-  const out = [];
-  for (const step of steps) {
-    const nameRe = step.name ? new RegExp(step.name, "i") : null;
-    const tagsRe = step.tags ? new RegExp(step.tags) : null;
-    for (const h of await placesInBox(step.q, box)) {
-      if (nameRe && !nameRe.test(h.name)) continue;
-      if (tagsRe && !tagsRe.test(h.tags)) continue;
-      out.push({ ...h, pos: { lat: h.lat, lng: h.lng } });
-    }
-  }
-
-  // Add what Google Places and Foursquare know, when keys are set up.
-  const phrase = cat.extra || cat.query;
-  const sources = phrase ? Object.keys(state.sources).filter((name) => state.sources[name]) : [];
-  const jobs = [];
-  for (const name of sources) {
-    const recipe = name === "foursquare" ? cat.fsq : cat.google;
-    if (recipe) {
-      const catRe = new RegExp(recipe.categories, "i");
-      const nameRe = recipe.name ? new RegExp(recipe.name, "i") : null;
-      const notRe = recipe.exclude ? new RegExp(recipe.exclude, "i") : null;
-      const keep = (p) => p.categories.some((c) => catRe.test(c)) && (!nameRe || nameRe.test(p.name)) && !(notRe && notRe.test(p.name));
-      for (const q of recipe.queries || [phrase]) jobs.push(extraPlaces(name, q, home, radius, keep));
-    } else if (name === "foursquare" && !cat.query) {
-      continue;   // built-in category with no Foursquare recipe
-    } else {
-      jobs.push(extraPlaces(name, phrase, home, radius));
-    }
-  }
-  return [...out, ...(await Promise.all(jobs)).flat()];
+  return PlaceData.find(cat, home, radius);
 }
 
-const SOURCE_NAMES = { google: "Google", foursquare: "Foursquare", ontario: "Ontario school list" };
+const SOURCE_NAMES = { google: "Google", ontario: "Ontario school list" };
 
-// Places from an optional keyed source, fetched through serve.py so the key
-// never reaches the browser. A failing source is reported but never blocks the rest.
-async function extraPlaces(source, phrase, home, radius, keep = null) {
-  try {
-    const params = new URLSearchParams({ source, q: phrase, lat: home.lat, lng: home.lng, radius: Math.round(radius) });
-    const res = await fetch(`/api/places?${params}`);
-    const json = await res.json();
-    if (!res.ok) throw new Error(json.error || `returned ${res.status}`);
-    delete state.sourceErrors[source];
-    return json.places.filter((p) => !keep || keep({ ...p, categories: p.categories || [] })).map((p) => ({
-      name: p.name, address: p.address, pos: { lat: p.lat, lng: p.lng }, area: 0, osmUrl: p.url, source,
-    }));
-  } catch (err) {
-    console.warn(`${SOURCE_NAMES[source]} search failed`, err);
-    state.sourceErrors[source] = err.message;
-    return [];
-  } finally {
-    renderSources();
-  }
+// Places from Google, on request only (the "More from Google" button), fetched through
+// the Worker so the key never reaches the browser. Google's terms forbid storing them.
+async function googlePlaces(cat, home, radius) {
+  const recipe = cat.google || { phrase: cat.query || cat.label };
+  const catRe = recipe.categories ? new RegExp(recipe.categories, "i") : null;
+  const nameRe = recipe.name ? new RegExp(recipe.name, "i") : null;
+  const notRe = recipe.exclude ? new RegExp(recipe.exclude, "i") : null;
+  const { places } = await api("places", { source: "google", q: recipe.phrase, lat: home.lat, lng: home.lng, radius: Math.round(radius) });
+  return places
+    .filter((p) => (!catRe || (p.categories || []).some((c) => catRe.test(c))) && (!nameRe || nameRe.test(p.name)) && !(notRe && notRe.test(p.name)))
+    .map((p) => ({ name: p.name, address: p.address, pos: { lat: p.lat, lng: p.lng }, area: 0, link: p.url, source: "google" }));
 }
 
-function renderSources() {
-  const on = Object.keys(state.sources).filter((name) => state.sources[name]);
-  const parts = ["OpenStreetMap", ...on.map((name) => SOURCE_NAMES[name] + (state.sourceErrors[name] ? " (failing)" : ""))];
-  const errors = on.filter((name) => state.sourceErrors[name]).map((name) => `${SOURCE_NAMES[name]}: ${state.sourceErrors[name]}`);
-  $("sources").textContent = `Place data: ${parts.join(" + ")}` + (errors.length ? `. ${errors.join(". ")}` : "");
-  $("sources").classList.toggle("error", errors.length > 0);
+async function renderSources() {
+  const info = await PlaceData.info();
+  $("sources").textContent = info
+    ? `Place data: Overture Maps (${info.release}), OpenStreetMap, Ontario school list, Metrolinx. Updated ${info.built}.`
+    : "Place data is unavailable right now.";
+  $("sources").classList.toggle("error", !info);
 }
 
 // Two entries are the same place when they sit close together and one name contains the other.
@@ -396,24 +160,28 @@ function samePlace(a, b, maxMetres = 600) {
   return metres <= 150 && (x.includes(y) || y.includes(x));
 }
 
-// Driving route between two points, from the free OSRM demo server.
-// Times assume free-flowing traffic.
-const routeCache = new Map();
-function drivingRoute(from, to) {
-  const key = `${from.lng},${from.lat};${to.lng},${to.lat}`;
-  if (!routeCache.has(key)) {
-    const job = (async () => {
-      const res = await fetch(`${OSRM_URL}${key}?overview=full&geometries=geojson`);
-      if (!res.ok) throw new Error(`routing returned ${res.status}`);
-      const route = (await res.json()).routes?.[0];
-      if (!route) throw new Error("no driving route found");
-      return { meters: route.distance, seconds: route.duration, path: route.geometry.coordinates.map(([lng, lat]) => [lat, lng]) };
-    })();
-    job.catch(() => routeCache.delete(key));
-    routeCache.set(key, job);
+// Driving routes from the house, through the Worker. Several destinations are asked
+// for in one request. Times assume free-flowing traffic.
+const routeCache = new Map();   // "lat,lng>lat,lng" -> Promise of route
+const routeKey = (from, to) => `${from.lat.toFixed(5)},${from.lng.toFixed(5)}>${to.lat.toFixed(5)},${to.lng.toFixed(5)}`;
+
+function drivingRoutes(from, destinations) {
+  const missing = destinations.filter((to) => !routeCache.has(routeKey(from, to)));
+  if (missing.length) {
+    const job = api("routes", {
+      from: `${from.lat.toFixed(5)},${from.lng.toFixed(5)}`,
+      to: missing.map((t) => `${t.lat.toFixed(5)},${t.lng.toFixed(5)}`).join("|"),
+    }).then(({ routes }) => routes.map((r) => (r ? { meters: r.meters, seconds: r.seconds, path: r.path } : null)));
+    missing.forEach((to, i) => {
+      const one = job.then((routes) => { if (!routes[i]) throw new Error("no driving route found"); return routes[i]; });
+      one.catch(() => routeCache.delete(routeKey(from, to)));
+      routeCache.set(routeKey(from, to), one);
+    });
   }
-  return routeCache.get(key);
+  return destinations.map((to) => routeCache.get(routeKey(from, to)));
 }
+
+const drivingRoute = (from, to) => drivingRoutes(from, [to])[0];
 
 function formatDrive(drive) {
   return `${formatDist(drive.meters)} · ${Math.max(1, Math.round(drive.seconds / 60))} min drive`;
@@ -556,14 +324,16 @@ async function refreshAll() {
   renderCategories();
   const enabled = state.categories.filter((c) => c.enabled);
   let done = 0;
-  const progress = () => setStatus(`Searching… ${done} of ${enabled.length} categories done. A new address takes about 30 seconds.`);
+  const progress = () => setStatus(`Searching… ${done} of ${enabled.length} categories done.`);
   progress();
   await Promise.all(enabled.map(async (cat) => {
-    await fetchCategory(cat);
+    await fetchCategory(cat, { route: false });
     done++;
     if (state.home === home) progress();
   }));
   if (state.home !== home) return;
+  // One request for the drive to the closest place in every category.
+  drawClosestRoutes(enabled.filter((c) => state.results[c.id]?.length), home);
   const total = Object.values(state.results).reduce((n, list) => n + list.filter((r) => r.dist <= radiusMeters()).length, 0);
   const failed = Object.keys(state.errors).length;
   setStatus(`${total} places within ${$("radius").value} ${$("unit").value}` + (failed ? ` · ${failed} categories failed, untick and tick them to retry` : ""), failed > 0);
@@ -577,11 +347,12 @@ function clearResults(id) {
     delete state.results[key];
     delete state.errors[key];
     delete state.routes[key];
+    delete state.googleDone[key];
   }
   if (state.pickedRoute && !id) { state.pickedRoute.remove(); state.pickedRoute = null; }
 }
 
-async function fetchCategory(cat) {
+async function fetchCategory(cat, { route = true } = {}) {
   const home = state.home, chosenRadius = radiusMeters();
   const radius = Math.max(chosenRadius, cat.minRadius || 0);
   let found = [];
@@ -611,7 +382,7 @@ async function fetchCategory(cat) {
     const dist = haversine(home, p.pos);
     if (dist > radius) continue;
     // The same place is often mapped twice (a point and a building outline).
-    const keys = [p.osmUrl, p.name && `${p.name.toLowerCase()}|${p.pos.lat.toFixed(3)}|${p.pos.lng.toFixed(3)}`].filter(Boolean);
+    const keys = [p.name && `${p.name.toLowerCase()}|${p.pos.lat.toFixed(3)}|${p.pos.lng.toFixed(3)}`].filter(Boolean);
     if (keys.some((k) => seen.has(k))) continue;
     // The same store usually comes back from OpenStreetMap, Google and Foursquare.
     // The map data also often has one place twice under the same name (a point and a
@@ -646,26 +417,30 @@ async function fetchCategory(cat) {
     return r;
   });
   renderCategories();
-  if (rated.length) drawClosestRoute(cat, rated[0], home);
+  if (route && rated.length) drawClosestRoutes([cat], home);
 }
 
-// Line along the roads from the house to the closest place in a category,
+// Line along the roads from the house to the closest place in each category,
 // labelled with the driving distance and time.
-async function drawClosestRoute(cat, r, home) {
-  try {
-    r.drive = await drivingRoute(home, r.pos);
-  } catch (err) {
-    console.warn(`No driving route for ${cat.label}`, err);
-    return;
-  }
-  // Results may have been replaced while the route was loading.
-  if (state.home !== home || state.results[cat.id]?.[0] !== r) return;
-  if (state.routes[cat.id]) state.routes[cat.id].line.remove();
-  const line = state.map.line(r.drive.path, { color: cat.color, weight: 5, opacity: 0.85, onClick: () => r.marker.openPopup() });
-  // The label sits on the destination pin, so labels for different categories don't pile up.
-  r.marker.setLabel(`${cat.icon} ${formatDrive(r.drive)}`);
-  state.routes[cat.id] = { line, place: r };
-  line.show(cat.enabled);
+async function drawClosestRoutes(cats, home) {
+  const targets = cats.map((cat) => ({ cat, r: state.results[cat.id][0] }));
+  const jobs = drivingRoutes(home, targets.map((t) => t.r.pos));
+  await Promise.all(targets.map(async ({ cat, r }, i) => {
+    try {
+      r.drive = await jobs[i];
+    } catch (err) {
+      console.warn(`No driving route for ${cat.label}`, err);
+      return;
+    }
+    // Results may have been replaced while the route was loading.
+    if (state.home !== home || state.results[cat.id]?.[0] !== r) return;
+    if (state.routes[cat.id]) state.routes[cat.id].line.remove();
+    const line = state.map.line(r.drive.path, { color: cat.color, weight: 5, opacity: 0.85, onClick: () => r.marker.openPopup() });
+    // The label sits on the destination pin, so labels for different categories don't pile up.
+    r.marker.setLabel(`${cat.icon} ${formatDrive(r.drive)}`);
+    state.routes[cat.id] = { line, place: r };
+    line.show(cat.enabled);
+  }));
   renderCategories();
 }
 
@@ -683,11 +458,42 @@ async function showPickedRoute(cat, r) {
   state.pickedRoute.show(true);
 }
 
+// Adds Google's places for one category, on request. Duplicates of places already
+// listed are dropped; the rest are marked "via Google".
+async function topUpFromGoogle(cat, button) {
+  const home = state.home, radius = Math.max(radiusMeters(), cat.minRadius || 0);
+  button.disabled = true;
+  button.textContent = "Searching Google…";
+  try {
+    const extra = await googlePlaces(cat, home, radius);
+    if (state.home !== home) return;
+    const list = state.results[cat.id] || [];
+    let added = 0;
+    for (const p of extra) {
+      const dist = haversine(home, p.pos);
+      if (dist > radius || list.some((kept) => samePlace(kept, p))) continue;
+      const r = { ...p, dist, color: cat.color, sizeLabel: "" };
+      r.marker = state.map.marker({ pos: r.pos, icon: cat.icon, color: r.color, title: r.name, popup: () => infoContent(cat, r), onOpen: () => showPickedRoute(cat, r) });
+      r.marker.show(cat.enabled);
+      list.push(r);
+      added++;
+    }
+    list.sort((a, b) => a.dist - b.dist);
+    state.results[cat.id] = list;
+    state.googleDone[cat.id] = `Google added ${added} more`;
+  } catch (err) {
+    state.googleDone[cat.id] = `Google search failed: ${err.message}`;
+  }
+  renderCategories();
+}
+
 function infoContent(cat, r) {
   const dirUrl = `https://www.google.com/maps/dir/?api=1&origin=${state.home.lat},${state.home.lng}&destination=${r.pos.lat},${r.pos.lng}`;
   const kind = r.sizeLabel ? `${cat.label} (${r.sizeLabel})` : cat.label;
   const links = el("div", {}, el("a", { href: dirUrl, target: "_blank", rel: "noopener", textContent: "Directions" }));
-  if (r.osmUrl) links.append(el("a", { href: r.osmUrl, target: "_blank", rel: "noopener", textContent: "Details" }));
+  // Google's own link for its places; for the rest, a Google Maps search for the name there.
+  const details = r.link || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${r.name} ${r.pos.lat},${r.pos.lng}`)}`;
+  links.append(el("a", { href: details, target: "_blank", rel: "noopener", textContent: "Details" }));
   if (r.myId) {
     const remove = el("a", { href: "#", textContent: "Remove my pin" });
     remove.addEventListener("click", (e) => { e.preventDefault(); removeMyPlace(r.myId, cat); });
@@ -715,13 +521,11 @@ function suggestionLabel(p) {
 
 async function fetchSuggestions(text) {
   const seq = ++suggestSeq;
-  const params = new URLSearchParams({ q: text, limit: 6, lang: "en" });
+  const params = { q: text };
   // Prefer matches near the current house, if there is one.
-  if (state.home) { params.set("lat", state.home.lat); params.set("lon", state.home.lng); }
+  if (state.home) { params.lat = state.home.lat.toFixed(3); params.lng = state.home.lng.toFixed(3); }
   try {
-    const res = await fetch(`${PHOTON_URL}?${params}`);
-    if (!res.ok || seq !== suggestSeq) return;
-    const json = await res.json();
+    const json = await api("suggest", params);
     if (seq !== suggestSeq) return;
     const seen = new Set();
     suggestions = json.features.map((f) => ({
@@ -874,6 +678,15 @@ function renderCategories() {
       if (!list.length) {
         places.append(el("li", { className: "empty", textContent: error ? `Search failed: ${error}` : "None found in range" }));
       }
+      if (state.sources.google && !cat.source) {
+        const done = state.googleDone[cat.id];
+        if (done) places.append(el("li", { className: "empty", textContent: done }));
+        else {
+          const more = el("button", { type: "button", className: "link google-more", textContent: "Missing a place? Search Google too" });
+          more.addEventListener("click", (e) => { e.stopPropagation(); topUpFromGoogle(cat, more); });
+          places.append(el("li", { className: "google-more-row" }, more));
+        }
+      }
       for (const r of list) {
         const dot = el("span", { className: "dot" });
         dot.style.background = r.color;
@@ -923,7 +736,7 @@ function addCategory(icon, label, query, preset = null) {
     enabled: true,
   };
   // A preset brings its own recipe; anything else is a free-text search.
-  if (preset && !query) Object.assign(cat, { search: preset.search, extra: preset.extra, exclude: preset.exclude });
+  if (preset && !query) Object.assign(cat, { match: preset.match, exclude: preset.exclude });
   else cat.query = query || label;
   state.categories.push(cat);
   state.open[cat.id] = true;
@@ -1059,14 +872,11 @@ async function init() {
   $("unit").value = store.get("unit", "km");
   renderCategories();
   renderSources();
-  // Ask the server which optional keys are set up. A plain static server has no
-  // such endpoint, and then the app uses OpenStreetMap for both places and the map.
+  // Ask the Worker which optional keys are set up. Without it (or without keys) the
+  // app uses the OpenStreetMap map and skips the Google top-up.
   let config = {};
-  try {
-    const res = await fetch("/api/sources");
-    if (res.ok) config = await res.json();
-  } catch { /* OpenStreetMap only */ }
-  state.sources = { google: Boolean(config.google), foursquare: Boolean(config.foursquare) };
+  try { config = await api("config", {}); } catch { /* no Worker: OpenStreetMap only */ }
+  state.sources = { google: Boolean(config.google) };
   state.map = await MapKit.create($("map"), config.mapsKey);
   renderSources();
   const home = store.get("home", null);

@@ -1,8 +1,11 @@
 {
-  // Cloudflare deployment: static site from ./public, plus a small Worker for /api/*.
-  // Deploy with `npx wrangler deploy`. Optional keys go in as secrets:
-  //   npx wrangler secret put GOOGLE_KEY
-  //   npx wrangler secret put FOURSQUARE_KEY
+  // House Hunt on Cloudflare's free plan: the static site and place data from ./public,
+  // plus a small Worker (worker/index.js) for the live lookups under /api/*.
+  //
+  // Deploy:  npx wrangler deploy        Run locally:  npx wrangler dev --port 4317
+  // Optional keys are secrets, never in this file (locally they go in .dev.vars):
+  //   npx wrangler secret put GOOGLE_MAPS_KEY   Google map (browser key, restricted to your site)
+  //   npx wrangler secret put GOOGLE_KEY        "Search Google too" button (Places API)
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "house-hunt",
   "main": "worker/index.js",
@@ -10,6 +13,20 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
+    // Only the API runs the Worker; pages and data files are served free without it.
     "run_worker_first": ["/api/*"]
-  }
+  },
+  "vars": {
+    // Off switches: list any of suggest, geocode, routes, google, map (comma separated)
+    // to stop using that service, e.g. if its operator asks. Redeploy to apply.
+    "DISABLE": ""
+  },
+  // Per-visitor limits: requests per 60 seconds from one IP address.
+  "ratelimits": [
+    { "name": "SUGGEST_LIMIT", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
+    { "name": "API_LIMIT", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } },
+    // Address lookups go to Nominatim, which allows about one request a second for the whole site.
+    { "name": "GEOCODE_LIMIT", "namespace_id": "1003", "simple": { "limit": 6, "period": 60 } }
+  ],
+  "observability": { "enabled": true }
 }

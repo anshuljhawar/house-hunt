@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>House Hunt</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=31">
+  <link rel="stylesheet" href="style.css?v=35">
 </head>
 <body>
   <aside id="sidebar">
@@ -81,6 +81,30 @@
       <p id="place-note" class="hint" role="status"></p>
       </form>
     </details>
+
+    <details class="section">
+      <summary>About, credits and privacy</summary>
+      <div class="about">
+        <p>House Hunt is free and open source:
+          <a href="https://github.com/anshuljhawar/house-hunt" target="_blank" rel="noopener">github.com/anshuljhawar/house-hunt</a>.
+          It covers Ontario.</p>
+        <p><b>Data.</b> Places: <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps Foundation</a>
+          (CDLA-Permissive-2.0; includes Foursquare data under Apache-2.0).
+          Plazas: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL).
+          School results: Ontario Ministry of Education, Open Government Licence – Ontario.
+          GO stations: contains information provided by Metrolinx.
+          Drive times: <a href="https://project-osrm.org" target="_blank" rel="noopener">OSRM</a> with OpenStreetMap data.
+          Address search: <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a> and
+          <a href="https://nominatim.org" target="_blank" rel="noopener">Nominatim</a>.
+          <a href="data/ATTRIBUTION.txt" target="_blank" rel="noopener">Full credits</a>.</p>
+        <p><b>Privacy.</b> There are no accounts, ads or tracking. To find an address, what you type is sent
+          to Photon and Nominatim; to work out drive times, the house's location is sent to OSRM; the map
+          comes from Google (or OpenStreetMap). Requests pass through this site's server, which keeps no
+          record of them. Your recent addresses, categories and pinned places are saved only in this browser.</p>
+        <p><b>Limits.</b> Drive times assume no traffic. Place data can be incomplete or out of date;
+          school scores are a summary of EQAO results, not an official ranking. Always check before you buy.</p>
+      </div>
+    </details>
   </aside>
 
   <main>
@@ -88,8 +112,10 @@
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="maps.js?v=31"></script>
-  <script src="schools.js?v=31"></script>
-  <script src="app.js?v=31"></script>
+  <script src="maps.js?v=35"></script>
+  <script src="places.js?v=35"></script>
+  <script src="categories.js?v=35"></script>
+  <script src="schools.js?v=35"></script>
+  <script src="app.js?v=35"></script>
 </body>
 </html>

@@ -113,6 +113,12 @@ const SchoolRatings = (() => {
       places[i].rating = toRating(nearby[j], data.meta);
     }
 
+    // The map data often has a school twice (from different sources, a little apart).
+    // Once one copy carries the rating, drop unrated copies with the same name nearby.
+    const ratedNames = places.filter((p, i) => usedPlace.has(i)).map((p) => ({ pos: p.pos, names: [p.name, p.rating.officialName] }));
+    places = places.filter((p, i) => usedPlace.has(i)
+      || !ratedNames.some((r) => metres(p.pos, r.pos) <= 3000 && r.names.some((n) => sameName(p.name, n))));
+
     // Schools the province lists that the map data doesn't have.
     const added = [];
     nearby.forEach((s, j) => {
@@ -159,5 +165,7 @@ const SchoolRatings = (() => {
     return box;
   }
 
-  return { rate, chip, details };
+  return { rate, chip, details, _test: { sameName, sharesName } };
 })();
+
+if (typeof module !== "undefined") module.exports = SchoolRatings;

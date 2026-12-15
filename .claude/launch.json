@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "house-hunt",
-      "runtimeExecutable": "python3",
-      "runtimeArgs": ["serve.py", "4317"],
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["wrangler", "dev", "--port", "4317"],
       "port": 4317
     }
   ]

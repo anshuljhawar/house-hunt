@@ -1,36 +1,145 @@
 // Cloudflare Worker for House Hunt.
-// Static files in ./public are served by Cloudflare directly. This Worker only
-// answers /api/*: it looks up extra places from Google Places and Foursquare so
-// the API keys (stored as Worker secrets) never reach the browser.
-// It mirrors serve.py, which does the same job when running locally.
+//
+// Static files in ./public (the page and the prebuilt place data) are served by
+// Cloudflare directly, free and without limit. This Worker answers only /api/*:
+//
+//   /api/config    which optional keys are set up, and the browser map key
+//   /api/suggest   address suggestions while typing (Photon)
+//   /api/geocode   find the address that was searched for (Nominatim)
+//   /api/routes    drive distance, time and route line to several places (OSRM)
+//   /api/places    on request only: extra places from Google Places
+//
+// Every service is called on the visitor's behalf, so this Worker is where their
+// usage rules are kept: an identifying User-Agent, caching where it is allowed (and
+// required, for Nominatim), a per-visitor rate limit, and an off switch for each
+// service (the DISABLE variable in wrangler.jsonc).
 
+const USER_AGENT = "HouseHunt/1.0 (+https://github.com/anshuljhawar/house-hunt)";
+const ONTARIO_BBOX = "-95.2,41.6,-74.3,56.9";   // minLon,minLat,maxLon,maxLat
+const MAX_DESTINATIONS = 15;
+
+const PHOTON_URL = "https://photon.komoot.io/api/";
+const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
+const OSRM_URL = "https://router.project-osrm.org/route/v1/driving/";
 const GOOGLE_URL = "https://places.googleapis.com/v1/places:searchText";
 const GOOGLE_FIELDS = "places.id,places.displayName,places.formattedAddress,places.location,places.googleMapsUri,places.types,nextPageToken";
-const GOOGLE_MAX_PAGES = 2;            // 20 places per page; each page is one billable request
-const FOURSQUARE_URL = "https://places-api.foursquare.com/places/search";
-const FOURSQUARE_VERSION = "2025-06-17";
-// Results are never cached: Google's terms forbid storing names and addresses, and
-// Foursquare's free plan forbids caching anything but place IDs.
+const GOOGLE_MAX_PAGES = 2;   // 20 places per page; each page is one billable request
 
-const json = (payload, status = 200) => new Response(JSON.stringify(payload), {
-  status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+// How long answers are kept in Cloudflare's cache. Google results are never kept:
+// its terms forbid storing names and addresses.
+const CACHE_SECONDS = { suggest: 86400, geocode: 30 * 86400, routes: 7 * 86400 };
+
+const json = (payload, status = 200, extra = {}) => new Response(JSON.stringify(payload), {
+  status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...extra },
 });
 
-async function fetchJson(url, init) {
+async function fetchJson(url, init = {}) {
   const res = await fetch(url, init);
   const text = await res.text();
   let body = null;
   try { body = JSON.parse(text); } catch { /* not JSON */ }
   if (!res.ok) {
     const detail = body?.error?.message || body?.message || text;
-    throw new Error(`${res.status}: ${String(detail).slice(0, 300)}`);
+    const err = new Error(`${res.status}: ${String(detail).slice(0, 300)}`);
+    err.body = body;
+    throw err;
   }
   return body;
 }
 
-async function googlePlaces(key, query, lat, lng, radius) {
-  const dLat = radius / 111320;
-  const dLng = radius / (111320 * Math.cos(lat * Math.PI / 180));
+const identify = { "User-Agent": USER_AGENT, Referer: "https://github.com/anshuljhawar/house-hunt" };
+
+// Keep a JSON answer in Cloudflare's cache under a made-up URL, and reuse it.
+async function cached(ctx, kind, key, produce) {
+  const request = new Request(`https://house-hunt.cache/${kind}/${encodeURIComponent(key)}`);
+  const hit = await caches.default.match(request);
+  if (hit) return { body: await hit.json(), hit: true };
+  const body = await produce();
+  ctx.waitUntil(caches.default.put(request, new Response(JSON.stringify(body), {
+    headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${CACHE_SECONDS[kind]}` },
+  })));
+  return { body, hit: false };
+}
+
+const point = (text) => {
+  const [lat, lng] = String(text || "").split(",").map(Number);
+  return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
+};
+
+// ---------- the services ----------
+
+async function suggest(q) {
+  const query = (q.get("q") || "").trim().slice(0, 120);
+  if (query.length < 3) return { features: [] };
+  const params = new URLSearchParams({ q: query, limit: "6", lang: "en", bbox: ONTARIO_BBOX });
+  const near = point(`${q.get("lat")},${q.get("lng")}`);
+  if (near) { params.set("lat", near.lat.toFixed(3)); params.set("lon", near.lng.toFixed(3)); }
+  const answer = await fetchJson(`${PHOTON_URL}?${params}`, { headers: identify });
+  return { features: (answer.features || []).map((f) => ({ geometry: f.geometry, properties: f.properties })) };
+}
+
+async function geocode(q) {
+  const query = (q.get("q") || "").trim().slice(0, 200);
+  if (!query) return { result: null };
+  const params = new URLSearchParams({ q: query, format: "jsonv2", limit: "1", addressdetails: "1", countrycodes: "ca" });
+  const [hit] = await fetchJson(`${NOMINATIM_URL}?${params}`, { headers: identify });
+  if (!hit) return { result: null };
+  const a = hit.address || {};
+  return { result: { lat: Number(hit.lat), lng: Number(hit.lon), address: hit.display_name, city: a.city || a.town || a.village || a.municipality || "" } };
+}
+
+// One OSRM request for every destination: the route goes house → place 1 → house →
+// place 2 → …, and each "house → place" leg is a separate route. Coordinates are
+// lng,lat for OSRM; paths are returned as [lat, lng] pairs.
+function legsToRoutes(answer, count) {
+  const legs = answer.routes?.[0]?.legs || [];
+  const routes = [];
+  for (let i = 0; i < count; i++) {
+    const leg = legs[i * 2];
+    if (!leg) { routes.push(null); continue; }
+    const path = [];
+    for (const step of leg.steps || []) {
+      for (const [lng, lat] of step.geometry?.coordinates || []) {
+        const last = path[path.length - 1];
+        if (!last || last[0] !== lat || last[1] !== lng) path.push([lat, lng]);
+      }
+    }
+    routes.push({ meters: Math.round(leg.distance), seconds: Math.round(leg.duration), path });
+  }
+  return routes;
+}
+
+async function osrm(home, places) {
+  const stops = [home];
+  places.forEach((p, i) => { stops.push(p); if (i < places.length - 1) stops.push(home); });
+  const coords = stops.map((p) => `${p.lng.toFixed(5)},${p.lat.toFixed(5)}`).join(";");
+  const url = `${OSRM_URL}${coords}?steps=true&geometries=geojson&overview=false&continue_straight=false`;
+  return legsToRoutes(await fetchJson(url, { headers: identify }), places.length);
+}
+
+async function routes(q) {
+  const home = point(q.get("from"));
+  const places = String(q.get("to") || "").split("|").map(point);
+  if (!home || !places.length || places.some((p) => !p) || places.length > MAX_DESTINATIONS) {
+    throw Object.assign(new Error(`expected from=lat,lng and up to ${MAX_DESTINATIONS} to=lat,lng|lat,lng`), { status: 400 });
+  }
+  try {
+    return { routes: await osrm(home, places) };
+  } catch (err) {
+    // One unreachable place fails the whole request; then ask for each place alone.
+    if (places.length === 1) throw err;
+    const each = await Promise.all(places.map((p) => osrm(home, [p]).then((r) => r[0]).catch(() => null)));
+    return { routes: each };
+  }
+}
+
+async function googlePlaces(key, q) {
+  const query = (q.get("q") || "").trim().slice(0, 120);
+  const [lat, lng, radius] = ["lat", "lng", "radius"].map((name) => Number(q.get(name)));
+  if (!query || ![lat, lng, radius].every(Number.isFinite) || radius <= 0 || radius > 50000) {
+    throw Object.assign(new Error("expected q, lat, lng and radius"), { status: 400 });
+  }
+  const dLat = radius / 111320, dLng = radius / (111320 * Math.cos(lat * Math.PI / 180));
   const body = {
     textQuery: query,
     pageSize: 20,
@@ -46,86 +155,77 @@ async function googlePlaces(key, query, lat, lng, radius) {
     for (const p of answer.places || []) {
       if (p.location?.latitude == null) continue;
       places.push({
-        name: p.displayName?.text || "",
-        address: p.formattedAddress || "",
+        name: p.displayName?.text || "", address: p.formattedAddress || "",
         lat: p.location.latitude, lng: p.location.longitude,
-        url: p.googleMapsUri || "",
-        categories: p.types || [],
+        url: p.googleMapsUri || "", categories: p.types || [],
       });
     }
     if (!answer.nextPageToken) break;
     body.pageToken = answer.nextPageToken;
   }
-  return places;
+  return { places };
 }
 
-async function foursquarePlaces(key, query, lat, lng, radius) {
-  const params = new URLSearchParams({ query, ll: `${lat},${lng}`, radius: Math.round(Math.min(radius, 100000)), limit: 50 });
-  const answer = await fetchJson(`${FOURSQUARE_URL}?${params}`, {
-    headers: { Accept: "application/json", Authorization: `Bearer ${key}`, "X-Places-Api-Version": FOURSQUARE_VERSION },
-  });
-  const places = [];
-  for (const p of answer.results || []) {
-    const main = p.geocodes?.main || {};
-    const pLat = p.latitude ?? main.latitude, pLng = p.longitude ?? main.longitude;
-    if (pLat == null || pLng == null) continue;
-    const id = p.fsq_place_id || p.fsq_id || "";
-    places.push({
-      name: p.name || "",
-      address: p.location?.formatted_address || "",
-      lat: pLat, lng: pLng,
-      url: id ? `https://foursquare.com/v/${id}` : "",
-      categories: (p.categories || []).map((c) => c.name || ""),
-    });
-  }
-  return places;
-}
+// ---------- the request handler ----------
 
-const SOURCES = {
-  google: { secret: "GOOGLE_KEY", search: googlePlaces },
-  foursquare: { secret: "FOURSQUARE_KEY", search: foursquarePlaces },
+const ENDPOINTS = {
+  suggest: { limiter: "SUGGEST_LIMIT", cache: true, run: (q) => suggest(q) },
+  geocode: { limiter: "GEOCODE_LIMIT", cache: true, run: (q) => geocode(q) },
+  routes: { limiter: "API_LIMIT", cache: true, run: (q) => routes(q) },
+  places: { limiter: "API_LIMIT", cache: false, run: (q, env) => googlePlaces(env.GOOGLE_KEY, q), needs: "GOOGLE_KEY", service: "google" },
 };
 
-async function places(url, env, ctx) {
+const disabled = (env, service) => String(env.DISABLE || "").split(",").map((s) => s.trim()).includes(service);
+
+async function handleApi(request, env, ctx, url) {
+  const name = url.pathname.slice("/api/".length);
+
+  if (name === "config" || name === "sources") {
+    return json({
+      google: Boolean(env.GOOGLE_KEY) && !disabled(env, "google"),
+      mapsKey: disabled(env, "map") ? "" : env.GOOGLE_MAPS_KEY || "",
+      disabled: String(env.DISABLE || ""),
+    });
+  }
+
+  const endpoint = ENDPOINTS[name];
+  if (!endpoint) return json({ error: "not found" }, 404);
+  if (request.method !== "GET") return json({ error: "GET only" }, 405);
+  const service = endpoint.service || name;
+  if (disabled(env, service)) return json({ error: `${service} is switched off for now` }, 503);
+  if (endpoint.needs && !env[endpoint.needs]) return json({ error: `no ${service} key configured` }, 400);
+
+  // Only this site's own pages may use these lookups. This stops other sites and
+  // casual scripts; it is not strong protection, which is what the limits are for.
+  let fromHere = false;
+  try { fromHere = new URL(request.headers.get("Referer") || "").host === url.host; } catch { /* no referer */ }
+  if (!fromHere) return json({ error: "this endpoint only serves the House Hunt page" }, 403);
+
+  // Per-visitor rate limit (counted per Cloudflare location, so approximate).
+  const limiter = env[endpoint.limiter];
+  if (limiter) {
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    const { success } = await limiter.limit({ key: `${ip}:${endpoint.limiter}` });
+    if (!success) return json({ error: "too many requests, please wait a minute" }, 429, { "Retry-After": "60" });
+  }
+
   const q = url.searchParams;
-  const source = SOURCES[q.get("source")];
-  const text = q.get("q");
-  const [lat, lng, radius] = ["lat", "lng", "radius"].map((name) => Number(q.get(name)));
-  if (!source || !text || ![lat, lng, radius].every(Number.isFinite) || radius <= 0) {
-    return json({ error: "expected source, q, lat, lng and radius" }, 400);
-  }
-  const key = env[source.secret];
-  if (!key) return json({ error: `no ${q.get("source")} key configured` }, 400);
-
-  let found;
   try {
-    found = await source.search(key, text, lat, lng, radius);
+    if (!endpoint.cache) return json(await endpoint.run(q, env));
+    const key = [...q.entries()].sort().map(([k, v]) => `${k}=${v}`).join("&");
+    const { body, hit } = await cached(ctx, name, key, () => endpoint.run(q, env));
+    return json(body, 200, { "X-Cache": hit ? "hit" : "miss" });
   } catch (err) {
-    return json({ error: err.message }, 502);   // the page reports this and carries on without the source
+    return json({ error: err.message }, err.status || 502);   // the page reports this and carries on
   }
-
-  return json({ places: found });
 }
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === "/api/sources") {
-      const config = Object.fromEntries(Object.entries(SOURCES).map(([name, s]) => [name, Boolean(env[s.secret])]));
-      // The map key runs in the browser, so unlike the others it is sent to the page.
-      // Restrict it in Google Cloud to the Maps JavaScript API and to this site's address.
-      config.mapsKey = env.GOOGLE_MAPS_KEY || "";
-      return json(config);
-    }
-    if (url.pathname === "/api/places") {
-      if (request.method !== "GET") return json({ error: "GET only" }, 405);
-      // Only this site's own pages may spend the keys' quota. It stops other sites and
-      // casual scripts from using this endpoint; it is not strong protection.
-      let fromHere = false;
-      try { fromHere = new URL(request.headers.get("Referer") || "").host === url.host; } catch { /* no referer */ }
-      if (!fromHere) return json({ error: "this endpoint only serves the House Hunt page" }, 403);
-      return places(url, env, ctx);
-    }
+    if (url.pathname.startsWith("/api/")) return handleApi(request, env, ctx, url);
     return env.ASSETS.fetch(request);
   },
 };
+
+export { legsToRoutes };

@@ -1,0 +1,14 @@
+{
+  "name": "house-hunt",
+  "private": true,
+  "description": "What's near a house in Ontario: schools, groceries, temples, transit and more on a map, free.",
+  "scripts": {
+    "dev": "wrangler dev --port 4317",
+    "build:data": "python3 tools/build_places.py",
+    "test": "node --test tests/",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.69.0"
+  }
+}

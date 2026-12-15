@@ -1,0 +1,116 @@
+// Built-in categories and the ready-made ones offered under "Add a category".
+// Each category's `match` rules pick places by Overture category and name (see places.js).
+// `source: "plazas"` / `"go"` use the plaza and GO station files instead.
+// `sizeSplit` colours places by footprint (large and small plazas).
+// `google` (optional) lets you top a category up from Google Places on request, when a
+// Google key is set up; its `categories`/`name`/`exclude` filter Google's results.
+
+// Words that mark a grocery store as Indian / South Asian, since the data rarely says so.
+const INDIAN_NAMES = "indian|india|desi|punjab|patel|bombay|apna|swadesh|subzi|sabzi|sabji|mandi|panchvati|masala|spice|asian food|foodasia|kerala|chalo|luxshi|best price|fruiticana|singh|gujarat|tamil|lanka|iqbal|bazaar|sweets";
+const GROCERY_CATS = "^(grocery_store|supermarket|international_grocery_store|specialty_foods_store|produce_store|food_and_beverage_store|imported_food_store|health_market|wholesale_grocer|convenience_store|farmers_market)$";
+const NOT_CHRISTIAN_ETC = "christian|catholic|baptist|anglican|pentecostal|protestant|jehovah|buddhist|jewish|muslim|latter|orthodox|lutheran|presbyterian|methodist";
+
+const DEFAULT_CATEGORIES = [
+  {
+    id: "schools", label: "Schools", icon: "🏫", color: "#f9ab00",
+    ratings: true,   // add Ontario test-result ratings (see schools.js)
+    match: { cats: "^((elementary|high|middle|public|private|montessori|religious|charter)_)?school$" },
+    // School board offices, unions and early-years centres are filed under schools too.
+    exclude: "school board|board office|\\bboard\\b|educators|federation|trustee|student services|learning centres?|preschool|pre-school|early years|early learning|day ?care|child care|przedszkole|tutoring|kumon|driving|nursing|aquatics|swim|ymca|spirit of math|prep cent|medix|career|college of|dance|music",
+  },
+  {
+    id: "walmart", label: "Walmart", icon: "🛒", color: "#1a73e8",
+    match: { cats: "superstore|department_store|discount_store|grocery_store|warehouse_club_store|supermarket", name: "walmart" },
+    exclude: "pharmacy|photo|vision|optical|auto|tire|garden|portrait|money|pickup|connection",
+  },
+  {
+    id: "community", label: "Community centre", icon: "🏛️", color: "#9334e6",
+    exclude: "\\bschool\\b|church|cares\\b",
+    google: { phrase: "community centre", categories: "community_center|sports_complex|recreation", name: "community cent|recreation|rec cent" },
+    match: [
+      { cats: "^community_center$" },
+      { cats: "^(sports_and_recreation|sport_or_fitness_facility|recreation_center)$", name: "community|recreation|rec(\\.|reation)? cent|ymca|leisure" },
+    ],
+  },
+  {
+    id: "plazas", label: "Plazas", icon: "🏬", color: "#1098ad",
+    source: "plazas", fallbackName: "Retail plaza (unnamed)",
+    google: { phrase: "shopping plaza", categories: "shopping_mall|plaza" },
+    sizeSplit: { area: 30000, big: { label: "large", color: "#0b5c6b" }, small: { label: "small", color: "#4dd4e6" } },
+  },
+  {
+    id: "malls", label: "Shopping mall", icon: "🛍️", color: "#e8710a",
+    google: { phrase: "shopping mall", categories: "shopping_mall", name: "mall|centre|center|outlet", exclude: "terminal|station|parking" },
+    // Shops and offices inside malls are often filed as "shopping_mall"; keep names that sound like one.
+    match: { cats: "^shopping_mall$", name: "mall|cent(re|er)|plaza|square|village|common|place|outlet|market|crossing|corners|galleria|shops|promenade|town" },
+    exclude: "terminal|station|parking|dental|clinic|medical|office|inc\\b|ltd\\b",
+  },
+  {
+    id: "indian-grocery", label: "Indian grocery store", icon: "🥭", color: "#188038",
+    exclude: "west indian|caribbean|african|restaurant|sweets|tandoor|cuisine|kitchen|grill",
+    google: {
+      phrase: "Indian grocery store",
+      categories: "grocery|supermarket|food_store|market|convenience_store|wholesaler",
+      exclude: "restaurant|sweets|tandoor|grill|paan|cuisine|chaat|gali|meat shop|freshco|walmart|no frills|fortinos|costco|metro|sobeys|food basics",
+    },
+    match: [{ cats: "^indian_grocery_store$" }, { cats: GROCERY_CATS, name: INDIAN_NAMES }],
+  },
+  {
+    id: "temple", label: "Temple", icon: "🛕", color: "#d93025",
+    google: { phrase: "Hindu temple", categories: "hindu_temple|place_of_worship" },
+    match: [
+      { cats: "^(hindu|jain)_place_of_worship$" },
+      { cats: "place_of_worship|religious_organization", name: "mandir|temple|devasthanam|iskcon|hare krishna", excludeCats: NOT_CHRISTIAN_ETC + "|sikh" },
+    ],
+  },
+  {
+    // Stations are sparse, so this looks at least 15 km out whatever radius is chosen.
+    id: "go-train", label: "GO train station", icon: "🚆", color: "#37474f",
+    source: "go", minRadius: 15000,
+  },
+  {
+    id: "grocery-chains", label: "Costco, FreshCo, No Frills, Fortinos", icon: "🧺", color: "#c2185b",
+    exclude: "tire|gas|fuel|pharmacy|optical|liquor|car wash|photo|hearing|business cent|\\bat (fortinos|no frills|freshco|costco)|pane fresco|bakery",
+    match: { cats: "grocery_store|supermarket|warehouse_club_store|warehouse|superstore|discount_store|wholesale", name: "costco|fresh ?co|no ?frills|fortinos" },
+  },
+];
+
+// Ready-made categories offered as you type in "Add a category". Each fills in the icon
+// and uses precise rules instead of a loose word search.
+const worship = (faith) => ({ cats: `^${faith}_place_of_worship$` });
+const CATEGORY_PRESETS = [
+  { label: "Hospital", icon: "🏥", match: { cats: "^(hospital|emergency_department)$", name: "hospital|health sciences|emergency|medical cent(re|er)" } },
+  { label: "Walk-in clinic / doctor", icon: "🩺", match: { cats: "^(walk_in_clinic|doctors_office|primary_care_or_general_clinic|medical_center|public_health_clinic|pediatric_clinic)$" } },
+  { label: "Pharmacy", icon: "💊", match: { cats: "^pharmacy$" } },
+  { label: "Dentist", icon: "🦷", match: { cats: "^(dental_clinic|general_dentistry|pediatric_dentistry|cosmetic_dentistry)$" } },
+  { label: "Daycare", icon: "🧸", match: { cats: "^(child_care_and_day_care|day_care_preschool|preschool)$" } },
+  { label: "Library", icon: "📚", match: { cats: "^library$" } },
+  { label: "University / college", icon: "🎓", match: { cats: "^college_university$" } },
+  { label: "Park", icon: "🌳", match: { cats: "^(park|national_park|state_park|provincial_park)$" } },
+  { label: "Playground", icon: "🛝", match: { cats: "^playground$" } },
+  { label: "Dog park", icon: "🐕", match: { cats: "^dog_park$" } },
+  { label: "Gym", icon: "🏋️", match: { cats: "^gym$" } },
+  { label: "Golf course", icon: "⛳", match: { cats: "^golf_course$" } },
+  { label: "Cinema", icon: "🎬", match: { cats: "^(movie_theater|drive_in_theater)$" } },
+  { label: "Restaurant", icon: "🍽️", match: { cats: "restaurant$" } },
+  { label: "Cafe", icon: "☕", match: { cats: "^(cafe|coffee_shop)$" } },
+  { label: "Tim Hortons", icon: "🍩", match: { name: "tim hortons" } },
+  { label: "Supermarket", icon: "🛒", match: { cats: "^(grocery_store|supermarket)$" } },
+  { label: "Costco", icon: "📦", match: { cats: "warehouse|wholesale|superstore", name: "costco" }, exclude: "tire|gas|fuel|pharmacy|optical|liquor|hearing|photo" },
+  { label: "Liquor store (LCBO)", icon: "🍷", match: { cats: "^(liquor_store|beer_wine_spirits_store)$" } },
+  { label: "Gas station", icon: "⛽", match: { cats: "^(gas_station|fueling_station|truck_gas_station)$" } },
+  { label: "EV charging", icon: "🔌", match: { cats: "^ev_charging_station$" } },
+  { label: "Bank", icon: "🏦", match: { cats: "^(bank|bank_or_credit_union)$" } },
+  { label: "Post office", icon: "📮", match: { cats: "^post_office$" } },
+  { label: "Bus station", icon: "🚌", match: { cats: "^bus_station$" } },
+  { label: "Train station", icon: "🚉", match: { cats: "^(train_station|light_rail_and_subway_station|metro_station)$" } },
+  { label: "Police station", icon: "👮", match: { cats: "^police_station$" } },
+  { label: "Fire station", icon: "🚒", match: { cats: "^fire_station$" } },
+  { label: "Gurdwara", icon: "🪯", match: worship("sikh") },
+  { label: "Mosque", icon: "🕌", match: worship("muslim") },
+  { label: "Church", icon: "⛪", match: { cats: "(christian|catholic|baptist|anglican|pentecostal|protestant|orthodox|lutheran|presbyterian|methodist)[a-z_]*_place_of_worship$" } },
+  { label: "Synagogue", icon: "🕍", match: worship("jewish") },
+  { label: "Buddhist temple", icon: "☸️", match: worship("buddhist") },
+];
+
+if (typeof module !== "undefined") module.exports = { DEFAULT_CATEGORIES, CATEGORY_PRESETS, INDIAN_NAMES };
