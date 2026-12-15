@@ -5,6 +5,7 @@
 //
 // Both return the same object:
 //   marker({ pos, icon, color, home, title, popup, onOpen })
+//       setLabel also lifts the pin above others, so a route never ends under another category's pin.
 //       -> { show(on), remove(), openPopup(), isPopupOpen(), refreshPopup(), setLabel(text) }
 //   circle(center, radiusMetres) -> { fit(), remove() }
 //   line(path, { color, weight, opacity, dashed, onClick }) -> { show(on), fit(), remove() }
@@ -79,7 +80,7 @@ const MapKit = (() => {
           openPopup: () => m.openPopup(),
           isPopupOpen: () => m.isPopupOpen(),
           refreshPopup: () => m.setPopupContent(popup()),
-          setLabel: (text) => m.bindTooltip(text, { permanent: true, direction: "top", offset: [0, -16], className: "route-label" }),
+          setLabel: (text) => { m.setZIndexOffset(500); m.bindTooltip(text, { permanent: true, direction: "top", offset: [0, -16], className: "route-label" }); },
         };
       },
 
@@ -180,6 +181,7 @@ const MapKit = (() => {
           isPopupOpen: () => openHandle === handle,
           refreshPopup() { if (openHandle === handle) info.setContent(popup()); },
           setLabel(text) {
+            m.setZIndex(500);
             if (label) label.setMap(null);
             label = new Label(pos, text);
             if (visible) label.setMap(map);

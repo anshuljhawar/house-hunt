@@ -503,13 +503,29 @@ async function drawClosestRoutes(cats, home) {
     // Results may have been replaced while the route was loading.
     if (state.home !== home || state.results[cat.id] !== list) return;
     if (state.routes[cat.id]) state.routes[cat.id].line.remove();
-    const line = state.map.line(r.drive.path, { color: cat.color, weight: 5, opacity: 0.85, onClick: () => r.marker.openPopup() });
+    const line = routeLine(home, r, { color: cat.color, weight: 5, opacity: 0.85, onClick: () => r.marker.openPopup() });
     // The label sits on the destination pin, so labels for different categories don't pile up.
     r.marker.setLabel(`${cat.icon} ${formatDrive(r.drive)}`);
     state.routes[cat.id] = { line, place: r };
     line.show(cat.enabled);
   }));
   renderCategories();
+}
+
+// A drive drawn on the map. Routes start and end on the nearest road, so dotted
+// stubs join the house and the place to the road when they're more than a few
+// metres off it.
+function routeLine(home, r, { color, weight, opacity, dashed = false, onClick }) {
+  const path = r.drive.path;
+  const parts = [state.map.line(path, { color, weight, opacity, dashed, onClick })];
+  const start = { lat: path[0][0], lng: path[0][1] }, end = { lat: path[path.length - 1][0], lng: path[path.length - 1][1] };
+  if (haversine(home, start) > 15) parts.push(state.map.line([[home.lat, home.lng], path[0]], { color, weight: 3, opacity, dashed: true }));
+  if (haversine(r.pos, end) > 15) parts.push(state.map.line([path[path.length - 1], [r.pos.lat, r.pos.lng]], { color, weight: 3, opacity, dashed: true }));
+  return {
+    show: (on) => parts.forEach((p) => p.show(on)),
+    fit: () => parts[0].fit(),
+    remove: () => parts.forEach((p) => p.remove()),
+  };
 }
 
 // Clicking any other place shows its driving route too, as a dashed line.
@@ -522,7 +538,7 @@ async function showPickedRoute(cat, r) {
   } catch { return; }
   if (state.home !== home || !r.marker.isPopupOpen()) return;
   r.marker.refreshPopup();
-  state.pickedRoute = state.map.line(r.drive.path, { color: r.color, weight: 4, opacity: 0.9, dashed: true });
+  state.pickedRoute = routeLine(home, r, { color: r.color, weight: 4, opacity: 0.9, dashed: true });
   state.pickedRoute.show(true);
 }
 
