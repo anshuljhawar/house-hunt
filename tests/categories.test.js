@@ -16,7 +16,7 @@ test("Indian grocery: Indian stores in, West Indian and restaurants out", () => 
   assert.ok(matches(c, place("Kerala Grocery", "grocery_store")));
   assert.ok(matches(c, place("Swadesh Supermarket", "grocery_store")));
   assert.ok(!matches(c, place("Island People West Indian Supermarket", "grocery_store")));
-  assert.ok(!matches(c, place("Sabzi Market", "indian_restaurant")));
+  assert.ok(matches(c, place("Sabzi Market", "indian_restaurant")), "Sabzi Market is a grocer the data files as a restaurant");
   assert.ok(!matches(c, place("Metro", "grocery_store")));
   assert.ok(!matches(c, place("Di Costanzo Design", "grocery_store")), "desi inside Design");
   assert.ok(!matches(c, place("Penzeys Spices", "specialty_foods_store")));
