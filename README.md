@@ -125,7 +125,7 @@ GitHub pausing the schedule on a quiet repo.
 ## Tests
 
 ```bash
-node --test tests/
+node --test tests/*.test.*
 ```
 
 They check the category rules against real examples, school-rating matching

@@ -32,7 +32,7 @@ jobs:
           node-version: 22
 
       - name: Run tests
-        run: node --test tests/
+        run: node --test tests/*.test.*
 
       - uses: actions/setup-python@v5
         with:

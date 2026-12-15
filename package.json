@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "wrangler dev --port 4317",
     "build:data": "python3 tools/build_places.py",
-    "test": "node --test tests/",
+    "test": "node --test tests/*.test.*",
     "deploy": "wrangler deploy"
   },
   "devDependencies": {
