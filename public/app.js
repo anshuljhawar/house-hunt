@@ -759,13 +759,29 @@ function pickSuggestion(s) {
   setHome({ lat: s.lat, lng: s.lng, address: s.label, city: s.city }, s.label);
 }
 
-// The ✕ inside the address box empties it, ready for a new address. The map stays as it is.
+// Forgets the current house: its marker, search circle, places and the closest lines.
+// The map keeps its view, and the address history keeps the entry.
+function clearHome() {
+  state.home = null;   // in-flight searches see this and drop their results
+  if (state.homeMarker) { state.homeMarker.remove(); state.homeMarker = null; }
+  if (state.circle) { state.circle.remove(); state.circle = null; }
+  clearResults();
+  state.loading.clear();
+  store.set("address", "");
+  store.set("home", null);
+  setStatus("");
+  renderCategories();
+  renderHistory();
+}
+
+// The ✕ inside the address box empties it and clears the house, ready for a new address.
 const showAddressClear = () => { $("address-clear").hidden = $("address").value === ""; };
 $("address-clear").addEventListener("mousedown", (e) => e.preventDefault());   // keep focus in the box
 $("address-clear").addEventListener("click", () => {
   $("address").value = "";
   hideSuggestions();
   showAddressClear();
+  clearHome();
   $("address").focus();
 });
 
