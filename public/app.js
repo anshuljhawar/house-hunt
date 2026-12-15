@@ -165,9 +165,14 @@ function samePlace(a, b, maxMetres = 600) {
 const routeCache = new Map();   // "lat,lng>lat,lng" -> Promise of route
 const routeKey = (from, to) => `${from.lat.toFixed(5)},${from.lng.toFixed(5)}>${to.lat.toFixed(5)},${to.lng.toFixed(5)}`;
 
+const MAX_PER_REQUEST = 15;   // the Worker's limit
+
 function drivingRoutes(from, destinations) {
-  const missing = destinations.filter((to) => !routeCache.has(routeKey(from, to)));
-  if (missing.length) {
+  const unique = new Map();
+  destinations.forEach((to) => { if (!routeCache.has(routeKey(from, to))) unique.set(routeKey(from, to), to); });
+  const all = [...unique.values()];
+  for (let start = 0; start < all.length; start += MAX_PER_REQUEST) {
+    const missing = all.slice(start, start + MAX_PER_REQUEST);
     const job = api("routes", {
       from: `${from.lat.toFixed(5)},${from.lng.toFixed(5)}`,
       to: missing.map((t) => `${t.lat.toFixed(5)},${t.lng.toFixed(5)}`).join("|"),
@@ -427,19 +432,23 @@ async function fetchCategory(cat, { route = true } = {}) {
 }
 
 // Line along the roads from the house to the closest place in each category,
-// labelled with the driving distance and time.
+// labelled with the driving distance and time. The nearest few as the crow flies are
+// compared by road, since a river or a missing road can make the nearest one a long drive.
+const ROAD_CANDIDATES = 3;
+
 async function drawClosestRoutes(cats, home) {
-  const targets = cats.map((cat) => ({ cat, r: state.results[cat.id][0] }));
-  const jobs = drivingRoutes(home, targets.map((t) => t.r.pos));
-  await Promise.all(targets.map(async ({ cat, r }, i) => {
-    try {
-      r.drive = await jobs[i];
-    } catch (err) {
-      console.warn(`No driving route for ${cat.label}`, err);
-      return;
-    }
+  const targets = cats.map((cat) => ({ cat, list: state.results[cat.id], options: state.results[cat.id].slice(0, ROAD_CANDIDATES) }));
+  const jobs = drivingRoutes(home, targets.flatMap((t) => t.options.map((r) => r.pos)));
+  let next = 0;
+  await Promise.all(targets.map(async ({ cat, list, options }) => {
+    const mine = jobs.slice(next, next += options.length);
+    const drives = await Promise.all(mine.map((job) => job.catch(() => null)));
+    options.forEach((r, i) => { if (drives[i]) r.drive = drives[i]; });
+    const reachable = options.filter((r, i) => drives[i]);
+    if (!reachable.length) { console.warn(`No driving route for ${cat.label}`); return; }
+    const r = reachable.reduce((best, x) => (x.drive.meters < best.drive.meters ? x : best));
     // Results may have been replaced while the route was loading.
-    if (state.home !== home || state.results[cat.id]?.[0] !== r) return;
+    if (state.home !== home || state.results[cat.id] !== list) return;
     if (state.routes[cat.id]) state.routes[cat.id].line.remove();
     const line = state.map.line(r.drive.path, { color: cat.color, weight: 5, opacity: 0.85, onClick: () => r.marker.openPopup() });
     // The label sits on the destination pin, so labels for different categories don't pile up.
