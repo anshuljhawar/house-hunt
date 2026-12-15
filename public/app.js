@@ -84,6 +84,11 @@ function saveCategories() { store.set("categories.v4", state.categories); }
 // A saved list keeps your edits, but still picks up defaults added to the app later.
 (function refreshDefaults() {
   // Built-in categories keep their on/off state but always use the current recipe.
+  // The GO train category became the wider transit category.
+  const go = state.categories.find((c) => c.id === "go-train");
+  if (go) {
+    state.categories = state.categories.map((c) => (c.id === "go-train" ? { ...DEFAULT_CATEGORIES.find((x) => x.id === "transit"), enabled: go.enabled } : c));
+  }
   state.categories = state.categories.map((c) => {
     const d = DEFAULT_CATEGORIES.find((x) => x.id === c.id);
     if (d) return { ...d, enabled: c.enabled };
@@ -143,7 +148,7 @@ async function googlePlaces(cat, home, radius) {
 async function renderSources() {
   const info = await PlaceData.info();
   $("sources").textContent = info
-    ? `Place data: Overture Maps (${info.release}), OpenStreetMap, Ontario school list, Metrolinx. Updated ${info.built}.`
+    ? `Place data: Overture Maps (${info.release}), OpenStreetMap, Ontario school list, transit agencies. Updated ${info.built}.`
     : "Place data is unavailable right now.";
   $("sources").classList.toggle("error", !info);
 }
@@ -245,6 +250,9 @@ async function searchAddress() {
     setStatus(`Address lookup failed: ${err.message}`, true);
   }
 }
+
+// The country / province of the current house, which decides the categories shown.
+const hereRegion = () => (state.home ? regionOf(state.home.address) : null);
 
 function setHome(home, typed) {
   state.home = home;
@@ -365,13 +373,15 @@ const COVERAGE_NOTE = "House Hunt covers Canada and the United States, and this 
 async function refreshAll() {
   if (!state.home) return;
   const home = state.home;
+  if (commutes.line) { commutes.line.remove(); commutes.line = null; }
+  loadCommutes(home);
   clearResults();
   renderCategories();
   if (await PlaceData.covers(home) === false) {
     if (state.home === home) setStatus(COVERAGE_NOTE, true);
     return;
   }
-  const enabled = state.categories.filter((c) => c.enabled);
+  const enabled = state.categories.filter((c) => c.enabled && appliesHere(c, hereRegion()));
   let done = 0;
   const progress = () => setStatus(`Searching… ${done} of ${enabled.length} categories done.`);
   progress();
@@ -444,7 +454,8 @@ async function fetchCategory(cat, { route = true } = {}) {
     // Kept tight between two map-data entries so two branches of a chain stay separate.
     if (list.some((kept) => samePlace(kept, p, p.source || kept.source ? 600 : 250))) continue;
     keys.forEach((k) => seen.add(k));
-    const size = cat.sizeSplit ? (p.area >= cat.sizeSplit.area ? cat.sizeSplit.big : cat.sizeSplit.small) : null;
+    const size = cat.sizeSplit ? (p.area >= cat.sizeSplit.area ? cat.sizeSplit.big : cat.sizeSplit.small)
+      : cat.kindSplit ? cat.kindSplit[p.kind] || null : null;
     let name = p.name || cat.fallbackName || cat.label;
     if (cat.suffix && p.name && !new RegExp(`\\b${cat.suffix.trim()}\\b`).test(name)) name += cat.suffix;
     list.push({ ...p, name, dist, color: size ? size.color : cat.color, sizeLabel: size ? size.label : "" });
@@ -587,6 +598,12 @@ function infoContent(cat, r) {
     el("b", { textContent: r.name }),
     el("div", { className: "meta", textContent: `${cat.icon} ${kind}${r.myId ? " · added by you" : ""}${r.source ? ` · via ${SOURCE_NAMES[r.source]}` : ""}` }),
     el("div", { className: "drive", textContent: r.drive || r.road ? `🚗 ${formatDrive(r.drive || r.road)}` : `${formatDist(r.dist)} in a straight line` }));
+  const road = r.drive || r.road;
+  if (cat.source === "transit" && road && road.meters <= 2500) {
+    box.append(el("div", { className: "drive", textContent: `🚶 about ${Math.max(1, Math.round(road.meters / 80))} min walk` }));
+  }
+  if (r.lines) box.append(el("div", { textContent: r.lines }));
+  if (r.agencies) box.append(el("div", { className: "meta", textContent: r.agencies }));
   if (r.rating) box.append(SchoolRatings.details(r.rating));
   if (r.address) box.append(el("div", { textContent: r.address }));
   box.append(links);
@@ -664,18 +681,139 @@ function pickSuggestion(s) {
   setHome({ lat: s.lat, lng: s.lng, address: s.label, city: s.city }, s.label);
 }
 
+// ---------- commute ----------
+// Places you travel to often (work, school). Each house shows the drive (no traffic)
+// and a public transit trip arriving on a weekday morning.
+
+const commutes = { list: store.get("commutes", []), results: new Map(), line: null };
+const MODE_NAMES = {
+  BUS: "Bus", COACH: "Coach", SUBWAY: "Subway", METRO: "Subway", TRAM: "Streetcar", FERRY: "Ferry",
+  RAIL: "Train", REGIONAL_RAIL: "Train", REGIONAL_FAST_RAIL: "Train", HIGHSPEED_RAIL: "Train", LONG_DISTANCE: "Train",
+  NIGHT_RAIL: "Train", SUBURBAN: "Train", FUNICULAR: "Funicular", AERIAL_LIFT: "Gondola",
+};
+
+// Arrive by 8:30 am on the next Tuesday, local standard time. The time zone is guessed
+// from the longitude, which is right for the cities this covers (give or take daylight time).
+function commuteTime(home) {
+  const offset = Math.round(home.lng / 15);
+  const d = new Date();
+  d.setUTCHours(0, 0, 0, 0);
+  do d.setUTCDate(d.getUTCDate() + 1); while (d.getUTCDay() !== 2);
+  d.setUTCMinutes((8.5 - offset) * 60);
+  return d.toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+function loadCommutes(home) {
+  for (const c of commutes.list) {
+    const key = routeKey(home, c);
+    if (commutes.results.has(key)) continue;
+    const entry = {};
+    commutes.results.set(key, entry);
+    const done = () => { if (state.home === home) renderCommutes(); };
+    drivingRoute(home, c).then((d) => { entry.drive = d; }, (err) => { entry.driveError = err.message; }).then(done);
+    transitTrip(home, c).then((t) => { entry.transit = t; }, (err) => { entry.transitError = err.message; commutes.results.delete(key); }).then(done);
+  }
+  renderCommutes();
+}
+
+const transitTo = (home, to) => api("transit", {
+  from: `${home.lat.toFixed(5)},${home.lng.toFixed(5)}`, to: `${to.lat.toFixed(5)},${to.lng.toFixed(5)}`, time: commuteTime(home),
+});
+
+// Big places (airports, campuses) are often mapped at a middle point nobody can walk to.
+// If no trip is found, try once more to the nearest station within 4 km of the place, and say which.
+async function transitTrip(home, c) {
+  const trip = await transitTo(home, c);
+  if (trip.trips.length || trip.walkOnly) return trip;
+  const stations = await PlaceData.find({ source: "transit" }, c, 4000).catch(() => []);
+  const nearest = stations.sort((a, b) => haversine(c, a.pos) - haversine(c, b.pos))[0];
+  if (!nearest) return trip;
+  const retry = await transitTo(home, nearest.pos);
+  return retry.trips.length ? { ...retry, via: nearest.name } : trip;
+}
+
+function describeTransit(t) {
+  const walk = t.walkOnly ? `🚶 ${t.walkOnly} min walk` : "";
+  if (!t.trips.length) return walk || "🚆 No transit trip found for a weekday morning";
+  const best = t.trips[0];
+  // Trains by agency and line name ("GO Transit Kitchener"); buses and the rest by number ("Bus 23").
+  const tidy = (x) => (x === x.toUpperCase() ? x.toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase()) : x);
+  const legs = best.legs.map((l) => (MODE_NAMES[l.mode] === "Train" && l.agency
+    ? `${l.agency} ${tidy(l.name || l.line)}` : `${MODE_NAMES[l.mode] || "Transit"} ${l.line}`).trim()).join(" → ");
+  const changes = best.transfers ? `${best.transfers} transfer${best.transfers > 1 ? "s" : ""}` : "no transfers";
+  const text = `🚆 ${best.minutes} min · ${changes} · ${legs}${t.via ? ` (to ${t.via})` : ""}`;
+  return walk && t.walkOnly < best.minutes ? `${text} (or ${walk})` : text;
+}
+
+function renderCommutes() {
+  const ul = $("commutes");
+  ul.replaceChildren();
+  $("commute-hint").hidden = commutes.list.length > 0;
+  for (const c of commutes.list) {
+    const remove = el("button", { type: "button", className: "cat-remove", textContent: "✕", title: `Remove ${c.label}` });
+    remove.addEventListener("click", (e) => {
+      e.stopPropagation();
+      commutes.list = commutes.list.filter((x) => x.id !== c.id);
+      store.set("commutes", commutes.list);
+      renderCommutes();
+    });
+    const li = el("li", {},
+      el("div", { className: "c-head" },
+        el("span", { className: "c-label", textContent: c.label }),
+        el("span", { className: "c-address", textContent: c.typed || c.address, title: c.address }),
+        remove));
+    const entry = state.home && commutes.results.get(routeKey(state.home, c));
+    if (entry) {
+      li.append(el("div", { className: "c-mode", textContent: entry.drive ? `🚗 ${formatDrive(entry.drive)}` : entry.driveError ? `🚗 ${entry.driveError}` : "🚗 …" }));
+      li.append(el("div", { className: "c-mode", textContent: entry.transit ? describeTransit(entry.transit) : entry.transitError ? `🚆 ${entry.transitError}` : "🚆 …" }));
+      if (entry.drive) {
+        li.title = "Show the drive on the map";
+        li.addEventListener("click", () => showCommuteRoute(c, entry.drive));
+      }
+    }
+    ul.append(li);
+  }
+}
+
+function showCommuteRoute(c, drive) {
+  if (commutes.line) commutes.line.remove();
+  commutes.line = routeLine(state.home, { drive, pos: { lat: c.lat, lng: c.lng } }, { color: "#5f6368", weight: 4, opacity: 0.9, dashed: true });
+  commutes.line.show(true);
+  commutes.line.fit();
+}
+
+async function addCommute(label, address) {
+  const button = $("commute-form").querySelector("button");
+  button.disabled = true;
+  try {
+    const found = await geocode(address);
+    if (!found) { $("commute-error").textContent = "Couldn't find that address."; return; }
+    commutes.list.push({ id: Date.now().toString(36), label: label || "Commute", typed: address, address: found.address, lat: found.lat, lng: found.lng });
+    store.set("commutes", commutes.list);
+    $("commute-form").reset();
+    $("commute-error").textContent = "";
+    if (state.home) loadCommutes(state.home); else renderCommutes();
+  } catch (err) {
+    $("commute-error").textContent = `Address lookup failed: ${err.message}`;
+  } finally {
+    button.disabled = false;
+  }
+}
+
 // Forgets the current house: its marker, search circle, places and the closest lines.
 // The map keeps its view, and the address history keeps the entry.
 function clearHome() {
   state.home = null;   // in-flight searches see this and drop their results
   if (state.homeMarker) { state.homeMarker.remove(); state.homeMarker = null; }
   if (state.circle) { state.circle.remove(); state.circle = null; }
+  if (commutes.line) { commutes.line.remove(); commutes.line = null; }
   clearResults();
   state.loading.clear();
   store.set("address", "");
   store.set("home", null);
   setStatus("");
   renderCategories();
+  renderCommutes();
   renderHistory();
 }
 
@@ -721,6 +859,7 @@ function renderCategories() {
   const ul = $("categories");
   ul.replaceChildren();
   for (const cat of state.categories) {
+    if (!appliesHere(cat, hereRegion())) continue;   // e.g. Canadian chains at a US address
     const list = state.results[cat.id];
     const error = state.errors[cat.id];
     const toggle = el("input", { type: "checkbox", checked: cat.enabled, title: "Show on map" });
@@ -764,9 +903,9 @@ function renderCategories() {
       }
     }
 
-    if (cat.sizeSplit) {
+    if (cat.sizeSplit || cat.kindSplit) {
       const legend = el("div", { className: "legend" });
-      for (const size of [cat.sizeSplit.big, cat.sizeSplit.small]) {
+      for (const size of cat.sizeSplit ? [cat.sizeSplit.big, cat.sizeSplit.small] : Object.values(cat.kindSplit)) {
         const dot = el("span", { className: "dot" });
         dot.style.background = size.color;
         legend.append(dot, `${size.label}  `);
@@ -932,6 +1071,11 @@ $("add-label").addEventListener("keydown", (e) => {
   }
 });
 
+$("commute-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  addCommute($("commute-label").value.trim(), $("commute-address").value.trim());
+});
+
 $("add-form").addEventListener("submit", (e) => {
   e.preventDefault();
   const label = $("add-label").value.trim();
@@ -972,6 +1116,7 @@ async function init() {
   $("radius").value = store.get("radius", "5");
   $("unit").value = store.get("unit", "km");
   renderCategories();
+  renderCommutes();
   renderSources();
   // Ask the Worker which optional keys are set up. Without it (or without keys) the
   // app uses the OpenStreetMap map and skips the Google top-up.

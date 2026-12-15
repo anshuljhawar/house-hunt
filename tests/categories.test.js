@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const PlaceData = require("../public/places.js");
-const { DEFAULT_CATEGORIES, CATEGORY_PRESETS } = require("../public/categories.js");
+const { DEFAULT_CATEGORIES, CATEGORY_PRESETS, regionOf, appliesHere } = require("../public/categories.js");
 
 const { matches } = PlaceData._test;
 const cat = (id) => DEFAULT_CATEGORIES.find((c) => c.id === id);
@@ -85,4 +85,26 @@ test("Adaptive tiles: a search finds the existing tiles of every size around it"
   const keys = tilesFor(boxAround({ lat: 43.71, lng: -79.81 }, 5000), tileSet, 6);
   assert.deepStrictEqual(keys.sort(), ["4_699_-1277", "6_2797_-5108"]);
   assert.deepStrictEqual(tilesFor(boxAround({ lat: 19.43, lng: -99.13 }, 5000), tileSet, 6), [], "Mexico City: nothing");
+});
+
+test("Region: country and province come from the end of the address", () => {
+  assert.deepStrictEqual(regionOf("84 Twin Pines Crescent, Brampton, Ontario, L7A 1M8, Canada"), { country: "CA", sub: "CA-ON" });
+  assert.deepStrictEqual(regionOf("1000 Brickell Avenue, Miami, Florida, 33131, United States"), { country: "US", sub: null });
+  assert.deepStrictEqual(regionOf("somewhere"), { country: null, sub: null });
+});
+
+test("Region: Canadian chains stay in Canada, US chains in the US, the rest everywhere", () => {
+  const ca = regionOf("1 Main St, Toronto, Ontario, Canada"), us = regionOf("1 Main St, Miami, Florida, United States");
+  assert.ok(appliesHere(cat("grocery-chains"), ca) && !appliesHere(cat("grocery-chains"), us));
+  assert.ok(appliesHere(cat("grocery-chains-us"), us) && !appliesHere(cat("grocery-chains-us"), ca));
+  assert.ok(appliesHere(cat("transit"), us) && appliesHere(cat("schools"), ca));
+  assert.ok(appliesHere(cat("grocery-chains"), regionOf("unknown place")), "unknown places get everything");
+});
+
+test("US grocery set: whole-word Target, no store-in-store counters", () => {
+  const c = cat("grocery-chains-us");
+  assert.ok(matches(c, place("Target", "department_store")));
+  assert.ok(matches(c, place("Trader Joe's", "grocery_store")));
+  assert.ok(!matches(c, place("Targeted Nutrition", "grocery_store")));
+  assert.ok(!matches(c, place("CVS Pharmacy at Target", "department_store")));
 });

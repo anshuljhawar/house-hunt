@@ -38,10 +38,13 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Build place data (Overture, OpenStreetMap, Metrolinx)
+      - name: Build place data (Overture, OpenStreetMap)
         run: |
           pip install duckdb
           python tools/build_places.py
+
+      - name: Build transit stations (agency timetables via the Mobility Database)
+        run: python tools/build_transit.py
 
       - name: Deploy to Cloudflare
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}

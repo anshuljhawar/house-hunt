@@ -19,7 +19,7 @@ const PlaceData = (() => {
   let meta = null;            // Promise of places/meta.json
   let plazaMeta = null;       // Promise of plazas/meta.json
   const tiles = new Map();    // file path -> Promise of its JSON
-  let stations = null;
+  let transitMeta = null;     // Promise of transit/meta.json
 
   const getJson = (path) => fetch(BASE + path).then((res) => {
     if (!res.ok) throw new Error(`${path} returned ${res.status}`);
@@ -28,7 +28,7 @@ const PlaceData = (() => {
 
   const once = (cacheVar, path) => {
     const job = getJson(path);
-    job.catch(() => { if (cacheVar === "meta") meta = null; else plazaMeta = null; });
+    job.catch(() => { if (cacheVar === "meta") meta = null; else if (cacheVar === "plazaMeta") plazaMeta = null; else transitMeta = null; });
     return job;
   };
   function loadMeta() {
@@ -89,9 +89,17 @@ const PlaceData = (() => {
     return lists.flat().map(([name, lat, lng, area]) => ({ name, cat: "retail_area", lat, lng, area }));
   }
 
-  async function stationsNear() {
-    if (!stations) { stations = getJson("go-stations.json"); stations.catch(() => { stations = null; }); }
-    return (await stations).stations.map(([name, lat, lng]) => ({ name, cat: "go_train_station", lat, lng }));
+  // Subway, light rail and train stations, in 1° cells like the plazas.
+  async function stationsNear(home, radius) {
+    if (!transitMeta) transitMeta = once("transitMeta", "transit/meta.json").then((m) => ({ ...m, tileSet: new Set(m.tiles) }));
+    const m = await transitMeta;
+    const box = boxAround(home, radius);
+    const keys = [];
+    for (let a = Math.floor(box.south); a <= Math.floor(box.north); a++) {
+      for (let b = Math.floor(box.west); b <= Math.floor(box.east); b++) if (m.tileSet.has(`${a}_${b}`)) keys.push(`${a}_${b}`);
+    }
+    const lists = await Promise.all(keys.map((k) => loadTile(`transit/t/${k}.json`)));
+    return lists.flat().map(([name, lat, lng, kind, lines, agencies]) => ({ name, cat: kind, lat, lng, lines, agencies }));
   }
 
   const rx = (s) => (s ? new RegExp(s, "i") : null);
@@ -115,13 +123,14 @@ const PlaceData = (() => {
   // Places for one category inside the circle, as { name, pos, area, cat }.
   async function find(cat, home, radius) {
     const pool = cat.source === "plazas" ? await plazasNear(home, radius)
-      : cat.source === "go" ? await stationsNear()
+      : cat.source === "transit" ? await stationsNear(home, radius)
       : await placesNear(home, radius);
     const dLat = radius / 111320, dLng = radius / (111320 * Math.cos(home.lat * Math.PI / 180));
     return pool
       .filter((p) => Math.abs(p.lat - home.lat) <= dLat && Math.abs(p.lng - home.lng) <= dLng)
       .filter((p) => (cat.source === "plazas" ? !p.name || !cat.plazaName || rx(cat.plazaName).test(p.name) : cat.source ? true : matches(cat, p)))
-      .map((p) => ({ name: p.name, pos: { lat: p.lat, lng: p.lng }, area: p.area || 0, kind: p.cat, address: "" }));
+      .map((p) => ({ name: p.name, pos: { lat: p.lat, lng: p.lng }, area: p.area || 0, kind: p.cat, address: "",
+        ...(p.lines != null ? { lines: p.lines, agencies: p.agencies } : {}) }));
   }
 
   // Whether the data covers this spot (Canada and the US): true, false, or null if unknown.

@@ -8,6 +8,7 @@
 //   /api/geocode   find the address that was searched for (Nominatim)
 //   /api/routes    drive distance, time and route line to several places (OSRM)
 //   /api/distances drive distance and time to many places, without lines (OSRM)
+//   /api/transit   weekday-morning public transit trip between two points (Transitous)
 //   /api/places    on request only: extra places from Google Places
 //
 // Every service is called on the visitor's behalf, so this Worker is where their
@@ -25,13 +26,17 @@ const PHOTON_URL = "https://photon.komoot.io/api/";
 const NOMINATIM_URL = "https://nominatim.openstreetmap.org/search";
 const OSRM_URL = "https://router.project-osrm.org/route/v1/driving/";
 const OSRM_TABLE_URL = "https://router.project-osrm.org/table/v1/driving/";
+const TRANSITOUS_URL = "https://api.transitous.org/api/v5/plan";
+// Transitous asks projects making more than 720 trip searches a day to talk to them
+// first (https://transitous.org/api/). Cached answers don't count toward this.
+const TRANSIT_DAILY_CAP = 500;
 const GOOGLE_URL = "https://places.googleapis.com/v1/places:searchText";
 const GOOGLE_FIELDS = "places.id,places.displayName,places.formattedAddress,places.location,places.googleMapsUri,places.types,nextPageToken";
 const GOOGLE_MAX_PAGES = 2;   // 20 places per page; each page is one billable request
 
 // How long answers are kept in Cloudflare's cache. Google results are never kept:
 // its terms forbid storing names and addresses.
-const CACHE_SECONDS = { suggest: 86400, geocode: 30 * 86400, routes: 7 * 86400, distances: 7 * 86400 };
+const CACHE_SECONDS = { suggest: 86400, geocode: 30 * 86400, routes: 7 * 86400, distances: 7 * 86400, transit: 7 * 86400 };
 
 const json = (payload, status = 200, extra = {}) => new Response(JSON.stringify(payload), {
   status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...extra },
@@ -145,6 +150,45 @@ async function distances(q) {
   return { distances: tableToDistances(answer, places.length) };
 }
 
+// A public transit trip, cut down to what the page shows. Times are minutes.
+function summariseTrips(answer) {
+  const minutes = (s) => Math.round(s / 60);
+  const trips = (answer.itineraries || []).map((it) => {
+    const legs = it.legs || [];
+    return {
+      minutes: minutes(it.duration),
+      transfers: it.transfers || 0,
+      walk: minutes(legs.filter((l) => l.mode === "WALK").reduce((n, l) => n + l.duration, 0)),
+      legs: legs.filter((l) => l.mode !== "WALK").map((l) => ({
+        mode: l.mode, line: l.routeShortName || l.displayName || "", name: l.routeLongName || "",
+        agency: l.agencyName || "", minutes: minutes(l.duration), from: l.from?.name || "", to: l.to?.name || "",
+      })),
+    };
+  }).sort((a, b) => a.minutes - b.minutes);
+  // Close enough to walk: Transitous offers that as a "direct" trip.
+  const walk = (answer.direct || []).find((d) => (d.legs || []).every((l) => l.mode === "WALK"));
+  return { trips: trips.slice(0, 3), walkOnly: walk ? minutes(walk.duration) : null };
+}
+
+async function transit(q, env) {
+  const from = point(q.get("from")), to = point(q.get("to"));
+  const time = String(q.get("time") || "");
+  if (!from || !to || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00Z$/.test(time)) {
+    throw Object.assign(new Error("expected from=lat,lng, to=lat,lng and time=YYYY-MM-DDTHH:MM:00Z"), { status: 400 });
+  }
+  if (env.COUNTS) {
+    const key = `transit:${new Date().toISOString().slice(0, 10)}`;
+    const used = Number(await env.COUNTS.get(key)) || 0;
+    if (used >= TRANSIT_DAILY_CAP) throw Object.assign(new Error("today's transit lookups are used up; try again tomorrow"), { status: 503 });
+    await env.COUNTS.put(key, String(used + 1), { expirationTtl: 2 * 86400 });
+  }
+  const params = new URLSearchParams({
+    fromPlace: `${from.lat.toFixed(5)},${from.lng.toFixed(5)}`, toPlace: `${to.lat.toFixed(5)},${to.lng.toFixed(5)}`,
+    time, arriveBy: "true", numItineraries: "3",
+  });
+  return summariseTrips(await fetchJson(`${TRANSITOUS_URL}?${params}`, { headers: identify }));
+}
+
 async function routes(q) {
   const home = point(q.get("from"));
   const places = String(q.get("to") || "").split("|").map(point);
@@ -201,6 +245,7 @@ const ENDPOINTS = {
   geocode: { limiter: "GEOCODE_LIMIT", cache: true, run: (q) => geocode(q) },
   routes: { limiter: "API_LIMIT", cache: true, run: (q) => routes(q) },
   distances: { limiter: "API_LIMIT", cache: true, run: (q) => distances(q), service: "routes" },
+  transit: { limiter: "API_LIMIT", cache: true, run: (q, env) => transit(q, env) },
   places: { limiter: "API_LIMIT", cache: false, run: (q, env) => googlePlaces(env.GOOGLE_KEY, q), needs: "GOOGLE_KEY", service: "google" },
 };
 
@@ -257,4 +302,4 @@ export default {
   },
 };
 
-export { legsToRoutes, tableToDistances };
+export { legsToRoutes, tableToDistances, summariseTrips };

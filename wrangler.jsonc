@@ -17,7 +17,7 @@
     "run_worker_first": ["/api/*"]
   },
   "vars": {
-    // Off switches: list any of suggest, geocode, routes, google, map (comma separated)
+    // Off switches: list any of suggest, geocode, routes, transit, google, map (comma separated)
     // to stop using that service, e.g. if its operator asks. Redeploy to apply.
     "DISABLE": ""
   },
@@ -28,5 +28,7 @@
     // Address lookups go to Nominatim, which allows about one request a second for the whole site.
     { "name": "GEOCODE_LIMIT", "namespace_id": "1003", "simple": { "limit": 6, "period": 60 } }
   ],
+  // Counts transit trip searches per day, to stay inside Transitous's fair-use limit.
+  "kv_namespaces": [{ "binding": "COUNTS", "id": "52877a22448848ca8ce43aaba71939f9" }],
   "observability": { "enabled": true }
 }

@@ -295,3 +295,17 @@ main { position: relative; height: 100vh; }
 .about a { color: var(--accent); }
 .google-more-row { cursor: default !important; }
 .google-more { padding: 2px 0; font-size: 13px; color: var(--accent); }
+
+/* Commute places */
+#commute-box { margin-top: 14px; }
+#commutes { list-style: none; margin: 0; padding: 0; }
+#commutes li { padding: 6px 0; border-bottom: 1px solid var(--line); cursor: default; }
+#commutes li[title] { cursor: pointer; }
+#commutes .c-head { display: flex; align-items: baseline; gap: 8px; }
+#commutes .c-label { font-weight: 600; }
+#commutes .c-address { flex: 1; min-width: 0; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#commutes li:hover .cat-remove { opacity: 1; }
+#commutes .c-mode { font-size: 13px; margin-top: 2px; }
+.commute-add { margin-top: 6px; }
+#commute-form { display: grid; gap: 6px; padding: 8px 0; }
+#commute-box > .hint:last-child { margin-top: 6px; }

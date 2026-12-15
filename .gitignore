@@ -10,6 +10,7 @@ node_modules/
 public/data/places/
 public/data/plazas-odbl.json
 public/data/go-stations.json
+public/data/transit/
 public/data/ATTRIBUTION.txt
 
 public/data/plazas/

@@ -1,7 +1,10 @@
 // Built-in categories and the ready-made ones offered under "Add a category".
 // Each category's `match` rules pick places by Overture category and name (see places.js).
-// `source: "plazas"` / `"go"` use the plaza and GO station files instead.
-// `sizeSplit` colours places by footprint (large and small plazas).
+// `source: "plazas"` / `"transit"` use the plaza and transit station files instead.
+// `sizeSplit` colours places by footprint (large and small plazas); `kindSplit` colours
+// them by kind (subway, light rail, train).
+// `where` (optional) limits a category to countries or provinces, e.g. ["CA"] or ["CA-ON"];
+// categories without it show everywhere.
 // `google` (optional) lets you top a category up from Google Places on request, when a
 // Google key is set up; its `categories`/`name`/`exclude` filter Google's results.
 
@@ -74,16 +77,50 @@ const DEFAULT_CATEGORIES = [
     ],
   },
   {
-    // Stations are sparse, so this looks at least 15 km out whatever radius is chosen.
-    id: "go-train", label: "GO train station", icon: "🚆", color: "#37474f",
-    source: "go", minRadius: 15000,
+    // Subway, light rail, streetcar and train stations from the agencies' timetables.
+    // Train stations are sparse, so this looks at least 10 km out whatever radius is chosen.
+    id: "transit", label: "Transit station", icon: "🚆", color: "#37474f",
+    source: "transit", minRadius: 10000,
+    kindSplit: {
+      subway: { label: "subway", color: "#283593" },
+      "light rail": { label: "light rail / streetcar", color: "#8d6e63" },
+      train: { label: "train", color: "#37474f" },
+    },
   },
   {
     id: "grocery-chains", label: "Costco, FreshCo, No Frills, Fortinos", icon: "🧺", color: "#c2185b",
+    where: ["CA"],
     exclude: "tire|gas|fuel|pharmacy|optical|liquor|car wash|photo|hearing|business cent|\\bat (fortinos|no frills|freshco|costco)|pane fresco|bakery",
     match: { cats: "grocery_store|supermarket|warehouse_club_store|warehouse|superstore|discount_store|wholesale", name: "costco|fresh ?co|no ?frills|fortinos" },
   },
+  {
+    id: "grocery-chains-us", label: "Costco, Target, Trader Joe's, Whole Foods", icon: "🧺", color: "#c2185b",
+    where: ["US"],
+    exclude: "tire|gas|fuel|pharmacy|optical|liquor|car wash|photo|hearing|business cent|\\bat (costco|target|whole foods)|bakery|starbucks|cvs|parking",
+    match: { cats: "grocery_store|supermarket|warehouse_club_store|warehouse|superstore|discount_store|department_store|wholesale|health_market|organic", name: "costco|\\btarget\\b|trader joe|whole foods" },
+  },
 ];
+
+// Where an address is, from its last parts ("…, Ontario, L7A 1M8, Canada"): the country
+// and, in Canada, the province, as codes like "CA" and "CA-ON". Unknown parts are null.
+const PROVINCES = {
+  "ontario": "ON", "quebec": "QC", "québec": "QC", "british columbia": "BC", "alberta": "AB", "manitoba": "MB",
+  "saskatchewan": "SK", "nova scotia": "NS", "new brunswick": "NB", "newfoundland and labrador": "NL",
+  "prince edward island": "PE", "yukon": "YT", "northwest territories": "NT", "nunavut": "NU",
+};
+function regionOf(address) {
+  const parts = String(address || "").split(",").map((p) => p.trim().toLowerCase());
+  const last = parts[parts.length - 1] || "";
+  const country = last === "canada" ? "CA" : /^(united states|usa|united states of america)$/.test(last) ? "US" : null;
+  const province = country === "CA" ? parts.map((p) => PROVINCES[p]).find(Boolean) : null;
+  return { country, sub: province ? `CA-${province}` : null };
+}
+
+// Whether a category belongs at this address. Unknown places get everything.
+function appliesHere(cat, region) {
+  if (!cat.where || !region || !region.country) return true;
+  return cat.where.some((w) => w === region.country || w === region.sub);
+}
 
 // Ready-made categories offered as you type in "Add a category". Each fills in the icon
 // and uses precise rules instead of a loose word search.
@@ -123,4 +160,4 @@ const CATEGORY_PRESETS = [
   { label: "Buddhist temple", icon: "☸️", match: worship("buddhist") },
 ];
 
-if (typeof module !== "undefined") module.exports = { DEFAULT_CATEGORIES, CATEGORY_PRESETS, INDIAN_NAMES };
+if (typeof module !== "undefined") module.exports = { DEFAULT_CATEGORIES, CATEGORY_PRESETS, INDIAN_NAMES, regionOf, appliesHere };

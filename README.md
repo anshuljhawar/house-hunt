@@ -1,7 +1,7 @@
 # house-hunt
 
 Thinking about buying a house in Canada or the US? Enter its address and see
-what's nearby on a map, with the drive distance and time to the closest of each:
+what's nearby on a map, sorted by drive distance, with the route to the closest of each:
 
 - 🏫 Schools (with ratings in Ontario, from the province's published test results)
 - 🛒 Walmart
@@ -10,9 +10,13 @@ what's nearby on a map, with the drive distance and time to the closest of each:
 - 🛍️ Shopping malls
 - 🥭 Indian grocery stores
 - 🛕 Temples
-- 🚆 GO train stations (Ontario)
-- 🧺 Costco, FreshCo, No Frills and Fortinos
+- 🚆 Transit stations: subway, light rail and train (TTC, GO, UP Express, NYC Subway, Metrorail…)
+- 🧺 Costco, FreshCo, No Frills and Fortinos (Canada) / Costco, Target, Trader Joe's and Whole Foods (US)
 - anything else you add: hospitals, parks, gyms, gurdwaras, bakeries…
+
+Categories that only make sense in one country (or province) show only there.
+Save the places you travel to often, like work or school, and each house also shows
+the **commute**: the drive, and a public transit trip arriving at 8:30 on a weekday.
 
 Live at https://house-hunt.anshuljhawar.workers.dev. It is free to run: built
 on open data and Cloudflare's free plan, with no paid service required.
@@ -26,7 +30,7 @@ files, so a search calls no place API and finishes in about a second:
 |---|---|---|
 | Shops, temples, community centres, malls, schools… (Canada and US) | [Overture Maps](https://overturemaps.org) places | CDLA-Permissive-2.0 (Foursquare data Apache-2.0) |
 | Plazas, with their size | OpenStreetMap, via Overture's land use layer | ODbL |
-| GO train stations | Metrolinx GO Transit GTFS | Metrolinx Open Data |
+| Transit stations | Each agency's GTFS timetable, found through the [Mobility Database](https://mobilitydatabase.org) | Each agency's own (listed in `transit/sources.json`) |
 | School ratings | Ontario Ministry of Education | Open Government Licence – Ontario |
 
 `tools/build_places.py` turns those into about 9 million places in roughly 8,300
@@ -36,7 +40,12 @@ free plan's 20,000-file limit. A search loads only the tiles around the house,
 typically a few hundred KB. Business services, salons and hotels are left out
 to keep the data small. Outside Canada and the US the page says so.
 
-Three lookups stay live, and go through the Cloudflare Worker in
+`tools/build_transit.py` reads the route list of every Canadian and US feed in
+the Mobility Database (with partial downloads, so it stays quick), downloads in
+full only the ~75 agencies that run trains, and keeps their stations: about 4,300,
+in 1.9 MB. Street-running streetcar stops are left out; bus stops too.
+
+A few lookups stay live, and go through the Cloudflare Worker in
 `worker/index.js`:
 
 | Lookup | Service | Per address |
@@ -44,11 +53,15 @@ Three lookups stay live, and go through the Cloudflare Worker in
 | Address suggestions while typing | [Photon](https://photon.komoot.io) | a few, cached for a day (Photon sometimes refuses Cloudflare's network; the page then asks it directly) |
 | Finding the address | [Nominatim](https://nominatim.org) | 1, cached for 30 days |
 | Drive distances (lists are sorted by drive), times and route lines | [OSRM](https://project-osrm.org) | 1–2 for distances plus 1 for route lines, cached for a week |
+| Transit trip to each saved commute place | [Transitous](https://transitous.org) | 1 per place, cached for a week; capped at 500 new trips a day site-wide |
 
 The Worker sends an identifying User-Agent, caches what each service allows,
 limits how often one visitor can call (60 suggestions, 20 route requests and 6
 address lookups a minute), and has an off switch per service (`DISABLE` in
-`wrangler.jsonc`) in case an operator asks. Google and Foursquare results are
+`wrangler.jsonc`) in case an operator asks. Transitous is a volunteer service for
+open-source, non-commercial apps; it asks projects above 720 trip searches a day
+to talk to them first, so the Worker counts new trips in a small Cloudflare KV
+store (`COUNTS`) and stops at 500. Google and Foursquare results are
 never cached.
 
 ### Optional Google keys
@@ -77,11 +90,15 @@ python3 tools/build_places.py
 ```
 
 ```bash
+python3 tools/build_transit.py
+```
+
+```bash
 npx wrangler dev --port 4317
 ```
 
-Then open http://localhost:4317. The first command is needed once; the build
-takes about 3 minutes, downloads about 1 GB and needs no keys. For the Google extras, copy
+Then open http://localhost:4317. The first command is needed once; the builds
+take about 5 minutes together, download about 1.5 GB and need no keys. For the Google extras, copy
 `.dev.vars.example` to `.dev.vars` and fill in the keys (it is git-ignored).
 
 ## Deploy
@@ -122,6 +139,8 @@ GitHub pausing the schedule on a quiet repo.
 |---|---|---|
 | Cloudflare Workers | 100,000 Worker requests a day; static files unlimited | API calls fail until midnight UTC; pages still load |
 | Photon, Nominatim, OSRM | Fair use, no fixed number | The Worker's limits and caches keep use low |
+| Transitous | Light use; talk to them above 720 trips a day | The Worker stops at 500 new trips a day; commute shows a message |
+| Cloudflare KV | 1,000 writes a day | One write per new transit trip, so the 500 cap stays inside it |
 | Google Maps (optional) | 10,000 map loads a month | Capped per day; the app falls back to OpenStreetMap |
 | Google Places (optional) | 5,000 searches a month | Capped per day; the button reports an error |
 
@@ -132,7 +151,8 @@ node --test tests/*.test.*
 ```
 
 They check the category rules against real examples, school-rating matching
-against the provincial data, and how the Worker splits routes.
+against the provincial data, which categories show in which country, and how the
+Worker reads routes, distances and transit trips.
 
 ## Refreshing school ratings
 

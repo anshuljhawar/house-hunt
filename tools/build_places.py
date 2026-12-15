@@ -6,7 +6,6 @@ Writes into public/data/ (served as static files, free on Cloudflare):
   places/meta.json           release, build date, category names, list of tiles
   places/t/<level>_<a>_<b>.json  places in each tile (see "Tiles" below)
   plazas/meta.json, plazas/t/<a>_<b>.json  retail areas (strip plazas) with size, by 1° cell
-  go-stations.json           GO Transit train stations (Ontario)
   ATTRIBUTION.txt            credits and licences for all of the above
   version.json               release and build date (committed by the weekly job)
 
@@ -15,7 +14,8 @@ Sources (all free, no account):
     for Foursquare-sourced records and CC0 for AllThePlaces records)
   - Overture Maps land use, which comes from OpenStreetMap (ODbL-1.0). Kept in
     its own files because ODbL data must stay under ODbL.
-  - Metrolinx GO Transit GTFS feed
+
+Transit stations are built separately by tools/build_transit.py.
 
 Tiles: Cloudflare's free plan serves up to 20,000 files per site, so tiles adapt
 to density. Each 1° cell is split into quarters until a piece holds at most
@@ -31,23 +31,19 @@ Takes a few minutes, downloads about 1 GB, and needs no keys.
 """
 import argparse
 import collections
-import csv
 import datetime
-import io
 import json
 import os
 import shutil
 import sys
 import tempfile
 import urllib.request
-import zipfile
 
 import duckdb
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "public", "data")
 STAC = "https://stac.overturemaps.org/catalog.json"
-GTFS_URL = "https://assets.metrolinx.com/raw/upload/Documents/Metrolinx/Open%20Data/GO-GTFS.zip"
 USER_AGENT = "HouseHunt-data-build/1.0 (+https://github.com/anshuljhawar/house-hunt)"
 
 # Box around Canada and the US (including Alaska and Hawaii); rows are then kept
@@ -236,27 +232,6 @@ def build_plazas(con, release, place_cells):
     print(f"plazas: {total} in {len(cells)} cells ({sum(1 for v in cells.values() for p in v if p[0])} named)")
 
 
-def build_go_stations():
-    feed = zipfile.ZipFile(io.BytesIO(fetch(GTFS_URL)))
-    read = lambda name: csv.DictReader(io.TextIOWrapper(feed.open(name), "utf-8-sig"))
-    rail_routes = {r["route_id"] for r in read("routes.txt") if r["route_type"] == "2"}
-    rail_trips = {t["trip_id"] for t in read("trips.txt") if t["route_id"] in rail_routes}
-    rail_stops = {s["stop_id"] for s in read("stop_times.txt") if s["trip_id"] in rail_trips}
-    stations = sorted(
-        [s["stop_name"].strip(), round(float(s["stop_lat"]), 5), round(float(s["stop_lon"]), 5)]
-        for s in read("stops.txt") if s["stop_id"] in rail_stops
-    )
-    payload = {
-        "source": "Metrolinx GO Transit GTFS",
-        "licence": "Contains information provided by Metrolinx (Metrolinx Open Data)",
-        "fields": ["name", "lat", "lng"],
-        "stations": stations,
-    }
-    with open(os.path.join(OUT, "go-stations.json"), "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"GO train stations: {len(stations)}")
-
-
 ATTRIBUTION = """House Hunt place data: credits and licences
 
 Places: Overture Maps Foundation (https://overturemaps.org), release {release}.
@@ -268,7 +243,9 @@ Plazas (plazas/): (c) OpenStreetMap contributors, via Overture Maps.
   Available under the Open Database License (ODbL-1.0):
   https://www.openstreetmap.org/copyright
 
-GO train stations (go-stations.json): contains information provided by Metrolinx.
+Transit stations (transit/): the transit agencies' own GTFS timetables, found
+  through the Mobility Database (https://mobilitydatabase.org). Each agency and
+  its licence is listed in transit/sources.json.
 
 School ratings (ontario-schools.json): Ontario Ministry of Education, "School
   information and student demographics". Contains information licensed under
@@ -288,8 +265,7 @@ def main():
     con.execute(f"SET temp_directory = '{tempfile.gettempdir()}'")
     place_cells = build_places(con, release)
     build_plazas(con, release, place_cells)
-    build_go_stations()
-    for old in ("plazas-odbl.json",):   # replaced by plazas/
+    for old in ("plazas-odbl.json", "go-stations.json"):   # replaced by plazas/ and transit/
         try:
             os.remove(os.path.join(OUT, old))
         except FileNotFoundError:

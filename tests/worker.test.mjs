@@ -2,7 +2,7 @@
 // separate house-to-place routes.
 import test from "node:test";
 import assert from "node:assert";
-import { legsToRoutes, tableToDistances } from "../worker/index.js";
+import { legsToRoutes, tableToDistances, summariseTrips } from "../worker/index.js";
 
 const leg = (distance, duration, coords) => ({ distance, duration, steps: [{ geometry: { coordinates: coords } }] });
 
@@ -26,4 +26,21 @@ test("the distance table skips the house and marks unreachable places as null", 
   const answer = { distances: [[0, 1234.4, null, 900]], durations: [[0, 200.6, null, 95]] };
   assert.deepStrictEqual(tableToDistances(answer, 3), [{ meters: 1234, seconds: 201 }, null, { meters: 900, seconds: 95 }]);
   assert.deepStrictEqual(tableToDistances({}, 2), [null, null]);
+});
+
+test("transit trips are summarised fastest first, with walking added up", () => {
+  const leg = (mode, duration, extra = {}) => ({ mode, duration, from: { name: "A" }, to: { name: "B" }, ...extra });
+  const answer = {
+    itineraries: [
+      { duration: 4020, transfers: 2, legs: [leg("WALK", 480), leg("BUS", 480, { routeShortName: "3" }), leg("REGIONAL_RAIL", 2100, { routeShortName: "KI", agencyName: "GO Transit" })] },
+      { duration: 3540, transfers: 1, legs: [leg("WALK", 120), leg("BUS", 780, { routeShortName: "23" }), leg("WALK", 120), leg("REGIONAL_RAIL", 2460, { routeShortName: "KI" })] },
+    ],
+    direct: [],
+  };
+  const { trips, walkOnly } = summariseTrips(answer);
+  assert.strictEqual(trips[0].minutes, 59);
+  assert.strictEqual(trips[0].walk, 4);
+  assert.deepStrictEqual(trips[0].legs.map((l) => l.line), ["23", "KI"]);
+  assert.strictEqual(walkOnly, null);
+  assert.strictEqual(summariseTrips({ direct: [{ duration: 600, legs: [{ mode: "WALK" }] }] }).walkOnly, 10);
 });
