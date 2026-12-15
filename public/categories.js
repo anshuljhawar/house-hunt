@@ -57,7 +57,12 @@ const DEFAULT_CATEGORIES = [
       categories: "grocery|supermarket|food_store|market|convenience_store|wholesaler",
       exclude: "restaurant|sweets|tandoor|grill|paan|cuisine|chaat|gali|meat shop|freshco|walmart|no frills|fortinos|costco|metro|sobeys|food basics",
     },
-    match: [{ cats: "^indian_grocery_store$" }, { cats: GROCERY_CATS, name: INDIAN_NAMES }],
+    match: [
+      { cats: "^indian_grocery_store$" },
+      { cats: GROCERY_CATS, name: INDIAN_NAMES },
+      // Some Indian grocers are filed as restaurants; a grocery-style name gives them away.
+      { cats: "^(indian_restaurant|restaurant|pakistani_restaurant|sri_lankan_restaurant)$", name: "\\b(bazaar|grocer(s|y)?|supermarket|sabzi|subzi|sabji|mandi)\\b" },
+    ],
   },
   {
     id: "temple", label: "Temple", icon: "🛕", color: "#d93025",

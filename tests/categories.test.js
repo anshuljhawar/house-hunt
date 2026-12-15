@@ -22,6 +22,9 @@ test("Indian grocery: Indian stores in, West Indian and restaurants out", () => 
   assert.ok(!matches(c, place("Penzeys Spices", "specialty_foods_store")));
   assert.ok(!matches(c, place("Indiana Market", "grocery_store")));
   assert.ok(matches(c, place("Patel Brothers", "grocery_store")));
+  assert.ok(matches(c, place("Indian Punjabi Bazaar", "indian_restaurant")), "grocer filed as a restaurant");
+  assert.ok(!matches(c, place("Patiala House Indian Restaurant", "indian_restaurant")));
+  assert.ok(!matches(c, place("Spice Seven", "indian_restaurant")));
 });
 
 test("Temple: Hindu temples in, Sikh and Christian places out", () => {
