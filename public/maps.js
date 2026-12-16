@@ -11,6 +11,7 @@
 //   line(path, { color, weight, opacity, dashed, onClick }) -> { show(on), fit(), remove() }
 //   bubble({ pos, icon, color, count, title, onClick }) -> { show(on), remove() }
 //       several pins of one category drawn as one, with the count
+//       pins and bubbles also have glide(from, to, done): slide from one place to another
 //   toPixel(pos) -> { x, y } on screen, or null before the map is ready
 //   onView(fn)   calls fn after every zoom or pan;  zoom() -> current zoom level
 //   fitPoints(positions), zoomTo(pos, zoom)
@@ -107,6 +108,27 @@ const MapKit = (() => {
   // short so zooming still feels quick.
   const FADE_MS = 180;
 
+  // Slide a pin or bubble from one place to another, easing out, so a bubble visibly
+  // splits into its pins and pins visibly gather into a bubble. A new glide cancels the
+  // one running; a timer makes sure it lands even without animation frames.
+  const GLIDE_MS = 280;
+  function glider(setPos) {
+    let job = 0;
+    return (from, to, done) => {
+      const id = ++job, start = performance.now();
+      const ease = (t) => 1 - (1 - t) ** 3;
+      setPos(from);
+      const step = () => {
+        if (id !== job) return;
+        const t = Math.min(1, (performance.now() - start) / GLIDE_MS), k = ease(t);
+        setPos({ lat: from.lat + (to.lat - from.lat) * k, lng: from.lng + (to.lng - from.lng) * k });
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+      setTimeout(() => { if (id !== job) return; job++; setPos(to); if (done) done(); }, GLIDE_MS + 30);
+    };
+  }
+
   // Leaflet: CSS on the pin's own element. Returns show(on) for a Leaflet layer.
   function leafletFader(layer, map) {
     let leaving = null;
@@ -151,6 +173,7 @@ const MapKit = (() => {
         const fade = leafletFader(m, map);
         return {
           show: (on) => (home ? (on ? m.addTo(map) : m.remove()) : fade(on)),
+          glide: glider((p) => m.setLatLng(p)),
           remove: () => m.remove(),
           openPopup: () => m.openPopup(),
           isPopupOpen: () => m.isPopupOpen(),
@@ -180,7 +203,7 @@ const MapKit = (() => {
           title, zIndexOffset: 200,
         });
         if (onClick) m.on("click", onClick);
-        return { show: leafletFader(m, map), remove: () => m.remove() };
+        return { show: leafletFader(m, map), remove: () => m.remove(), glide: glider((p) => m.setLatLng(p)) };
       },
 
       toPixel: (pos) => map.latLngToContainerPoint(pos),
@@ -296,6 +319,7 @@ const MapKit = (() => {
             if (label) label.setMap(on ? map : null);
           },
           remove() { if (openHandle === handle) closePopup(); visible = false; m.setMap(null); if (label) label.setMap(null); },
+          glide: glider((p) => m.setPosition(p)),
           openPopup() {
             if (!popup || !visible) return;
             info.setContent(popup());
@@ -347,7 +371,7 @@ const MapKit = (() => {
           icon: { url: image.url, scaledSize: new g.Size(image.w, image.h), anchor: new g.Point(image.w / 2, image.h / 2) },
         });
         if (onClick) m.addListener("click", onClick);
-        return { show: googleFader(m), remove: () => m.setMap(null) };
+        return { show: googleFader(m), remove: () => m.setMap(null), glide: glider((p) => m.setPosition(p)) };
       },
 
       toPixel(pos) {
