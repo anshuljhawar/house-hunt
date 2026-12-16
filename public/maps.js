@@ -103,6 +103,31 @@ const MapKit = (() => {
     return bubbleImages.get(key);
   }
 
+  // Pins and bubbles fade and grow in, and fade out, instead of popping. FADE_MS is
+  // short so zooming still feels quick.
+  const FADE_MS = 180;
+
+  // Leaflet: CSS on the pin's own element. Returns show(on) for a Leaflet layer.
+  function leafletFader(layer, map) {
+    let leaving = null;
+    return (on) => {
+      const el = () => layer.getElement() && layer.getElement().firstElementChild;
+      if (on) {
+        if (leaving) { clearTimeout(leaving); leaving = null; }
+        if (!map.hasLayer(layer)) {
+          layer.addTo(map);
+          const e = el();
+          if (e) { e.classList.remove("pin-out"); e.classList.add("pin-in"); }
+        } else if (el()) el().classList.remove("pin-out");
+      } else if (map.hasLayer(layer) && !leaving) {
+        const e = el();
+        if (!e) { layer.remove(); return; }
+        e.classList.remove("pin-in"); e.classList.add("pin-out");
+        leaving = setTimeout(() => { leaving = null; layer.remove(); }, FADE_MS);
+      }
+    };
+  }
+
   // ---------- Leaflet + OpenStreetMap ----------
 
   function leaflet(el) {
@@ -123,8 +148,9 @@ const MapKit = (() => {
         });
         if (popup) m.bindPopup(() => popup());
         if (onOpen) m.on("popupopen", onOpen);
+        const fade = leafletFader(m, map);
         return {
-          show: (on) => (on ? m.addTo(map) : m.remove()),
+          show: (on) => (home ? (on ? m.addTo(map) : m.remove()) : fade(on)),
           remove: () => m.remove(),
           openPopup: () => m.openPopup(),
           isPopupOpen: () => m.isPopupOpen(),
@@ -154,7 +180,7 @@ const MapKit = (() => {
           title, zIndexOffset: 200,
         });
         if (onClick) m.on("click", onClick);
-        return { show: (on) => (on ? m.addTo(map) : m.remove()), remove: () => m.remove() };
+        return { show: leafletFader(m, map), remove: () => m.remove() };
       },
 
       toPixel: (pos) => map.latLngToContainerPoint(pos),
@@ -216,6 +242,31 @@ const MapKit = (() => {
       onRemove() { this.div.remove(); this.div = null; }
     }
 
+    // Google: markers fade through setOpacity. A timer finishes the fade even when the
+    // tab is in the background (no animation frames there).
+    function googleFader(m, onShown) {
+      let job = 0, shown = false;
+      return (on) => {
+        if (on === shown) return;
+        shown = on;
+        const id = ++job, start = performance.now();
+        if (on) { m.setOpacity(0); m.setMap(map); if (onShown) onShown(true); }
+        const step = () => {
+          if (id !== job) return;
+          const t = Math.min(1, (performance.now() - start) / FADE_MS);
+          m.setOpacity(on ? t : 1 - t);
+          if (t < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+        setTimeout(() => {
+          if (id !== job) return;
+          job++;
+          m.setOpacity(1);
+          if (!on) { m.setMap(null); if (onShown) onShown(false); }
+        }, FADE_MS + 40);
+      };
+    }
+
     // An empty overlay, only for its projection (map position -> screen pixel).
     const probe = new g.OverlayView();
     probe.onAdd = () => {}; probe.draw = () => {}; probe.onRemove = () => {};
@@ -236,9 +287,15 @@ const MapKit = (() => {
           zIndex: home ? 1000 : undefined,
         });
         let label = null, visible = false;
+        const fade = googleFader(m);
         const handle = {
-          show(on) { visible = on; m.setMap(on ? map : null); if (label) label.setMap(on ? map : null); },
-          remove() { if (openHandle === handle) closePopup(); m.setMap(null); if (label) label.setMap(null); },
+          show(on) {
+            if (on === visible) return;
+            visible = on;
+            if (home) m.setMap(on ? map : null); else fade(on);
+            if (label) label.setMap(on ? map : null);
+          },
+          remove() { if (openHandle === handle) closePopup(); visible = false; m.setMap(null); if (label) label.setMap(null); },
           openPopup() {
             if (!popup || !visible) return;
             info.setContent(popup());
@@ -290,7 +347,7 @@ const MapKit = (() => {
           icon: { url: image.url, scaledSize: new g.Size(image.w, image.h), anchor: new g.Point(image.w / 2, image.h / 2) },
         });
         if (onClick) m.addListener("click", onClick);
-        return { show: (on) => m.setMap(on ? map : null), remove: () => m.setMap(null) };
+        return { show: googleFader(m), remove: () => m.setMap(null) };
       },
 
       toPixel(pos) {

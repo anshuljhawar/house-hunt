@@ -39,7 +39,7 @@ const state = {
   loading: new Set(),  // category ids still being searched
   routes: {},    // category id -> { line, place } driving route to the closest place
   pickedRoute: null,   // route line for a place you clicked
-  bubbles: [],   // map bubbles standing for several pins of one category
+  bubbles: new Map(),   // "category:members" -> map bubble standing for several pins of one category
   focus: null,   // a place picked from a list: always shown as its own pin
   open: {},      // category id -> list expanded?
   home: null,    // { lat, lng, address }
@@ -492,10 +492,13 @@ function setShown(r, on) {
   r.marker.show(on);
 }
 
+// A bubble is kept as long as it stands for the same pins, so zooming only touches
+// what actually changes; the rest fade out (see MapKit).
+const groupKey = (cat, group) => `${cat.id}:${group.map((r) => `${r.pos.lat},${r.pos.lng}`).sort().join("|")}`;
+
 function layoutPins() {
-  state.bubbles.forEach((b) => b.remove());
-  state.bubbles = [];
   const zoom = state.map.zoom();
+  const wanted = new Set();
   const keep = keptPins();
   for (const cat of state.categories) {
     const list = state.results[cat.id];
@@ -510,6 +513,9 @@ function layoutPins() {
     for (const group of PinGroups.group(loose, GROUP_PX)) {
       if (group.length === 1) { setShown(group[0], true); continue; }
       group.forEach((r) => setShown(r, false));
+      const key = groupKey(cat, group);
+      wanted.add(key);
+      if (state.bubbles.has(key)) continue;
       const pos = { lat: group.reduce((n, r) => n + r.pos.lat, 0) / group.length, lng: group.reduce((n, r) => n + r.pos.lng, 0) / group.length };
       const bubble = state.map.bubble({
         pos, icon: cat.icon, color: cat.color, count: group.length,
@@ -517,8 +523,13 @@ function layoutPins() {
         onClick: () => state.map.fitPoints(group.map((r) => r.pos)),
       });
       bubble.show(true);
-      state.bubbles.push(bubble);
+      state.bubbles.set(key, bubble);
     }
+  }
+  for (const [key, bubble] of state.bubbles) {
+    if (wanted.has(key)) continue;
+    bubble.show(false);   // fades out
+    state.bubbles.delete(key);
   }
   const short = zoom < SHORT_LABELS_BELOW;
   if (short !== compactLabels) {
