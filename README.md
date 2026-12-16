@@ -16,6 +16,8 @@ what's nearby on a map, sorted by drive distance, with the route to the closest 
 - anything else you add: hospitals, parks, gyms, gurdwaras, bakeries…
 
 Categories that only make sense in one country (or province) show only there.
+Zoomed out, nearby pins of one category combine into a bubble with the count
+("🏫 12"), splitting apart as you zoom in.
 Save the places you travel to often, like work or school, and each house also shows
 the **commute**: the drive, and a public transit trip arriving at 8:30 on a weekday.
 

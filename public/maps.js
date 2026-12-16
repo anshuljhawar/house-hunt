@@ -9,6 +9,11 @@
 //       -> { show(on), remove(), openPopup(), isPopupOpen(), refreshPopup(), setLabel(text) }
 //   circle(center, radiusMetres) -> { fit(), remove() }
 //   line(path, { color, weight, opacity, dashed, onClick }) -> { show(on), fit(), remove() }
+//   bubble({ pos, icon, color, count, title, onClick }) -> { show(on), remove() }
+//       several pins of one category drawn as one, with the count
+//   toPixel(pos) -> { x, y } on screen, or null before the map is ready
+//   onView(fn)   calls fn after every zoom or pan;  zoom() -> current zoom level
+//   fitPoints(positions), zoomTo(pos, zoom)
 //   panTo(pos), closePopup(), kind
 
 const MapKit = (() => {
@@ -52,6 +57,50 @@ const MapKit = (() => {
       pinImages.set(key, { url: canvas.toDataURL("image/png"), full });
     }
     return pinImages.get(key);
+  }
+
+  // A pill with the category icon and a count, e.g. "🏫 12", drawn into an image (Google)
+  // or built as HTML (Leaflet). Same look either way.
+  function bubbleElement(icon, color, count) {
+    const el = document.createElement("div");
+    el.className = "bubble" + (compact ? " compact" : "");
+    el.style.background = color || "#5f6368";
+    el.append(icon, document.createElement("b"));
+    el.lastChild.textContent = count;
+    return el;
+  }
+
+  const bubbleImages = new Map();
+  function bubbleImage(icon, color, count) {
+    const key = `${icon}|${color}|${count}`;
+    if (!bubbleImages.has(key)) {
+      const h = compact ? 26 : 32, pad = 4, scale = 2;
+      const font = `${Math.round(h * 0.5)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+      const bold = `700 ${Math.round(h * 0.47)}px system-ui,-apple-system,"Segoe UI",sans-serif`;
+      const probe = document.createElement("canvas").getContext("2d");
+      probe.font = font; const iw = probe.measureText(icon).width;
+      probe.font = bold; const cw = probe.measureText(String(count)).width;
+      const w = Math.ceil(h * 0.35 + iw + h * 0.18 + cw + h * 0.4);
+      const canvas = document.createElement("canvas");
+      canvas.width = (w + pad * 2) * scale; canvas.height = (h + pad * 2) * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+      const r = h / 2 - 1;
+      ctx.beginPath();
+      ctx.moveTo(pad + r, pad + 1); ctx.lineTo(pad + w - r, pad + 1);
+      ctx.arc(pad + w - r, pad + h / 2, r, -Math.PI / 2, Math.PI / 2);
+      ctx.lineTo(pad + r, pad + h - 1);
+      ctx.arc(pad + r, pad + h / 2, r, Math.PI / 2, Math.PI * 1.5);
+      ctx.closePath();
+      ctx.shadowColor = "rgba(0,0,0,.4)"; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
+      ctx.fillStyle = color || "#5f6368"; ctx.fill();
+      ctx.shadowColor = "transparent"; ctx.lineWidth = 2; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+      ctx.textBaseline = "middle";
+      ctx.font = font; ctx.fillText(icon, pad + h * 0.35, pad + h / 2 + 1);
+      ctx.font = bold; ctx.fillStyle = "#ffffff"; ctx.fillText(String(count), pad + h * 0.35 + iw + h * 0.18, pad + h / 2 + 1);
+      bubbleImages.set(key, { url: canvas.toDataURL("image/png"), w: w + pad * 2, h: h + pad * 2 });
+    }
+    return bubbleImages.get(key);
   }
 
   // ---------- Leaflet + OpenStreetMap ----------
@@ -99,6 +148,20 @@ const MapKit = (() => {
         };
       },
 
+      bubble({ pos, icon, color, count, title, onClick }) {
+        const m = L.marker(pos, {
+          icon: L.divIcon({ html: bubbleElement(icon, color, count), className: "pin-wrap", iconSize: null }),
+          title, zIndexOffset: 200,
+        });
+        if (onClick) m.on("click", onClick);
+        return { show: (on) => (on ? m.addTo(map) : m.remove()), remove: () => m.remove() };
+      },
+
+      toPixel: (pos) => map.latLngToContainerPoint(pos),
+      onView: (fn) => map.on("zoomend moveend", fn),
+      zoom: () => map.getZoom(),
+      fitPoints: (points) => map.fitBounds(L.latLngBounds(points).pad(0.25), { maxZoom: 18 }),
+      zoomTo: (pos, zoom) => map.setView(pos, Math.max(zoom, map.getZoom())),
       panTo: (pos) => map.panTo(pos),
       closePopup: () => map.closePopup(),
     };
@@ -152,6 +215,11 @@ const MapKit = (() => {
       }
       onRemove() { this.div.remove(); this.div = null; }
     }
+
+    // An empty overlay, only for its projection (map position -> screen pixel).
+    const probe = new g.OverlayView();
+    probe.onAdd = () => {}; probe.draw = () => {}; probe.onRemove = () => {};
+    probe.setMap(map);
 
     return {
       kind: "google",
@@ -215,6 +283,29 @@ const MapKit = (() => {
         };
       },
 
+      bubble({ pos, icon, color, count, title, onClick }) {
+        const image = bubbleImage(icon, color, count);
+        const m = new g.Marker({
+          position: pos, title, optimized: false, zIndex: 200,
+          icon: { url: image.url, scaledSize: new g.Size(image.w, image.h), anchor: new g.Point(image.w / 2, image.h / 2) },
+        });
+        if (onClick) m.addListener("click", onClick);
+        return { show: (on) => m.setMap(on ? map : null), remove: () => m.setMap(null) };
+      },
+
+      toPixel(pos) {
+        const proj = probe.getProjection();
+        return proj ? proj.fromLatLngToContainerPixel(new g.LatLng(pos)) : null;
+      },
+      onView: (fn) => map.addListener("idle", fn),
+      zoom: () => map.getZoom(),
+      fitPoints(points) {
+        const bounds = new g.LatLngBounds();
+        points.forEach((p) => bounds.extend(p));
+        map.fitBounds(bounds, 80);
+        g.event.addListenerOnce(map, "idle", () => { if (map.getZoom() > 18) map.setZoom(18); });
+      },
+      zoomTo(pos, zoom) { map.setCenter(pos); if (map.getZoom() < zoom) map.setZoom(zoom); },
       panTo: (pos) => map.panTo(pos),
       closePopup,
     };

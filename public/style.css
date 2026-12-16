@@ -313,3 +313,18 @@ main { position: relative; height: 100vh; }
 /* "Zoned for" lines under Schools */
 .zones { border-top: 1px dashed var(--line, #ddd); margin-top: 4px; padding-top: 2px; }
 .zone-note { font-size: 11px; color: var(--muted, #777); margin: 2px 0 2px 34px; line-height: 1.35; }
+
+/* Several pins of one category shown as one, with the count (Leaflet map; the Google
+   map draws the same pill as an image). Leaflet places the top-left corner on the
+   point, so the pill is shifted back by half its size. */
+.bubble {
+  position: absolute; transform: translate(-50%, -50%);
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  height: 32px; padding: 0 11px 0 9px;
+  border-radius: 16px; border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,.45);
+  font-size: 16px; cursor: pointer;
+}
+.bubble b { color: #fff; font: 700 15px system-ui, -apple-system, "Segoe UI", sans-serif; }
+.bubble.compact { height: 26px; padding: 0 8px 0 6px; font-size: 13px; }
+.bubble.compact b { font-size: 12px; }

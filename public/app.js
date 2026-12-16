@@ -39,6 +39,8 @@ const state = {
   loading: new Set(),  // category ids still being searched
   routes: {},    // category id -> { line, place } driving route to the closest place
   pickedRoute: null,   // route line for a place you clicked
+  bubbles: [],   // map bubbles standing for several pins of one category
+  focus: null,   // a place picked from a list: always shown as its own pin
   open: {},      // category id -> list expanded?
   home: null,    // { lat, lng, address }
   map: null, homeMarker: null, circle: null,
@@ -375,11 +377,14 @@ const COVERAGE_NOTE = "House Hunt covers Canada and the United States, and this 
 
 // "Zoned for" lines under Schools: each zoned school with its rating, then where the
 // boundaries come from and how old they are.
+// The pin on the map for a zoned school, if it is in the list.
+const zoneOnMap = (z, list) => list.find((r) => r.rating && r.rating.officialName === z.name)
+  || list.find((r) => z.lat != null && Math.abs(r.pos.lat - z.lat) < 0.002 && Math.abs(r.pos.lng - z.lng) < 0.002 && r.name.split(" ")[0] === z.name.split(" ")[0]);
+
 function zoneLines(zones, list) {
   const box = el("div", { className: "zones" });
   for (const z of zones) {
-    const onMap = list.find((r) => r.rating && r.rating.officialName === z.name)
-      || list.find((r) => z.lat != null && Math.abs(r.pos.lat - z.lat) < 0.002 && Math.abs(r.pos.lng - z.lng) < 0.002 && r.name.split(" ")[0] === z.name.split(" ")[0]);
+    const onMap = zoneOnMap(z, list);
     const away = onMap ? placeDistance(onMap)
       : z.lat != null ? `~${(haversine(state.home, { lat: z.lat, lng: z.lng }) / 1000).toFixed(1)} km` : "";
     const line = el("div", { className: "closest zone", title: z.lat != null ? "Show on map" : "" },
@@ -387,7 +392,7 @@ function zoneLines(zones, list) {
       el("span", { className: "closest-drive" },
         z.rating && z.rating.score != null ? SchoolRatings.chip(z.rating) : "no published results ·",
         ` ${z.level.toLowerCase()}${z.grades ? ` (${z.grades})` : ""}${away ? ` · ${away} away` : ""}`));
-    if (onMap) line.addEventListener("click", () => { state.map.panTo(onMap.pos); onMap.marker.openPopup(); });
+    if (onMap) line.addEventListener("click", () => showPlace(onMap));
     else if (z.lat != null) line.addEventListener("click", () => state.map.panTo({ lat: z.lat, lng: z.lng }));
     box.append(line);
   }
@@ -404,8 +409,9 @@ async function refreshAll() {
   if (commutes.line) { commutes.line.remove(); commutes.line = null; }
   loadCommutes(home);
   state.zones = null;
+  state.focus = null;
   SchoolZones.lookup(home).then((zones) => {
-    if (state.home === home) { state.zones = zones; renderCategories(); }
+    if (state.home === home) { state.zones = zones; renderCategories(); scheduleLayout(); }
   });
   clearResults();
   renderCategories();
@@ -446,6 +452,87 @@ function clearResults(id) {
     delete state.googleDone[key];
   }
   if (state.pickedRoute && !id) { state.pickedRoute.remove(); state.pickedRoute = null; }
+  scheduleLayout();
+}
+
+// ---------- pins and bubbles ----------
+// Zoomed out, pins of one category that would overlap become one bubble with the
+// count ("🏫 12"); zooming in splits them. Categories never mix. The closest place in
+// each category (with its route), the best-rated and zoned-for schools, and a place
+// picked from a list always stay as their own pins.
+
+const GROUP_PX = 60;          // pins closer than this on screen join a bubble (about a bubble's width)
+const GROUP_UNTIL_ZOOM = 17;  // from this zoom on, every pin is shown
+const SHORT_LABELS_BELOW = 13; // zoomed further out, drive labels shrink to the icon
+let compactLabels = false;
+let layoutFrame = 0;
+
+function scheduleLayout() {
+  if (!state.map || layoutFrame) return;
+  // A short timer rather than an animation frame, which background tabs never get.
+  layoutFrame = setTimeout(() => { layoutFrame = 0; layoutPins(); }, 16);
+}
+
+function keptPins() {
+  const keep = new Set(Object.values(state.routes).map((x) => x.place));
+  if (state.focus) keep.add(state.focus);
+  for (const cat of state.categories) {
+    const list = cat.ratings && state.results[cat.id];
+    if (!list) continue;
+    const best = list.filter((r) => r.rating && r.rating.score != null).sort((a, b) => b.rating.score - a.rating.score || a.dist - b.dist)[0];
+    if (best) keep.add(best);
+    for (const z of state.zones || []) { const r = zoneOnMap(z, list); if (r) keep.add(r); }
+  }
+  return keep;
+}
+
+function setShown(r, on) {
+  if (r.shown === on) return;
+  r.shown = on;
+  r.marker.show(on);
+}
+
+function layoutPins() {
+  state.bubbles.forEach((b) => b.remove());
+  state.bubbles = [];
+  const zoom = state.map.zoom();
+  const keep = keptPins();
+  for (const cat of state.categories) {
+    const list = state.results[cat.id];
+    if (!list) continue;
+    if (!cat.enabled) { list.forEach((r) => setShown(r, false)); continue; }
+    const loose = [];
+    for (const r of list) {
+      const p = zoom < GROUP_UNTIL_ZOOM && !keep.has(r) ? state.map.toPixel(r.pos) : null;
+      if (p) loose.push({ x: p.x, y: p.y, item: r });
+      else setShown(r, true);
+    }
+    for (const group of PinGroups.group(loose, GROUP_PX)) {
+      if (group.length === 1) { setShown(group[0], true); continue; }
+      group.forEach((r) => setShown(r, false));
+      const pos = { lat: group.reduce((n, r) => n + r.pos.lat, 0) / group.length, lng: group.reduce((n, r) => n + r.pos.lng, 0) / group.length };
+      const bubble = state.map.bubble({
+        pos, icon: cat.icon, color: cat.color, count: group.length,
+        title: `${group.length} ${cat.label.toLowerCase()}: ${PinGroups.names(group)}. Click to zoom in.`,
+        onClick: () => state.map.fitPoints(group.map((r) => r.pos)),
+      });
+      bubble.show(true);
+      state.bubbles.push(bubble);
+    }
+  }
+  const short = zoom < SHORT_LABELS_BELOW;
+  if (short !== compactLabels) {
+    compactLabels = short;
+    for (const { place } of Object.values(state.routes)) if (place.label) place.marker.setLabel(short ? place.label.short : place.label.full);
+  }
+}
+
+// Show a place picked from a list: keep it as its own pin, zoom in enough to see it.
+function showPlace(r) {
+  state.focus = r;
+  state.map.zoomTo(r.pos, 15);
+  layoutPins();
+  r.marker.openPopup();
 }
 
 async function fetchCategory(cat, { route = true } = {}) {
@@ -510,9 +597,9 @@ async function fetchCategory(cat, { route = true } = {}) {
       popup: () => infoContent(cat, r),
       onOpen: () => showPickedRoute(cat, r),
     });
-    r.marker.show(cat.enabled);
     return r;
   });
+  scheduleLayout();
   renderCategories();
   if (route && rated.length) {
     await sortByRoad([cat], home);
@@ -548,10 +635,12 @@ async function drawClosestRoutes(cats, home) {
     if (state.routes[cat.id]) state.routes[cat.id].line.remove();
     const line = routeLine(home, r, { color: cat.color, weight: 5, opacity: 0.85, onClick: () => r.marker.openPopup() });
     // The label sits on the destination pin, so labels for different categories don't pile up.
-    r.marker.setLabel(`${cat.icon} ${formatDrive(r.drive)}`);
+    r.label = { full: `${cat.icon} ${formatDrive(r.drive)}`, short: cat.icon };
+    r.marker.setLabel(compactLabels ? r.label.short : r.label.full);
     state.routes[cat.id] = { line, place: r };
     line.show(cat.enabled);
   }));
+  scheduleLayout();
   renderCategories();
 }
 
@@ -601,11 +690,11 @@ async function topUpFromGoogle(cat, button) {
       if (dist > radius || list.some((kept) => samePlace(kept, p))) continue;
       const r = { ...p, dist, color: cat.color, sizeLabel: "" };
       r.marker = state.map.marker({ pos: r.pos, icon: cat.icon, color: r.color, title: r.name, popup: () => infoContent(cat, r), onOpen: () => showPickedRoute(cat, r) });
-      r.marker.show(cat.enabled);
       list.push(r);
       added++;
     }
     state.results[cat.id] = list;
+    scheduleLayout();
     await sortByRoad([cat], home);
     state.googleDone[cat.id] = `Google added ${added} more`;
   } catch (err) {
@@ -930,7 +1019,7 @@ function renderCategories() {
         const line = el("div", { className: "closest", title: "Show on map" },
           el("span", { className: "closest-name", textContent: `Best rated: ${best.name}` }),
           el("span", { className: "closest-drive" }, SchoolRatings.chip(best.rating), ` out of 10 · ${placeDistance(best)} away`));
-        line.addEventListener("click", () => { state.map.panTo(best.pos); best.marker.openPopup(); });
+        line.addEventListener("click", () => showPlace(best));
         li.append(line);
       }
     }
@@ -967,7 +1056,7 @@ function renderCategories() {
         const item = el("li", {}, label);
         if (cat.ratings) item.append(SchoolRatings.chip(r.rating));
         item.append(el("span", { className: "p-dist", textContent: placeDistance(r), title: r.drive || r.road ? "by road" : "in a straight line" }));
-        item.addEventListener("click", () => { state.map.panTo(r.pos); r.marker.openPopup(); });
+        item.addEventListener("click", () => showPlace(r));
         places.append(item);
       }
       li.append(places);
@@ -987,7 +1076,7 @@ function toggleCategory(cat, enabled) {
   saveCategories();
   const list = state.results[cat.id];
   if (list && !state.errors[cat.id]) {
-    list.forEach((r) => r.marker.show(enabled));
+    scheduleLayout();
     const route = state.routes[cat.id];
     if (route) route.line.show(enabled);
   } else if (enabled && state.home) fetchCategory(cat);
@@ -1157,6 +1246,7 @@ async function init() {
   try { config = await api("config", {}); } catch { /* no Worker: OpenStreetMap only */ }
   state.sources = { google: Boolean(config.google) };
   state.map = await MapKit.create($("map"), config.mapsKey);
+  state.map.onView(scheduleLayout);
   renderSources();
   const home = store.get("home", null);
   // Addresses searched before this history existed still get an entry.
