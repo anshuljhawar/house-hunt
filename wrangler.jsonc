@@ -28,7 +28,9 @@
     // Address lookups go to Nominatim, which allows about one request a second for the whole site.
     { "name": "GEOCODE_LIMIT", "namespace_id": "1003", "simple": { "limit": 6, "period": 60 } }
   ],
-  // Counts transit trip searches per day, to stay inside Transitous's fair-use limit.
-  "kv_namespaces": [{ "binding": "COUNTS", "id": "52877a22448848ca8ce43aaba71939f9" }],
+  // Site-wide daily counts: transit trips (Transitous's fair-use limit), Google map
+  // loads and Google searches (their free monthly allowance). Free plan: SQLite storage.
+  "durable_objects": { "bindings": [{ "name": "DAILY", "class_name": "DailyCounts" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DailyCounts"] }],
   "observability": { "enabled": true }
 }

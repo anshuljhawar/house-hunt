@@ -33,6 +33,10 @@ const TRANSIT_DAILY_CAP = 500;
 const GOOGLE_URL = "https://places.googleapis.com/v1/places:searchText";
 const GOOGLE_FIELDS = "places.id,places.displayName,places.formattedAddress,places.location,places.googleMapsUri,places.types,nextPageToken";
 const GOOGLE_MAX_PAGES = 2;   // 20 places per page; each page is one billable request
+// Site-wide daily caps that keep Google inside its free monthly allowance even if
+// no quota is set in Google Cloud: 10,000 map loads and 5,000 text searches a month.
+const MAP_DAILY_CAP = 300;
+const GOOGLE_DAILY_CAP = 150;   // requests, so 75–150 clicks
 
 // How long answers are kept in Cloudflare's cache. Google results are never kept:
 // its terms forbid storing names and addresses.
@@ -176,11 +180,8 @@ async function transit(q, env) {
   if (!from || !to || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00Z$/.test(time)) {
     throw Object.assign(new Error("expected from=lat,lng, to=lat,lng and time=YYYY-MM-DDTHH:MM:00Z"), { status: 400 });
   }
-  if (env.COUNTS) {
-    const key = `transit:${new Date().toISOString().slice(0, 10)}`;
-    const used = Number(await env.COUNTS.get(key)) || 0;
-    if (used >= TRANSIT_DAILY_CAP) throw Object.assign(new Error("today's transit lookups are used up; try again tomorrow"), { status: 503 });
-    await env.COUNTS.put(key, String(used + 1), { expirationTtl: 2 * 86400 });
+  if (!(await spend(env, "transit", 1, TRANSIT_DAILY_CAP))) {
+    throw Object.assign(new Error("today's transit lookups are used up; try again tomorrow"), { status: 503 });
   }
   const params = new URLSearchParams({
     fromPlace: `${from.lat.toFixed(5)},${from.lng.toFixed(5)}`, toPlace: `${to.lat.toFixed(5)},${to.lng.toFixed(5)}`,
@@ -205,7 +206,8 @@ async function routes(q) {
   }
 }
 
-async function googlePlaces(key, q) {
+async function googlePlaces(env, q) {
+  const key = env.GOOGLE_KEY;
   const query = (q.get("q") || "").trim().slice(0, 120);
   const [lat, lng, radius] = ["lat", "lng", "radius"].map((name) => Number(q.get(name)));
   if (!query || ![lat, lng, radius].every(Number.isFinite) || radius <= 0 || radius > 50000) {
@@ -223,6 +225,10 @@ async function googlePlaces(key, q) {
   const headers = { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": GOOGLE_FIELDS };
   const places = [];
   for (let page = 0; page < GOOGLE_MAX_PAGES; page++) {
+    if (!(await spend(env, "google", 1, GOOGLE_DAILY_CAP))) {
+      if (page) break;   // keep the first page's places
+      throw Object.assign(new Error("today's Google searches are used up; try again tomorrow"), { status: 503 });
+    }
     const answer = await fetchJson(GOOGLE_URL, { method: "POST", headers, body: JSON.stringify(body) });
     for (const p of answer.places || []) {
       if (p.location?.latitude == null) continue;
@@ -238,6 +244,39 @@ async function googlePlaces(key, q) {
   return { places };
 }
 
+// ---------- site-wide daily counts ----------
+
+// One Durable Object holds today's counts, so the caps apply across every Cloudflare
+// location. Each request is handled alone, which makes the check-and-add exact.
+export class DailyCounts {
+  constructor(state) { this.storage = state.storage; }
+
+  async fetch(request) {
+    const q = new URL(request.url).searchParams;
+    const day = new Date().toISOString().slice(0, 10);
+    const key = `${day}:${q.get("name")}`;
+    const used = (await this.storage.get(key)) || 0;
+    const amount = Number(q.get("amount")) || 1, cap = Number(q.get("cap")) || 0;
+    if (used + amount > cap) return new Response("no");
+    await this.storage.put(key, used + amount);
+    if ((await this.storage.get("cleaned")) !== day) {   // drop earlier days once a day
+      const old = [...(await this.storage.list()).keys()].filter((k) => k.includes(":") && !k.startsWith(day));
+      if (old.length) await this.storage.delete(old);
+      await this.storage.put("cleaned", day);
+    }
+    return new Response("ok");
+  }
+}
+
+// Uses up `amount` of today's allowance for `name`; false once the cap is reached.
+// Without the counter (an old local setup) nothing is counted.
+async function spend(env, name, amount, cap) {
+  if (!env.DAILY) return true;
+  const stub = env.DAILY.get(env.DAILY.idFromName("site"));
+  const params = new URLSearchParams({ name, amount: String(amount), cap: String(cap) });
+  return (await (await stub.fetch(`https://daily.counts/?${params}`)).text()) === "ok";
+}
+
 // ---------- the request handler ----------
 
 const ENDPOINTS = {
@@ -246,7 +285,7 @@ const ENDPOINTS = {
   routes: { limiter: "API_LIMIT", cache: true, run: (q) => routes(q) },
   distances: { limiter: "API_LIMIT", cache: true, run: (q) => distances(q), service: "routes" },
   transit: { limiter: "API_LIMIT", cache: true, run: (q, env) => transit(q, env) },
-  places: { limiter: "API_LIMIT", cache: false, run: (q, env) => googlePlaces(env.GOOGLE_KEY, q), needs: "GOOGLE_KEY", service: "google" },
+  places: { limiter: "API_LIMIT", cache: false, run: (q, env) => googlePlaces(env, q), needs: "GOOGLE_KEY", service: "google" },
 };
 
 const disabled = (env, service) => String(env.DISABLE || "").split(",").map((s) => s.trim()).includes(service);
@@ -255,9 +294,13 @@ async function handleApi(request, env, ctx, url) {
   const name = url.pathname.slice("/api/".length);
 
   if (name === "config" || name === "sources") {
+    // Each page load that gets the map key is one Google map load; past the daily
+    // cap the page draws the OpenStreetMap map instead.
+    let mapsKey = disabled(env, "map") ? "" : env.GOOGLE_MAPS_KEY || "";
+    if (mapsKey && !(await spend(env, "map", 1, MAP_DAILY_CAP))) mapsKey = "";
     return json({
       google: Boolean(env.GOOGLE_KEY) && !disabled(env, "google"),
-      mapsKey: disabled(env, "map") ? "" : env.GOOGLE_MAPS_KEY || "",
+      mapsKey,
       disabled: String(env.DISABLE || ""),
     });
   }

@@ -119,10 +119,21 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // The few live lookups go through the Worker (worker/index.js), which adds the keys,
 // caches what may be cached, and limits how fast any one visitor can call.
 async function api(path, params) {
-  const res = await fetch(`/api/${path}?${new URLSearchParams(params)}`);
+  let res;
+  try {
+    res = await fetch(`/api/${path}?${new URLSearchParams(params)}`);
+  } catch {
+    throw new Error("couldn't reach House Hunt. Check your internet connection and try again.");
+  }
   let body = null;
   try { body = await res.json(); } catch { /* not JSON */ }
-  if (!res.ok) throw new Error((body && body.error) || `${path} returned ${res.status}`);
+  if (!res.ok) {
+    // The Worker's own answers (limits, caps, switched-off services) are written for
+    // people; an outside service's failure is passed through raw, so say it plainly.
+    const own = [400, 403, 429, 503].includes(res.status) && body && body.error;
+    console.error(`/api/${path} returned ${res.status}`, body);
+    throw new Error(own || "the lookup service didn't answer. Try again in a minute.");
+  }
   return body;
 }
 

@@ -68,9 +68,11 @@ limits how often one visitor can call (60 suggestions, 20 route requests and 6
 address lookups a minute), and has an off switch per service (`DISABLE` in
 `wrangler.jsonc`) in case an operator asks. Transitous is a volunteer service for
 open-source, non-commercial apps; it asks projects above 720 trip searches a day
-to talk to them first, so the Worker counts new trips in a small Cloudflare KV
-store (`COUNTS`) and stops at 500. Google and Foursquare results are
-never cached.
+to talk to them first, so the Worker counts new trips site-wide (a small
+Cloudflare Durable Object, `DAILY`) and stops at 500. The same counter caps
+Google map loads at 300 a day and Google searches at 150 requests a day, so a
+busy day can't run up a bill even if no quota is set in Google Cloud. Google and
+Foursquare results are never cached.
 
 ### Optional Google keys
 
@@ -148,9 +150,9 @@ GitHub pausing the schedule on a quiet repo.
 | Cloudflare Workers | 100,000 Worker requests a day; static files unlimited | API calls fail until midnight UTC; pages still load |
 | Photon, Nominatim, OSRM | Fair use, no fixed number | The Worker's limits and caches keep use low |
 | Transitous | Light use; talk to them above 720 trips a day | The Worker stops at 500 new trips a day; commute shows a message |
-| Cloudflare KV | 1,000 writes a day | One write per new transit trip, so the 500 cap stays inside it |
-| Google Maps (optional) | 10,000 map loads a month | Capped per day; the app falls back to OpenStreetMap |
-| Google Places (optional) | 5,000 searches a month | Capped per day; the button reports an error |
+| Cloudflare Durable Objects | 100,000 requests a day | One per new transit trip, Google map load or Google search, all capped well below it |
+| Google Maps (optional) | 10,000 map loads a month | The Worker stops at 300 a day; the app falls back to OpenStreetMap |
+| Google Places (optional) | 5,000 searches a month | The Worker stops at 150 requests a day; the button says so |
 
 ## Tests
 
