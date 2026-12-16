@@ -504,19 +504,13 @@ function setShown(r, on, instant = false) {
 }
 
 // A bubble is kept as long as it stands for the same pins, so zooming only touches
-// what changes. What does change moves: zooming in, a bubble's pins slide out from it
-// to their own places (or into smaller bubbles); zooming out, pins and bubbles slide
-// together into the new bubble, which appears as they arrive.
+// what changes: new pins and bubbles fade in, ones no longer needed fade out.
 const groupKey = (cat, group) => `${cat.id}:${group.map((r) => `${r.pos.lat},${r.pos.lng}`).sort().join("|")}`;
-const MAX_MOVING = 600;   // beyond this many moving pins, just fade (keeps big searches smooth)
-const GLIDE_MS = 450;     // as in MapKit
 
 function layoutPins() {
   const zoom = state.map.zoom();
   const keep = keptPins();
   const before = state.bubbles;                 // key -> { key, b, pos, items }
-  const wasIn = new Map();                      // pin -> the bubble it was in
-  for (const e of before.values()) for (const r of e.items) wasIn.set(r, e);
   const next = new Map(), solo = [], hidden = [];
   const bubbleCats = new Map();
 
@@ -540,87 +534,21 @@ function layoutPins() {
     }
   }
 
-  const gone = (e) => Boolean(e) && !next.has(e.key);
-  // Where these pins mostly were / are going: the bubble holding most of them.
-  const most = (items, home) => {
-    const n = new Map();
-    for (const r of items) { const e = home.get(r); if (e) n.set(e, (n.get(e) || 0) + 1); }
-    let best = null, c = 0;
-    for (const [e, k] of n) if (k > c) { best = e; c = k; }
-    return best;
-  };
-  const nowIn = new Map();
-  for (const e of next.values()) for (const r of e.items) nowIn.set(r, e);
-  // Zooming in: a new pin or bubble slides out of the bigger bubble most of it came from.
-  // (Same size counts too: a bubble reshuffled by one pin slides across to its new spot.)
-  const splitFrom = (items) => { const e = most(items, wasIn); return gone(e) && e.items.length >= items.length ? e : null; };
-  // Zooming out: an old bubble slides into the bigger bubble most of its pins went to.
-  const mergeTo = new Map();
-  for (const e of before.values()) {
-    if (!gone(e)) continue;
-    const to = most(e.items, nowIn);
-    if (to && !to.b && to.items.length > e.items.length) mergeTo.set(e, to);
-  }
-  const moving = solo.filter((r) => !r.shown).length + [...next.values()].filter((e) => !e.b).length + mergeTo.size;
-  const animate = moving <= MAX_MOVING;
+  hidden.forEach((r) => setShown(r, false));
+  solo.forEach((r) => setShown(r, true));
 
-  hidden.forEach((r) => { r.mergeInto = null; setShown(r, false); });
-
-  // Zooming in, things come out from under the bubble they were in, fully visible
-  // (a fade would hide the movement); that bubble goes the moment they start.
-  const opened = new Set();
-  for (const r of solo) {
-    r.mergeInto = null;
-    if (r.shown) continue;
-    const from = animate && splitFrom([r]);
-    r.marker.glide(from ? from.pos : r.pos, r.pos);
-    if (from) opened.add(from);
-    setShown(r, true, Boolean(from));
-  }
-
-  const arriving = new Set();   // new bubbles that appear once what slides into them lands
   for (const [key, e] of next) {
-    if (e.b) { e.b.show(true); e.items.forEach((r) => { r.mergeInto = null; setShown(r, false); }); continue; }
+    e.items.forEach((r) => setShown(r, false));
+    if (e.b) { e.b.show(true); continue; }
     const cat = bubbleCats.get(key), group = e.items;
     e.b = state.map.bubble({
       pos: e.pos, icon: cat.icon, color: cat.color, count: group.length,
       title: `${group.length} ${cat.label.toLowerCase()}: ${PinGroups.names(group)}. Click to zoom in.`,
       onClick: () => state.map.fitPoints(group.map((r) => r.pos)),
     });
-    const from = animate && splitFrom(group);
-    if (from) { e.b.glide(from.pos, e.pos); opened.add(from); }
-    for (const r of group) {
-      if (animate && r.shown) {   // a pin on its own joins: slide in, then hide it
-        r.mergeInto = key;
-        arriving.add(e);
-        r.marker.glide(r.pos, e.pos, () => {
-          if (r.mergeInto !== key) return;   // a later zoom took it elsewhere
-          setShown(r, false, true);   // it has landed on the bubble, which shows now
-          if (state.bubbles.get(key) === e) e.b.show(true, true);
-          setTimeout(() => { if (!r.shown) r.marker.glide(r.pos, r.pos); }, 50);   // back home, unseen
-        });
-      } else {
-        r.mergeInto = null;
-        setShown(r, false);
-      }
-    }
+    e.b.show(true);
   }
-  const handled = new Set();
-  if (animate) for (const [old, to] of mergeTo) {
-    handled.add(old);
-    arriving.add(to);
-    old.b.glide(old.pos, to.pos, () => { old.b.show(false, true); if (state.bubbles.get(to.key) === to) to.b.show(true, true); });
-  }
-  for (const e of next.values()) {
-    if (arriving.has(e) && !splitFrom(e.items)) {   // shows when the first arrives (or anyway, if cut short)
-      setTimeout(() => { if (state.bubbles.get(e.key) === e) e.b.show(true, true); }, GLIDE_MS + 60);
-      continue;
-    }
-    if (!before.has(e.key)) e.b.show(true, animate && Boolean(splitFrom(e.items)));
-  }
-
-  // Bubbles that split or merged away (and didn't slide anywhere) fade out.
-  for (const e of before.values()) if (gone(e) && !handled.has(e)) e.b.show(false, opened.has(e));
+  for (const e of before.values()) if (!next.has(e.key)) e.b.show(false);
   state.bubbles = next;
 
   const short = zoom < SHORT_LABELS_BELOW;
