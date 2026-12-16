@@ -1019,7 +1019,9 @@ function renderCategories() {
     toggle.addEventListener("change", () => toggleCategory(cat, toggle.checked));
 
     const badge = el("span", { className: "badge", textContent: cat.icon });
-    badge.style.background = cat.color;
+    // A pale wash of the colour with a ring in the full colour, so any emoji reads on it.
+    badge.style.background = `${cat.color}26`;
+    badge.style.borderColor = cat.color;
 
     const open = Boolean(state.open[cat.id]) && cat.enabled;
     const toggleList = () => { state.open[cat.id] = !state.open[cat.id]; renderCategories(); };

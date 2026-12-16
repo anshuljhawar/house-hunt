@@ -104,6 +104,8 @@ button.link { background: none; border: none; height: auto; color: var(--muted);
   display: inline-grid;
   place-items: center;
   width: 26px; height: 26px;
+  box-sizing: border-box;
+  border: 2.5px solid transparent;
   border-radius: 50%;
   font-size: 14px;
   flex: none;
