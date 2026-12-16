@@ -469,8 +469,9 @@ let layoutFrame = 0;
 
 function scheduleLayout() {
   if (!state.map || layoutFrame) return;
-  // A short timer rather than an animation frame, which background tabs never get.
-  layoutFrame = setTimeout(() => { layoutFrame = 0; layoutPins(); }, 16);
+  // A zero timer rather than an animation frame, which background tabs never get. It
+  // still gathers several changes (a zoom plus a category switched on) into one pass.
+  layoutFrame = setTimeout(() => { layoutFrame = 0; layoutPins(); }, 0);
 }
 
 function keptPins() {
@@ -515,7 +516,7 @@ function layoutPins() {
     if (!cat.enabled) { hidden.push(...list); continue; }
     const loose = [];
     for (const r of list) {
-      const p = zoom < GROUP_UNTIL_ZOOM && !keep.has(r) ? state.map.toPixel(r.pos) : null;
+      const p = zoom < GROUP_UNTIL_ZOOM && !keep.has(r) ? state.map.toWorld(r.pos, zoom) : null;
       if (p) loose.push({ x: p.x, y: p.y, item: r });
       else solo.push(r);
     }
