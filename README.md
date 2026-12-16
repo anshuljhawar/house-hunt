@@ -3,7 +3,8 @@
 Thinking about buying a house in Canada or the US? Enter its address and see
 what's nearby on a map, sorted by drive distance, with the route to the closest of each:
 
-- 🏫 Schools, with ratings from published test results in Ontario, BC, Alberta and US public schools
+- 🏫 Schools, with ratings from published test results in Ontario, BC, Alberta and US public schools,
+  and the schools a house is zoned for (US public schools and Surrey, BC)
 - 🛒 Walmart
 - 🏛️ Community centres
 - 🏬 Plazas (large and small in different colours)
@@ -34,6 +35,8 @@ files, so a search calls no place API and finishes in about a second:
 | School ratings, Ontario | Ministry of Education, School information and student demographics (EQAO results) | Open Government Licence – Ontario |
 | School ratings, BC | Foundation Skills Assessment and Graduation Assessments, with the K-12 school list | Open Government Licence – British Columbia |
 | School ratings, Alberta | Provincial Achievement Test results by school; locations from Statistics Canada's Open Database of Educational Facilities | Open Government Licence – Alberta / – Canada |
+| School zones, US | [NCES School Attendance Boundary Survey](https://nces.ed.gov/programs/edge/SABS) 2015-16 | Public domain |
+| School zones, Surrey | City of Surrey school catchments | Open Government Licence – City of Surrey |
 | School ratings, US | EDFacts 2021-22 state test results (US Department of Education), via the [Education Data Center](https://www.eddatacenter.org); locations from NCES EDGE | Federal data; Education Data Center mirror free for non-commercial use with credit; NCES public domain |
 
 `tools/build_places.py` turns those into about 9 million places in roughly 8,300
@@ -178,6 +181,24 @@ beats. Standards differ from place to place, so scores compare only within one.
   reduced copy in `.cache/schools/`, which CI caches.
 - **Not available:** Quebec, Saskatchewan, Manitoba and the Atlantic provinces
   publish school results only as PDFs, or by board, or not at all.
+
+### School zones
+
+`tools/build_school_zones.py` runs after the ratings build and writes the
+attendance boundaries, so each house shows the schools it is zoned for with their
+ratings. Only boundaries published under terms that allow reuse are included:
+
+- **US:** NCES School Attendance Boundary Survey, 2015-16: about 73,000
+  elementary, middle and high school zones. It is the only national file and NCES
+  plans no update, so many districts have redrawn since; the page says so. The zip
+  (557 MB) is kept in `.cache/schools/`, which CI caches.
+- **Surrey, BC:** the City of Surrey's elementary and secondary catchments.
+- **Not available:** most Canadian boards (Toronto, Peel, York, Halton, Durham,
+  Ottawa, the Calgary Board of Education, Burnaby, Richmond, Coquitlam) publish only
+  PDF maps or an address lookup. Vancouver and Hamilton-Wentworth publish files but
+  forbid republishing them; Waterloo Region, Calgary Catholic, Ottawa Catholic and the
+  Edmonton boards publish map layers with no licence. Any of these could be added
+  with the board's written permission.
 
 ## Licence
 

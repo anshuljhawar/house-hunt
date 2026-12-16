@@ -78,26 +78,28 @@ const PlaceData = (() => {
     return out;
   }
 
+  // Keys of the existing fixed-size cells (meta.cell degrees, default 1) that overlap the box.
+  function cellsFor(box, m) {
+    const size = m.cell || 1, corner = (x) => Math.floor(x / size) * size;
+    const keys = [];
+    for (let a = corner(box.south); a <= corner(box.north); a += size) {
+      for (let b = corner(box.west); b <= corner(box.east); b += size) if (m.tileSet.has(`${a}_${b}`)) keys.push(`${a}_${b}`);
+    }
+    return keys;
+  }
+
   async function plazasNear(home, radius) {
     const m = await loadPlazaMeta();
-    const box = boxAround(home, radius);
-    const keys = [];
-    for (let a = Math.floor(box.south); a <= Math.floor(box.north); a++) {
-      for (let b = Math.floor(box.west); b <= Math.floor(box.east); b++) if (m.tileSet.has(`${a}_${b}`)) keys.push(`${a}_${b}`);
-    }
+    const keys = cellsFor(boxAround(home, radius), m);
     const lists = await Promise.all(keys.map((k) => loadTile(`plazas/t/${k}.json`)));
     return lists.flat().map(([name, lat, lng, area]) => ({ name, cat: "retail_area", lat, lng, area }));
   }
 
-  // Subway, light rail and train stations, in 1° cells like the plazas.
+  // Subway, light rail and train stations, in fixed cells like the plazas.
   async function stationsNear(home, radius) {
     if (!transitMeta) transitMeta = once("transitMeta", "transit/meta.json").then((m) => ({ ...m, tileSet: new Set(m.tiles) }));
     const m = await transitMeta;
-    const box = boxAround(home, radius);
-    const keys = [];
-    for (let a = Math.floor(box.south); a <= Math.floor(box.north); a++) {
-      for (let b = Math.floor(box.west); b <= Math.floor(box.east); b++) if (m.tileSet.has(`${a}_${b}`)) keys.push(`${a}_${b}`);
-    }
+    const keys = cellsFor(boxAround(home, radius), m);
     const lists = await Promise.all(keys.map((k) => loadTile(`transit/t/${k}.json`)));
     return lists.flat().map(([name, lat, lng, kind, lines, agencies]) => ({ name, cat: kind, lat, lng, lines, agencies }));
   }

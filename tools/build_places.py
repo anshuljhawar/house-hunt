@@ -5,7 +5,7 @@ Writes into public/data/ (served as static files, free on Cloudflare):
 
   places/meta.json           release, build date, category names, list of tiles
   places/t/<level>_<a>_<b>.json  places in each tile (see "Tiles" below)
-  plazas/meta.json, plazas/t/<a>_<b>.json  retail areas (strip plazas) with size, by 1° cell
+  plazas/meta.json, plazas/t/<a>_<b>.json  retail areas (strip plazas) with size, by 2° cell
   ATTRIBUTION.txt            credits and licences for all of the above
   version.json               release and build date (committed by the weekly job)
 
@@ -53,6 +53,7 @@ COUNTRIES = ("CA", "US")
 MIN_CONFIDENCE = 0.6
 TILE_CAP = 4000      # most places in one tile file
 MAX_LEVEL = 6        # smallest tile is 1/64° (about 1.7 km north-south)
+PLAZA_CELL = 2        # degrees per plaza tile (1° made ~1,000 files)
 MIN_PLAZA_M2 = 15000  # unnamed retail areas smaller than this are left out
 
 # Overture's top-level groups that the app's categories use. Business services,
@@ -213,7 +214,8 @@ def build_plazas(con, release, place_cells):
         cell = (int(lat // 1), int(lng // 1))
         if cell not in place_cells:   # outside Canada and the US (the box takes in Mexico, Greenland…)
             continue
-        cells[cell].append([(name or "").strip(), round(lat, 5), round(lng, 5), round(area)])
+        key = (int(lat // PLAZA_CELL) * PLAZA_CELL, int(lng // PLAZA_CELL) * PLAZA_CELL)
+        cells[key].append([(name or "").strip(), round(lat, 5), round(lng, 5), round(area)])
     folder = os.path.join(OUT, "plazas")
     shutil.rmtree(folder, ignore_errors=True)
     os.makedirs(os.path.join(folder, "t"))
@@ -224,6 +226,7 @@ def build_plazas(con, release, place_cells):
         "source": f"OpenStreetMap contributors, via Overture Maps land use, release {release}",
         "licence": "ODbL-1.0 (https://opendatacommons.org/licenses/odbl/1-0/)",
         "fields": ["name", "lat", "lng", "area_m2"],
+        "cell": PLAZA_CELL,
         "tiles": sorted(f"{a}_{b}" for a, b in cells),
     }
     with open(os.path.join(folder, "meta.json"), "w", encoding="utf-8") as f:

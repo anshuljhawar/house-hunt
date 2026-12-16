@@ -75,3 +75,20 @@ test("BC and US ratings name their own province or state and level", async () =>
   assert.match(SchoolRatings.chip(fl[0].rating).title, /of Florida (elementary|middle|high) schools/);
   assert.match(SchoolRatings.details(fl[0].rating).textContent, /2021-22/);
 });
+
+test("zone lookup: inside a ring, outside it, and in a hole", () => {
+  const SchoolZones = require("../public/zones.js");
+  const { contains, tileFor } = SchoolZones._test;
+  // A 10x10 square at (100,100) with a 2x2 hole at (104,104), delta encoded.
+  const square = [100, 100, 10, 0, 0, 10, -10, 0];
+  const hole = [104, 104, 2, 0, 0, 2, -2, 0];
+  assert.ok(contains([[square]], 105, 101));
+  assert.ok(!contains([[square]], 111, 105));
+  assert.ok(!contains([[square, hole]], 105, 105), "in the hole");
+  assert.ok(contains([[square, hole]], 101, 108));
+  // Only leaves exist: a 2° tile further south, and a 1/2° tile where it was split.
+  const meta = { maxLevel: 4, tileSet: new Set(["0_23_-41", "2_98_-162"]) };
+  assert.strictEqual(tileFor(meta, 47.1, -81.5), "0_23_-41");
+  assert.strictEqual(tileFor(meta, 49.1, -80.6), "2_98_-162");
+  assert.strictEqual(tileFor(meta, 10, 10), null);
+});

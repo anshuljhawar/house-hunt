@@ -183,7 +183,21 @@ const SchoolRatings = (() => {
     return box;
   }
 
-  return { rate, chip, details, _test: { sameName, sharesName } };
+  // The rating of one school by its source and official ID (used for zoned schools).
+  // Returns { name, lat, lng, rating } or null.
+  async function byId(source, id, lat, lng) {
+    if (!id || lat == null) return null;
+    try {
+      const { meta, schools } = await schoolsNear({ lat, lng }, 200);
+      const s = schools.find((x) => x.source === source && String(x.id) === String(id));
+      return s ? { name: s.name, lat: s.lat, lng: s.lng, rating: toRating(s, meta) } : null;
+    } catch (err) {
+      console.warn(err.message);
+      return null;
+    }
+  }
+
+  return { rate, chip, details, byId, comparison, _test: { sameName, sharesName } };
 })();
 
 if (typeof module !== "undefined") module.exports = SchoolRatings;

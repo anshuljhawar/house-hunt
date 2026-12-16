@@ -309,3 +309,7 @@ main { position: relative; height: 100vh; }
 .commute-add { margin-top: 6px; }
 #commute-form { display: grid; gap: 6px; padding: 8px 0; }
 #commute-box > .hint:last-child { margin-top: 6px; }
+
+/* "Zoned for" lines under Schools */
+.zones { border-top: 1px dashed var(--line, #ddd); margin-top: 4px; padding-top: 2px; }
+.zone-note { font-size: 11px; color: var(--muted, #777); margin: 2px 0 2px 34px; line-height: 1.35; }

@@ -120,6 +120,7 @@ def ontario():
             "name": str(name).strip(), "level": str(row[col["School Level"]] or "").strip(),
             "grades": str(row[col["Grade Range"]] or "").strip(),
             "lat": lat, "lng": lng, "info": " · ".join(x for x in info if x), "tests": tests,
+            "id": str(row[col["School Number"]] or "").strip() if "School Number" in col else "",
         })
     source = {
         "label": "Ontario",
@@ -222,12 +223,14 @@ def british_columbia():
                 "French immersion" if place.get("HAS_EARLY_FRENCH_IMMERSION") == "YES" else ""]
         tests = results.get(mincode, {})
         level = bc_level(place["SCHOOL_EDUCATION_LEVEL"])
-        if tests and not any(k.startswith("g") for k in tests if tests[k] is not None):
+        fsa = any(tests.get(k) is not None for k in ("g4l", "g4n", "g7l", "g7n"))
+        grad = any(tests.get(k) is not None for k in ("n10", "l10", "l12"))
+        if grad and not fsa:
             level = "Secondary"   # only graduation results, e.g. an "Elementary Secondary" school
-        elif level == "Secondary" and any(tests.get(k) is not None for k in ("g4l", "g4n", "g7l", "g7n")):
-            level = "Elementary" if not any(tests.get(k) is not None for k in ("n10", "l10", "l12")) else level
+        elif fsa and not grad and level == "Secondary":
+            level = "Elementary"
         schools.append({"name": place["SCHOOL_NAME"].strip(), "level": level, "grades": "",
-                        "lat": lat, "lng": lng, "info": " · ".join(x for x in info if x), "tests": tests})
+                        "lat": lat, "lng": lng, "info": " · ".join(x for x in info if x), "tests": tests, "id": mincode})
     years = sorted({fsa_year, grad_year})
     source = {
         "label": "BC",
@@ -302,7 +305,7 @@ def alberta():
         except ValueError:
             continue
         level = "Elementary" if any(k.endswith("6") for k in s["tests"]) else "Junior high"
-        out.append({"name": s["name"], "level": level, "grades": "", "lat": lat, "lng": lng,
+        out.append({"name": s["name"], "level": level, "grades": "", "lat": lat, "lng": lng, "id": sid,
                     "info": s["authority"], "tests": s["tests"]})
     print(f"AB: {missing} schools with results have no location in Statistics Canada's list")
     source = {
@@ -456,7 +459,7 @@ def united_states():
         if len(tests) < 2:
             tests = {}   # rate only schools with both maths and reading
         by_state[state].append({"name": tidy_name(school), "level": us_level(r.get("grades", [])), "grades": "",
-                                "lat": lat, "lng": lng, "info": tidy_name(city), "tests": tests})
+                                "lat": lat, "lng": lng, "info": tidy_name(city), "tests": tests, "id": sid})
     out = []
     for state, schools in sorted(by_state.items()):
         source = {
@@ -492,7 +495,7 @@ def finish(code, source, schools):
         tests = {k: v for k, v in s["tests"].items() if v is not None}
         score = round(s["avg"] / 10, 1) if s["avg"] is not None else None
         rows.append([code, s["name"], s["level"], s["grades"], round(s["lat"], 5), round(s["lng"], 5),
-                     score, s.get("pct"), s["info"], tests])
+                     score, s.get("pct"), s["info"], tests, s.get("id", "")])
     rated = sum(1 for s in schools if s["avg"] is not None)
     if not code.startswith("US-") or code == "US-NY":
         print(f"{code} ({source['label']}, {source['year']}): {len(schools)} schools, {rated} rated")
@@ -539,7 +542,7 @@ def main(only=None):
         with open(os.path.join(OUT, "t", f"{a}_{b}.json"), "w", encoding="utf-8") as f:
             json.dump(sorted(items, key=lambda r: r[1]), f, ensure_ascii=False, separators=(",", ":"))
     meta = {
-        "fields": ["source", "name", "level", "grades", "lat", "lng", "score", "pct", "info", "tests"],
+        "fields": ["source", "name", "level", "grades", "lat", "lng", "score", "pct", "info", "tests", "id"],
         "sources": meta_sources,
         "built": time.strftime("%Y-%m-%d"),
         "cell": CELL,

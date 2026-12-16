@@ -8,7 +8,7 @@ partial downloads; feeds that run trains are then downloaded in full.
 
 Writes public/data/transit/:
   meta.json            tile list and field names
-  t/<lat>_<lng>.json   stations in each 1° cell: [name, lat, lng, kind, lines, agencies]
+  t/<lat>_<lng>.json   stations in each 2° cell (south-west corner): [name, lat, lng, kind, lines, agencies]
   sources.json         every feed used, with its agency and licence, for the credits
 
 Run:  python3 tools/build_transit.py        (about 5–10 minutes, no API keys needed)
@@ -28,6 +28,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
 CATALOG_URL = "https://files.mobilitydatabase.org/feeds_v2.csv"
+CELL = 2   # degrees per tile
 USER_AGENT = "HouseHunt/1.0 (+https://github.com/anshuljhawar/house-hunt)"
 OUT = os.path.join(os.path.dirname(__file__), "..", "public", "data", "transit")
 COUNTRIES = {"CA", "US"}
@@ -257,7 +258,7 @@ def main():
     for s in stations:
         kind = next(k for k in KIND_ORDER if k in s["kinds"])
         lines = sorted(s["lines"], key=lambda x: (len(x), x))[:8]
-        cells[(math.floor(s["lat"]), math.floor(s["lng"]))].append(
+        cells[(math.floor(s["lat"] / CELL) * CELL, math.floor(s["lng"] / CELL) * CELL)].append(
             [s["name"], round(s["lat"], 5), round(s["lng"], 5), kind, " · ".join(lines), " · ".join(sorted(s["agencies"]))])
 
     os.makedirs(os.path.join(OUT, "t"), exist_ok=True)
@@ -271,6 +272,7 @@ def main():
         "fields": ["name", "lat", "lng", "kind", "lines", "agencies"],
         "kinds": KIND_ORDER,
         "built": time.strftime("%Y-%m-%d"),
+        "cell": CELL,
         "tiles": sorted(f"{a}_{b}" for a, b in cells),
     }
     with open(os.path.join(OUT, "meta.json"), "w", encoding="utf-8") as f:

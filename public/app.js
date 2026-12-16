@@ -31,6 +31,7 @@ const state = {
   categories: store.get("categories.v4", null) || DEFAULT_CATEGORIES.map((c) => ({ ...c, enabled: true })),
   myPlaces: store.get("myplaces", []),   // places you pinned yourself: { id, name, address, lat, lng, catId }
   results: {},   // category id -> [{ name, address, pos, dist, marker, color }]
+  zones: null,   // schools this house is zoned for (SchoolZones.lookup), or null
   errors: {},    // category id -> message
   history: store.get("history", []),   // addresses searched before: { label, home, at }
   sources: {},   // optional keyed sources that are set up: { google: true }
@@ -372,11 +373,40 @@ function drawHome() {
 
 const COVERAGE_NOTE = "House Hunt covers Canada and the United States, and this address is outside that area, so there are no places to show.";
 
+// "Zoned for" lines under Schools: each zoned school with its rating, then where the
+// boundaries come from and how old they are.
+function zoneLines(zones, list) {
+  const box = el("div", { className: "zones" });
+  for (const z of zones) {
+    const onMap = list.find((r) => r.rating && r.rating.officialName === z.name)
+      || list.find((r) => z.lat != null && Math.abs(r.pos.lat - z.lat) < 0.002 && Math.abs(r.pos.lng - z.lng) < 0.002 && r.name.split(" ")[0] === z.name.split(" ")[0]);
+    const away = onMap ? placeDistance(onMap)
+      : z.lat != null ? `~${(haversine(state.home, { lat: z.lat, lng: z.lng }) / 1000).toFixed(1)} km` : "";
+    const line = el("div", { className: "closest zone", title: z.lat != null ? "Show on map" : "" },
+      el("span", { className: "closest-name", textContent: `Zoned for: ${z.name}` }),
+      el("span", { className: "closest-drive" },
+        z.rating && z.rating.score != null ? SchoolRatings.chip(z.rating) : "no published results ·",
+        ` ${z.level.toLowerCase()}${z.grades ? ` (${z.grades})` : ""}${away ? ` · ${away} away` : ""}`));
+    if (onMap) line.addEventListener("click", () => { state.map.panTo(onMap.pos); onMap.marker.openPopup(); });
+    else if (z.lat != null) line.addEventListener("click", () => state.map.panTo({ lat: z.lat, lng: z.lng }));
+    box.append(line);
+  }
+  const sources = [...new Set(zones.map((z) => z.source))];
+  for (const src of sources) {
+    box.append(el("div", { className: "zone-note", textContent: `Boundaries: ${src.label || "school zones"}, ${src.year || ""}. ${src.note || ""}` }));
+  }
+  return box;
+}
+
 async function refreshAll() {
   if (!state.home) return;
   const home = state.home;
   if (commutes.line) { commutes.line.remove(); commutes.line = null; }
   loadCommutes(home);
+  state.zones = null;
+  SchoolZones.lookup(home).then((zones) => {
+    if (state.home === home) { state.zones = zones; renderCategories(); }
+  });
   clearResults();
   renderCategories();
   if (await PlaceData.covers(home) === false) {
@@ -904,6 +934,7 @@ function renderCategories() {
         li.append(line);
       }
     }
+    if (cat.ratings && cat.enabled && state.zones?.length) li.append(zoneLines(state.zones, list || []));
 
     if (cat.sizeSplit || cat.kindSplit) {
       const legend = el("div", { className: "legend" });
