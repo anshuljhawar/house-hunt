@@ -33,36 +33,8 @@ const MapKit = (() => {
     return pin;
   }
 
-  // A pin drawn once into a small image and reused. One image per pin is far lighter
-  // than a vector shape plus a separate text label, which made zooming stutter.
-  const pinImages = new Map();
-  function pinImage(icon, color, home) {
-    const key = `${icon}|${color}|${home}`;
-    if (!pinImages.has(key)) {
-      const size = pinSize(home), pad = 4, scale = 2;       // drawn at 2x for sharp screens
-      const full = size + pad * 2;
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = full * scale;
-      const ctx = canvas.getContext("2d");
-      ctx.scale(scale, scale);
-      ctx.beginPath();
-      ctx.arc(full / 2, full / 2, size / 2 - 1, 0, Math.PI * 2);
-      ctx.shadowColor = "rgba(0,0,0,.4)"; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
-      ctx.fillStyle = home ? "#111111" : color || "#5f6368";
-      ctx.fill();
-      ctx.shadowColor = "transparent";
-      ctx.lineWidth = 2; ctx.strokeStyle = "#ffffff";
-      ctx.stroke();
-      ctx.font = `${Math.round(size * 0.53)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(icon, full / 2, full / 2 + 1);
-      pinImages.set(key, { url: canvas.toDataURL("image/png"), full });
-    }
-    return pinImages.get(key);
-  }
-
-  // A pill with the category icon and a count, e.g. "🏫 12", drawn into an image (Google)
-  // or built as HTML (Leaflet). Same look either way.
+  // A pill with the category icon and a count, e.g. "🏫 12". Pins and bubbles are plain
+  // HTML on both maps: quick to make (drawing each into an image first was ~3 ms apiece).
   function bubbleElement(icon, color, count) {
     const el = document.createElement("div");
     el.className = "bubble" + (compact ? " compact" : "");
@@ -72,38 +44,7 @@ const MapKit = (() => {
     return el;
   }
 
-  const bubbleImages = new Map();
-  function bubbleImage(icon, color, count) {
-    const key = `${icon}|${color}|${count}`;
-    if (!bubbleImages.has(key)) {
-      const h = compact ? 26 : 32, pad = 4, scale = 2;
-      const font = `${Math.round(h * 0.5)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-      const bold = `700 ${Math.round(h * 0.47)}px system-ui,-apple-system,"Segoe UI",sans-serif`;
-      const probe = document.createElement("canvas").getContext("2d");
-      probe.font = font; const iw = probe.measureText(icon).width;
-      probe.font = bold; const cw = probe.measureText(String(count)).width;
-      const w = Math.ceil(h * 0.35 + iw + h * 0.18 + cw + h * 0.4);
-      const canvas = document.createElement("canvas");
-      canvas.width = (w + pad * 2) * scale; canvas.height = (h + pad * 2) * scale;
-      const ctx = canvas.getContext("2d");
-      ctx.scale(scale, scale);
-      const r = h / 2 - 1;
-      ctx.beginPath();
-      ctx.moveTo(pad + r, pad + 1); ctx.lineTo(pad + w - r, pad + 1);
-      ctx.arc(pad + w - r, pad + h / 2, r, -Math.PI / 2, Math.PI / 2);
-      ctx.lineTo(pad + r, pad + h - 1);
-      ctx.arc(pad + r, pad + h / 2, r, Math.PI / 2, Math.PI * 1.5);
-      ctx.closePath();
-      ctx.shadowColor = "rgba(0,0,0,.4)"; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
-      ctx.fillStyle = color || "#5f6368"; ctx.fill();
-      ctx.shadowColor = "transparent"; ctx.lineWidth = 2; ctx.strokeStyle = "#ffffff"; ctx.stroke();
-      ctx.textBaseline = "middle";
-      ctx.font = font; ctx.fillText(icon, pad + h * 0.35, pad + h / 2 + 1);
-      ctx.font = bold; ctx.fillStyle = "#ffffff"; ctx.fillText(String(count), pad + h * 0.35 + iw + h * 0.18, pad + h / 2 + 1);
-      bubbleImages.set(key, { url: canvas.toDataURL("image/png"), w: w + pad * 2, h: h + pad * 2 });
-    }
-    return bubbleImages.get(key);
-  }
+
 
   // Pins and bubbles fade and grow in, and fade out, instead of popping. FADE_MS is
   // short so zooming still feels quick.
@@ -272,34 +213,86 @@ const MapKit = (() => {
       onRemove() { this.div.remove(); this.div = null; }
     }
 
-    // Google: markers fade through setOpacity. A timer finishes the fade even when the
-    // tab is in the background (no animation frames there).
-    function googleFader(m, onShown) {
-      let job = 0, shown = false;
-      return (on, instant) => {
-        if (on === shown) return;
-        shown = on;
-        const id = ++job, start = performance.now();
-        if (instant) {
-          m.setOpacity(1);
-          m.setMap(on ? map : null);
-          if (onShown) onShown(on);
-          return;
-        }
-        if (on) { m.setOpacity(0); m.setMap(map); if (onShown) onShown(true); }
-        const step = () => {
-          if (id !== job) return;
-          const t = Math.min(1, (performance.now() - start) / FADE_MS);
-          m.setOpacity(on ? t : 1 - t);
-          if (t < 1) requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
-        setTimeout(() => {
-          if (id !== job) return;
-          job++;
-          m.setOpacity(1);
-          if (!on) { m.setMap(null); if (onShown) onShown(false); }
-        }, FADE_MS + 40);
+    // All pins and bubbles live in one overlay, as plain HTML. Google moves the whole
+    // layer while it zooms, and the browser runs the slides and fades on the graphics
+    // card. (Separate Google markers, a few hundred of them, dropped frames on every zoom.)
+    class PinLayer extends g.OverlayView {
+      constructor() { super(); this.items = new Set(); this.box = document.createElement("div"); }
+      onAdd() { this.getPanes().overlayMouseTarget.append(this.box); }
+      draw() { for (const it of this.items) place(it, true); }
+      onRemove() { this.box.remove(); }
+    }
+    const layer = new PinLayer();
+    layer.setMap(map);
+    g.OverlayView.preventMapHitsFrom(layer.box);   // a click on a pin is not a click on the map
+    function place(it, snap = false) {
+      const proj = layer.getProjection();
+      if (!proj) return;
+      if (snap && it.el.style.transition) it.el.style.transition = "";   // a zoom cuts a slide short
+      const p = proj.fromLatLngToDivPixel(new g.LatLng(it.pos));
+      it.el.style.transform = `translate(${p.x}px, ${p.y}px)`;
+    }
+    const EASE = "cubic-bezier(.65,0,.35,1)";   // ease in and out, as in glider()
+    // Slides start together on the next turn: one layout pass for all of them, then every
+    // move. (Measuring each pin's start on its own meant hundreds of layout passes.)
+    const starting = [];
+    let startTimer = null;
+    function startSoon(fn) {
+      starting.push(fn);
+      if (!startTimer) startTimer = setTimeout(() => {
+        startTimer = null;
+        layer.box.getBoundingClientRect();   // settle every start position at once
+        starting.splice(0).forEach((f) => f());
+      }, 0);
+    }
+
+    function layerItem({ pos, look, z, title, onClick }) {
+      const el = document.createElement("div");
+      el.className = "gm-pin";
+      if (z) el.style.zIndex = z;
+      el.append(look);   // the pin or bubble itself: fades act on it, slides on el
+      if (title) el.title = title;
+      if (onClick) {
+        el.style.cursor = "pointer";
+        el.addEventListener("click", (e) => { e.stopPropagation(); onClick(); });
+      }
+      const it = { pos: { ...pos }, el };
+      let shown = false, leaving = null, job = 0;
+      const drop = () => { layer.items.delete(it); el.remove(); look.classList.remove("pin-in", "pin-out"); };
+      return {
+        it,
+        setZ: (zi) => { el.style.zIndex = zi; },
+        show(on, instant) {
+          if (on === shown) return;
+          shown = on;
+          clearTimeout(leaving); leaving = null;
+          if (on) {
+            layer.items.add(it); layer.box.append(el); place(it);
+            look.classList.remove("pin-out");
+            look.classList.toggle("pin-in", !instant);
+          } else if (instant) drop();
+          else {
+            look.classList.remove("pin-in"); look.classList.add("pin-out");
+            leaving = setTimeout(() => { leaving = null; drop(); }, FADE_MS);
+          }
+        },
+        // Slide from one place to another. The move starts on the next turn, once a pin
+        // shown in the same moment is on the page, so the browser sees where it starts.
+        glide(from, to, done) {
+          const id = ++job;
+          it.pos = { ...from };
+          el.style.transition = "";
+          place(it);
+          const moves = from.lat !== to.lat || from.lng !== to.lng;
+          startSoon(() => {
+            if (id !== job) return;
+            it.pos = { ...to };
+            if (moves && el.isConnected) el.style.transition = `transform ${GLIDE_MS}ms ${EASE}`;
+            place(it);
+            setTimeout(() => { if (id !== job) return; el.style.transition = ""; if (done) done(); }, moves ? GLIDE_MS + 30 : 0);
+          });
+        },
+        remove() { shown = false; clearTimeout(leaving); job++; drop(); },
       };
     }
 
@@ -313,43 +306,36 @@ const MapKit = (() => {
       raw: map,   // the underlying google.maps.Map, for debugging
 
       marker({ pos, icon, color, home = false, title, popup, onOpen }) {
-        const image = pinImage(icon, color, home);
-        const m = new g.Marker({
-          position: pos, title,
-          icon: { url: image.url, scaledSize: new g.Size(image.full, image.full), anchor: new g.Point(image.full / 2, image.full / 2) },
-          // Not "optimized": Google's bulk-drawn pins are wiped and redrawn at every zoom
-          // step, which makes them flash. Plain image pins stay put while the map zooms.
-          optimized: false,
-          zIndex: home ? 1000 : undefined,
-        });
+        const size = pinSize(home);
         let label = null, visible = false;
-        const fade = googleFader(m);
         const handle = {
           show(on, instant) {
             if (on === visible) return;
             visible = on;
-            if (home) m.setMap(on ? map : null); else fade(on, instant);
+            item.show(on, home || instant);
             if (label) label.setMap(on ? map : null);
           },
-          remove() { if (openHandle === handle) closePopup(); visible = false; m.setMap(null); if (label) label.setMap(null); },
-          glide: glider((p) => m.setPosition(p)),
+          remove() { if (openHandle === handle) closePopup(); visible = false; item.remove(); if (label) label.setMap(null); },
+          glide: (from, to, done) => item.glide(from, to, done),
           openPopup() {
             if (!popup || !visible) return;
             info.setContent(popup());
-            info.open({ map, anchor: m });
+            info.setOptions({ pixelOffset: new g.Size(0, -size / 2) });
+            info.setPosition(pos);
+            info.open({ map });
             openHandle = handle;
             if (onOpen) onOpen();
           },
           isPopupOpen: () => openHandle === handle,
           refreshPopup() { if (openHandle === handle) info.setContent(popup()); },
           setLabel(text) {
-            m.setZIndex(500);
+            item.setZ(500);
             if (label) label.setMap(null);
             label = new Label(pos, text);
             if (visible) label.setMap(map);
           },
         };
-        m.addListener("click", () => handle.openPopup());
+        const item = layerItem({ pos, look: pinElement(icon, color, home), z: home ? 1000 : 100, title, onClick: () => handle.openPopup() });
         return handle;
       },
 
@@ -378,13 +364,8 @@ const MapKit = (() => {
       },
 
       bubble({ pos, icon, color, count, title, onClick }) {
-        const image = bubbleImage(icon, color, count);
-        const m = new g.Marker({
-          position: pos, title, optimized: false, zIndex: 200,
-          icon: { url: image.url, scaledSize: new g.Size(image.w, image.h), anchor: new g.Point(image.w / 2, image.h / 2) },
-        });
-        if (onClick) m.addListener("click", onClick);
-        return { show: googleFader(m), remove: () => m.setMap(null), glide: glider((p) => m.setPosition(p)) };
+        const item = layerItem({ pos, look: bubbleElement(icon, color, count), z: 200, title, onClick });
+        return { show: item.show, remove: item.remove, glide: item.glide };
       },
 
       toPixel(pos) {

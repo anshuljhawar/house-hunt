@@ -221,7 +221,7 @@ main { position: relative; height: 100vh; }
 .dropdown li:hover, .dropdown li.active { background: var(--panel); }
 
 /* Route label when drawn on a Google map */
-.gm-label { position: absolute; transform: translate(-50%, -100%); pointer-events: none; }
+.gm-label { position: absolute; transform: translate(-50%, -100%); pointer-events: none; z-index: 600; }   /* above pins and bubbles */
 
 /* School ratings */
 .rating-chip {
@@ -338,3 +338,7 @@ main { position: relative; height: 100vh; }
   .pin-in { animation: none; }
   .pin-out { transition: none; }
 }
+
+/* Google map: pins and bubbles in one layer (see PinLayer in maps.js) */
+.gm-pin { position: absolute; left: 0; top: 0; will-change: transform; }
+.gm-pin > .pin { position: absolute; translate: -50% -50%; }
