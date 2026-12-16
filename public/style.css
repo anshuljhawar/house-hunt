@@ -314,23 +314,20 @@ main { position: relative; height: 100vh; }
 .zones { border-top: 1px dashed var(--line, #ddd); margin-top: 4px; padding-top: 2px; }
 .zone-note { font-size: 11px; color: var(--muted, #777); margin: 2px 0 2px 34px; line-height: 1.35; }
 
-/* Several pins of one category shown as one, with the count (Leaflet map; the Google
-   map draws the same pill as an image). Leaflet places the top-left corner on the
-   point, so the pill is shifted back by half its size. */
-.bubble {
-  position: absolute; transform: translate(-50%, -50%);
-  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
-  height: 32px; padding: 0 11px 0 9px;
-  border-radius: 16px; border: 2px solid #fff;
-  box-shadow: 0 1px 4px rgba(0,0,0,.45);
-  font-size: 16px; cursor: pointer;
+/* Several pins of one category shown as one: a normal pin with the count as a small
+   badge on its top-right corner (see bubbleElement in maps.js). */
+.pin.bubble { position: relative; }
+.pin.bubble b {
+  position: absolute; top: -7px; right: -9px;
+  min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box;
+  border-radius: 9px; background: #fff; color: #202124;
+  font: 700 11px/18px system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,.4);
 }
-.bubble b { color: #fff; font: 700 15px system-ui, -apple-system, "Segoe UI", sans-serif; }
-.bubble.compact { height: 26px; padding: 0 8px 0 6px; font-size: 13px; }
-.bubble.compact b { font-size: 12px; }
+.pin.bubble.compact b { top: -6px; right: -7px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; font-size: 10px; line-height: 15px; }
 
-/* Pins and bubbles grow and fade in, and fade out, while zooming (Leaflet map). The
-   scale property is used so it adds to the bubble's own centring transform. */
+/* Pins and bubbles grow and fade in, and fade out, while zooming. The scale property
+   is used so it adds to any centring the pin already has. */
 @keyframes pin-in { from { opacity: 0; scale: 0.6; } to { opacity: 1; scale: 1; } }
 .pin-in { animation: pin-in 180ms ease-out; }
 .pin-out { opacity: 0; scale: 0.6; transition: opacity 180ms ease-in, scale 180ms ease-in; pointer-events: none; }

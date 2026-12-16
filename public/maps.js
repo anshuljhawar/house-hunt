@@ -33,14 +33,15 @@ const MapKit = (() => {
     return pin;
   }
 
-  // A pill with the category icon and a count, e.g. "🏫 12". Pins and bubbles are plain
-  // HTML on both maps: quick to make (drawing each into an image first was ~3 ms apiece).
+  // Several pins of one category: the same round pin, with the count as a small badge
+  // on its corner, so splitting and merging never changes the size of what you see.
+  // Pins and bubbles are plain HTML on both maps (quick to make).
   function bubbleElement(icon, color, count) {
-    const el = document.createElement("div");
-    el.className = "bubble" + (compact ? " compact" : "");
-    el.style.background = color || "#5f6368";
-    el.append(icon, document.createElement("b"));
-    el.lastChild.textContent = count;
+    const el = pinElement(icon, color, false);
+    el.classList.add("bubble");
+    const badge = document.createElement("b");
+    badge.textContent = count;
+    el.append(badge);
     return el;
   }
 
@@ -147,7 +148,7 @@ const MapKit = (() => {
 
       bubble({ pos, icon, color, count, title, onClick }) {
         const m = L.marker(pos, {
-          icon: L.divIcon({ html: bubbleElement(icon, color, count), className: "pin-wrap", iconSize: null }),
+          icon: L.divIcon({ html: bubbleElement(icon, color, count), className: "pin-wrap", iconSize: [pinSize(false), pinSize(false)], iconAnchor: [pinSize(false) / 2, pinSize(false) / 2] }),
           title, zIndexOffset: 200,
         });
         if (onClick) m.on("click", onClick);
