@@ -13,18 +13,12 @@
 //       several pins of one category drawn as one, with the count
 //       pins and bubbles also have glide(from, to, done): slide from one place to another,
 //       and show(on, instant): instant skips the fade (for something that slides in or out)
-//   toWorld(pos, zoom) -> { x, y } in pixels of the whole world map at that zoom (the
-//       same on both maps), so pins can be grouped for a zoom the map is still moving to
-//   onView(fn)   calls fn as soon as the zoom changes;  zoom() -> the zoom being shown or moved to
+//   toPixel(pos) -> { x, y } on screen, or null before the map is ready
+//   onView(fn)   calls fn after every zoom or pan;  zoom() -> current zoom level
 //   fitPoints(positions), zoomTo(pos, zoom)
 //   panTo(pos), closePopup(), kind
 
 const MapKit = (() => {
-  // Web Mercator, as both Google and Leaflet draw it: 256 px tiles.
-  function toWorld(pos, zoom) {
-    const size = 256 * 2 ** zoom, sin = Math.sin((pos.lat * Math.PI) / 180);
-    return { x: ((pos.lng + 180) / 360) * size, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * size };
-  }
   const NO_GOOGLE_FLAG = "hh.noGoogleMap";   // set for the browser session when Google refuses to load
 
   // Smaller pins on phones, where a full-size pin covers too much of the map.
@@ -161,8 +155,8 @@ const MapKit = (() => {
         return { show: leafletFader(m, map), remove: () => m.remove(), glide: glider((p) => m.setLatLng(p)) };
       },
 
-      toWorld,
-      onView: (fn) => map.on("zoomend", fn),
+      toPixel: (pos) => map.latLngToContainerPoint(pos),
+      onView: (fn) => map.on("zoomend moveend", fn),
       zoom: () => map.getZoom(),
       fitPoints: (points) => map.fitBounds(L.latLngBounds(points).pad(0.25), { maxZoom: 18 }),
       zoomTo: (pos, zoom) => map.setView(pos, Math.max(zoom, map.getZoom())),
@@ -226,33 +220,31 @@ const MapKit = (() => {
     class PinLayer extends g.OverlayView {
       constructor() { super(); this.items = new Set(); this.box = document.createElement("div"); }
       onAdd() { this.getPanes().overlayMouseTarget.append(this.box); }
-      draw() { const now = performance.now(); for (const it of this.items) place(it, now); }
+      draw() { for (const it of this.items) place(it, true); }
       onRemove() { this.box.remove(); }
     }
     const layer = new PinLayer();
     layer.setMap(map);
     g.OverlayView.preventMapHitsFrom(layer.box);   // a click on a pin is not a click on the map
-    // Slides are worked out for each frame, here rather than as CSS transitions, so they
-    // keep going while Google zooms the map (which redraws the layer every frame).
-    const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
-    function posNow(it, now) {
-      const gl = it.glide;
-      if (!gl) return it.pos;
-      const k = easeInOut(Math.min(1, (now - gl.start) / GLIDE_MS));
-      return { lat: gl.from.lat + (gl.to.lat - gl.from.lat) * k, lng: gl.from.lng + (gl.to.lng - gl.from.lng) * k };
-    }
-    function place(it, now = performance.now()) {
+    function place(it, snap = false) {
       const proj = layer.getProjection();
       if (!proj) return;
-      const p = proj.fromLatLngToDivPixel(new g.LatLng(posNow(it, now)));
+      if (snap && it.el.style.transition) it.el.style.transition = "";   // a zoom cuts a slide short
+      const p = proj.fromLatLngToDivPixel(new g.LatLng(it.pos));
       it.el.style.transform = `translate(${p.x}px, ${p.y}px)`;
     }
-    const gliding = new Set();
-    let ticking = false;
-    function tick() {
-      const now = performance.now();
-      for (const it of gliding) place(it, now);
-      if (gliding.size) requestAnimationFrame(tick); else ticking = false;
+    const EASE = "cubic-bezier(.65,0,.35,1)";   // ease in and out, as in glider()
+    // Slides start together on the next turn: one layout pass for all of them, then every
+    // move. (Measuring each pin's start on its own meant hundreds of layout passes.)
+    const starting = [];
+    let startTimer = null;
+    function startSoon(fn) {
+      starting.push(fn);
+      if (!startTimer) startTimer = setTimeout(() => {
+        startTimer = null;
+        layer.box.getBoundingClientRect();   // settle every start position at once
+        starting.splice(0).forEach((f) => f());
+      }, 0);
     }
 
     function layerItem({ pos, look, z, title, onClick }) {
@@ -285,24 +277,30 @@ const MapKit = (() => {
             leaving = setTimeout(() => { leaving = null; drop(); }, FADE_MS);
           }
         },
+        // Slide from one place to another. The move starts on the next turn, once a pin
+        // shown in the same moment is on the page, so the browser sees where it starts.
         glide(from, to, done) {
           const id = ++job;
-          it.pos = { ...to };
-          const moves = from.lat !== to.lat || from.lng !== to.lng;
-          it.glide = moves ? { from: { ...from }, to: { ...to }, start: performance.now() } : null;
-          if (moves) gliding.add(it); else gliding.delete(it);
+          it.pos = { ...from };
+          el.style.transition = "";
           place(it);
-          if (moves && !ticking) { ticking = true; requestAnimationFrame(tick); }
-          // A timer lands it even without animation frames (a tab in the background).
-          setTimeout(() => {
+          const moves = from.lat !== to.lat || from.lng !== to.lng;
+          startSoon(() => {
             if (id !== job) return;
-            it.glide = null; gliding.delete(it); place(it);
-            if (done) done();
-          }, moves ? GLIDE_MS + 30 : 0);
+            it.pos = { ...to };
+            if (moves && el.isConnected) el.style.transition = `transform ${GLIDE_MS}ms ${EASE}`;
+            place(it);
+            setTimeout(() => { if (id !== job) return; el.style.transition = ""; if (done) done(); }, moves ? GLIDE_MS + 30 : 0);
+          });
         },
-        remove() { shown = false; clearTimeout(leaving); job++; it.glide = null; gliding.delete(it); drop(); },
+        remove() { shown = false; clearTimeout(leaving); job++; drop(); },
       };
     }
+
+    // An empty overlay, only for its projection (map position -> screen pixel).
+    const probe = new g.OverlayView();
+    probe.onAdd = () => {}; probe.draw = () => {}; probe.onRemove = () => {};
+    probe.setMap(map);
 
     return {
       kind: "google",
@@ -371,10 +369,11 @@ const MapKit = (() => {
         return { show: item.show, remove: item.remove, glide: item.glide };
       },
 
-      toWorld,
-      // Right as a zoom starts (not when it ends and the map has loaded), so bubbles split
-      // and merge while the map zooms.
-      onView: (fn) => map.addListener("zoom_changed", fn),
+      toPixel(pos) {
+        const proj = probe.getProjection();
+        return proj ? proj.fromLatLngToContainerPixel(new g.LatLng(pos)) : null;
+      },
+      onView: (fn) => map.addListener("idle", fn),
       zoom: () => map.getZoom(),
       fitPoints(points) {
         const bounds = new g.LatLngBounds();
