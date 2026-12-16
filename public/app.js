@@ -4,16 +4,10 @@
 // lookups: address suggestions, finding the address, and drive times.
 // Categories and their rules are in categories.js.
 
-// Colours offered to categories you add yourself. Each new one takes the colour that
-// looks least like the ones already in use, so two route lines never look alike.
-const PALETTE = ["#795548", "#283593", "#827717", "#00695c", "#ad1457", "#6a1b9a", "#ef6c00", "#0277bd", "#558b2f", "#c62828", "#5f6368", "#00838f"];
-
-function distinctColor(inUse) {
-  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const gap = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
-  const taken = inUse.filter((c) => /^#[0-9a-f]{6}$/i.test(c));
-  if (!taken.length) return PALETTE[0];
-  return PALETTE.map((c) => [Math.min(...taken.map((t) => gap(c, t))), c]).sort((a, b) => b[0] - a[0])[0][1];
+// Colours for categories you add yourself come from the fixed set in categories.js:
+// the first colour of the fixed set that no category uses yet (after all 20, start over).
+function nextColor(inUse) {
+  return CATEGORY_COLORS.find((c) => !inUse.includes(c)) || CATEGORY_COLORS[inUse.length % CATEGORY_COLORS.length];
 }
 const $ = (id) => document.getElementById(id);
 
@@ -109,6 +103,13 @@ function saveCategories() { store.set("categories.v4", state.categories); }
     if (!seen.includes(d.id) && !state.categories.some((c) => c.id === d.id)) state.categories.push({ ...d, enabled: true });
   }
   store.set("defaultsSeen", DEFAULT_CATEGORIES.map((d) => d.id));
+  // Categories you added take the next free colours of the fixed set, in the order you added them.
+  const used = state.categories.filter((c) => DEFAULT_CATEGORIES.some((d) => d.id === c.id)).map((c) => c.color);
+  for (const c of state.categories) {
+    if (DEFAULT_CATEGORIES.some((d) => d.id === c.id)) continue;
+    c.color = nextColor(used);
+    used.push(c.color);
+  }
   saveCategories();
 })();
 
@@ -1125,7 +1126,7 @@ function addCategory(icon, label, query, preset = null) {
   const cat = {
     id: `custom-${Date.now()}`,
     label, icon,
-    color: distinctColor(state.categories.map((c) => c.color)),
+    color: nextColor(state.categories.map((c) => c.color)),
     enabled: true,
   };
   // A preset brings its own recipe; anything else is a free-text search.

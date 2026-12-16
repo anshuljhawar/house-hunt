@@ -108,3 +108,16 @@ test("US grocery set: whole-word Target, no store-in-store counters", () => {
   assert.ok(!matches(c, place("Targeted Nutrition", "grocery_store")));
   assert.ok(!matches(c, place("CVS Pharmacy at Target", "department_store")));
 });
+
+test("built-in categories use distinct colours from the fixed set", () => {
+  const { CATEGORY_COLORS } = require("../public/categories.js");
+  assert.strictEqual(new Set(CATEGORY_COLORS).size, 20);
+  const byColor = new Map();
+  for (const c of DEFAULT_CATEGORIES) {
+    assert.ok(CATEGORY_COLORS.includes(c.color), `${c.id} uses ${c.color}, which isn't in the set`);
+    const other = byColor.get(c.color);
+    // Only the Canadian and US grocery-chain lists share one, since they never show together.
+    if (other) assert.deepStrictEqual([other, c.id].sort(), ["grocery-chains", "grocery-chains-us"]);
+    byColor.set(c.color, c.id);
+  }
+});
