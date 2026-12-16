@@ -486,10 +486,10 @@ function keptPins() {
   return keep;
 }
 
-function setShown(r, on) {
+function setShown(r, on, instant = false) {
   if (r.shown === on) return;
   r.shown = on;
-  r.marker.show(on);
+  r.marker.show(on, instant);
 }
 
 // A bubble is kept as long as it stands for the same pins, so zooming only touches
@@ -497,8 +497,8 @@ function setShown(r, on) {
 // to their own places (or into smaller bubbles); zooming out, pins and bubbles slide
 // together into the new bubble, which appears as they arrive.
 const groupKey = (cat, group) => `${cat.id}:${group.map((r) => `${r.pos.lat},${r.pos.lng}`).sort().join("|")}`;
-const MAX_MOVING = 300;   // beyond this many moving pins, just fade (keeps big searches smooth)
-const GLIDE_MS = 280;     // as in MapKit
+const MAX_MOVING = 600;   // beyond this many moving pins, just fade (keeps big searches smooth)
+const GLIDE_MS = 450;     // as in MapKit
 
 function layoutPins() {
   const zoom = state.map.zoom();
@@ -555,17 +555,21 @@ function layoutPins() {
 
   hidden.forEach((r) => { r.mergeInto = null; setShown(r, false); });
 
+  // Zooming in, things come out from under the bubble they were in, fully visible
+  // (a fade would hide the movement); that bubble goes the moment they start.
+  const opened = new Set();
   for (const r of solo) {
     r.mergeInto = null;
     if (r.shown) continue;
     const from = animate && splitFrom([r]);
     r.marker.glide(from ? from.pos : r.pos, r.pos);
-    setShown(r, true);
+    if (from) opened.add(from);
+    setShown(r, true, Boolean(from));
   }
 
   const arriving = new Set();   // new bubbles that appear once what slides into them lands
   for (const [key, e] of next) {
-    if (e.b) { e.items.forEach((r) => { r.mergeInto = null; setShown(r, false); }); continue; }
+    if (e.b) { e.b.show(true); e.items.forEach((r) => { r.mergeInto = null; setShown(r, false); }); continue; }
     const cat = bubbleCats.get(key), group = e.items;
     e.b = state.map.bubble({
       pos: e.pos, icon: cat.icon, color: cat.color, count: group.length,
@@ -573,15 +577,16 @@ function layoutPins() {
       onClick: () => state.map.fitPoints(group.map((r) => r.pos)),
     });
     const from = animate && splitFrom(group);
-    if (from) e.b.glide(from.pos, e.pos);
+    if (from) { e.b.glide(from.pos, e.pos); opened.add(from); }
     for (const r of group) {
       if (animate && r.shown) {   // a pin on its own joins: slide in, then hide it
         r.mergeInto = key;
         arriving.add(e);
         r.marker.glide(r.pos, e.pos, () => {
           if (r.mergeInto !== key) return;   // a later zoom took it elsewhere
-          setShown(r, false);
-          setTimeout(() => { if (!r.shown) r.marker.glide(r.pos, r.pos); }, 220);   // back home, unseen
+          setShown(r, false, true);   // it has landed on the bubble, which shows now
+          if (state.bubbles.get(key) === e) e.b.show(true, true);
+          setTimeout(() => { if (!r.shown) r.marker.glide(r.pos, r.pos); }, 50);   // back home, unseen
         });
       } else {
         r.mergeInto = null;
@@ -593,15 +598,18 @@ function layoutPins() {
   if (animate) for (const [old, to] of mergeTo) {
     handled.add(old);
     arriving.add(to);
-    old.b.glide(old.pos, to.pos, () => old.b.show(false));
+    old.b.glide(old.pos, to.pos, () => { old.b.show(false, true); if (state.bubbles.get(to.key) === to) to.b.show(true, true); });
   }
   for (const e of next.values()) {
-    if (arriving.has(e) && !splitFrom(e.items)) setTimeout(() => { if (state.bubbles.get(e.key) === e) e.b.show(true); }, GLIDE_MS - 60);
-    else if (!before.has(e.key)) e.b.show(true);
+    if (arriving.has(e) && !splitFrom(e.items)) {   // shows when the first arrives (or anyway, if cut short)
+      setTimeout(() => { if (state.bubbles.get(e.key) === e) e.b.show(true, true); }, GLIDE_MS + 60);
+      continue;
+    }
+    if (!before.has(e.key)) e.b.show(true, animate && Boolean(splitFrom(e.items)));
   }
 
   // Bubbles that split or merged away (and didn't slide anywhere) fade out.
-  for (const e of before.values()) if (gone(e) && !handled.has(e)) e.b.show(false);
+  for (const e of before.values()) if (gone(e) && !handled.has(e)) e.b.show(false, opened.has(e));
   state.bubbles = next;
 
   const short = zoom < SHORT_LABELS_BELOW;

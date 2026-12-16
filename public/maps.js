@@ -11,7 +11,8 @@
 //   line(path, { color, weight, opacity, dashed, onClick }) -> { show(on), fit(), remove() }
 //   bubble({ pos, icon, color, count, title, onClick }) -> { show(on), remove() }
 //       several pins of one category drawn as one, with the count
-//       pins and bubbles also have glide(from, to, done): slide from one place to another
+//       pins and bubbles also have glide(from, to, done): slide from one place to another,
+//       and show(on, instant): instant skips the fade (for something that slides in or out)
 //   toPixel(pos) -> { x, y } on screen, or null before the map is ready
 //   onView(fn)   calls fn after every zoom or pan;  zoom() -> current zoom level
 //   fitPoints(positions), zoomTo(pos, zoom)
@@ -111,12 +112,12 @@ const MapKit = (() => {
   // Slide a pin or bubble from one place to another, easing out, so a bubble visibly
   // splits into its pins and pins visibly gather into a bubble. A new glide cancels the
   // one running; a timer makes sure it lands even without animation frames.
-  const GLIDE_MS = 280;
+  const GLIDE_MS = 450;   // keep in step with GLIDE_MS in app.js
   function glider(setPos) {
     let job = 0;
     return (from, to, done) => {
       const id = ++job, start = performance.now();
-      const ease = (t) => 1 - (1 - t) ** 3;
+      const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);   // ease in and out
       setPos(from);
       const step = () => {
         if (id !== job) return;
@@ -132,8 +133,14 @@ const MapKit = (() => {
   // Leaflet: CSS on the pin's own element. Returns show(on) for a Leaflet layer.
   function leafletFader(layer, map) {
     let leaving = null;
-    return (on) => {
+    return (on, instant) => {
       const el = () => layer.getElement() && layer.getElement().firstElementChild;
+      if (instant) {
+        if (leaving) { clearTimeout(leaving); leaving = null; }
+        if (on) { layer.addTo(map); const e = el(); if (e) e.classList.remove("pin-in", "pin-out"); }
+        else layer.remove();
+        return;
+      }
       if (on) {
         if (leaving) { clearTimeout(leaving); leaving = null; }
         if (!map.hasLayer(layer)) {
@@ -172,7 +179,7 @@ const MapKit = (() => {
         if (onOpen) m.on("popupopen", onOpen);
         const fade = leafletFader(m, map);
         return {
-          show: (on) => (home ? (on ? m.addTo(map) : m.remove()) : fade(on)),
+          show: (on, instant) => (home ? (on ? m.addTo(map) : m.remove()) : fade(on, instant)),
           glide: glider((p) => m.setLatLng(p)),
           remove: () => m.remove(),
           openPopup: () => m.openPopup(),
@@ -269,10 +276,16 @@ const MapKit = (() => {
     // tab is in the background (no animation frames there).
     function googleFader(m, onShown) {
       let job = 0, shown = false;
-      return (on) => {
+      return (on, instant) => {
         if (on === shown) return;
         shown = on;
         const id = ++job, start = performance.now();
+        if (instant) {
+          m.setOpacity(1);
+          m.setMap(on ? map : null);
+          if (onShown) onShown(on);
+          return;
+        }
         if (on) { m.setOpacity(0); m.setMap(map); if (onShown) onShown(true); }
         const step = () => {
           if (id !== job) return;
@@ -312,10 +325,10 @@ const MapKit = (() => {
         let label = null, visible = false;
         const fade = googleFader(m);
         const handle = {
-          show(on) {
+          show(on, instant) {
             if (on === visible) return;
             visible = on;
-            if (home) m.setMap(on ? map : null); else fade(on);
+            if (home) m.setMap(on ? map : null); else fade(on, instant);
             if (label) label.setMap(on ? map : null);
           },
           remove() { if (openHandle === handle) closePopup(); visible = false; m.setMap(null); if (label) label.setMap(null); },
