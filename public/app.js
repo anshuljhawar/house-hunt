@@ -18,6 +18,7 @@ const store = {
   },
   set(key, value) {
     try { localStorage.setItem("hh." + key, JSON.stringify(value)); } catch { /* storage full or unavailable */ }
+    if (store.onChange) store.onChange(key);
   },
 };
 
@@ -288,22 +289,137 @@ async function searchAddress() {
 
 // ---------- signing in ----------
 
-// The Sign in / Sign out button by the title, and under the search box who is signed
-// in or how many free searches are left.
+// The Sign in button by the title (your picture once signed in, which opens your
+// profile), and under the search box how many free searches are left.
 function renderAccount() {
   const box = $("account"), button = $("account-button");
   button.hidden = !Auth.enabled;
   box.hidden = true;
   if (!Auth.enabled) return;
   const user = Auth.user();
-  button.textContent = user ? "Sign out" : "Sign in";
-  button.classList.toggle("out", Boolean(user));
-  button.title = user ? `Signed in as ${user.email || user.displayName || "you"}` : "Sign in with Google or your email";
+  button.classList.toggle("avatar", Boolean(user));
+  if (user) {
+    const name = user.displayName || user.email || "You";
+    button.title = `${name}: your profile`;
+    button.setAttribute("aria-label", "Your profile");
+    if (user.photoURL) {
+      const img = el("img", { src: user.photoURL, alt: "", referrerPolicy: "no-referrer" });
+      img.onerror = () => { button.replaceChildren(name[0].toUpperCase()); };
+      button.replaceChildren(img);
+    } else {
+      button.replaceChildren(name[0].toUpperCase());
+    }
+  } else {
+    button.replaceChildren("Sign in");
+    button.title = "Sign in with Google or your email";
+    button.removeAttribute("aria-label");
+    $("profile-menu").hidden = true;
+  }
   const left = state.searchesLeft;
-  if (user) box.textContent = `Signed in as ${user.email || user.displayName || "you"}`;
-  else if (typeof left === "number" && left <= 3) box.textContent = left ? `${left} free ${left === 1 ? "search" : "searches"} left. Sign in to keep searching.` : "Free searches used up. Sign in to keep searching.";
-  else return;
-  box.hidden = false;
+  if (!user && typeof left === "number" && left <= 3) {
+    box.textContent = left ? `${left} free ${left === 1 ? "search" : "searches"} left. Sign in to keep searching.` : "Free searches used up. Sign in to keep searching.";
+    box.hidden = false;
+  }
+}
+
+// ---------- your profile and saved things ----------
+
+const sync = { uid: null, timer: null, applying: false };
+
+async function meApi(method, data) {
+  const token = await Auth.token();
+  if (!token) throw new Error("you're not signed in");
+  const res = await fetch("/api/me", {
+    method,
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: data === undefined ? undefined : JSON.stringify({ data }),
+  });
+  let body = null;
+  try { body = await res.json(); } catch { /* not JSON */ }
+  if (!res.ok) throw new Error((body && body.error) || `couldn't reach your account (${res.status})`);
+  return body;
+}
+
+function localData() {
+  const data = {};
+  for (const key of AccountSync.KEYS) {
+    const value = store.get(key, undefined);
+    if (value !== undefined) data[key] = value;
+  }
+  return data;
+}
+
+function saveToAccount() {
+  if (!sync.uid) return;
+  clearTimeout(sync.timer);
+  sync.timer = setTimeout(() => {
+    sync.timer = null;
+    meApi("PUT", localData()).catch((err) => console.error("Saving to your account failed:", err));
+  }, 1500);
+}
+store.onChange = (key) => { if (!sync.applying && AccountSync.KEYS.includes(key)) saveToAccount(); };
+// Don't lose a change made just before leaving the page.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && sync.timer) { clearTimeout(sync.timer); sync.timer = null; meApi("PUT", localData()).catch(() => {}); }
+});
+
+// Use saved things from the account in this page.
+function applyData(data) {
+  sync.applying = true;
+  try { for (const [key, value] of Object.entries(data)) store.set(key, value); } finally { sync.applying = false; }
+  if (data["categories.v4"]) state.categories = data["categories.v4"];
+  if (data.myplaces) state.myPlaces = data.myplaces;
+  if (data.history) state.history = data.history;
+  if (data.commutes) commutes.list = data.commutes;
+  if (data.radius) $("radius").value = data.radius;
+  if (data.unit) $("unit").value = data.unit;
+  renderCategories();
+  renderCommutes();
+  renderHistory();
+  if (state.home) { drawHome(); refreshAll(); }
+}
+
+// On signing in: the first time on this browser, combine its things with the
+// account's; after that, the account's are the ones to use.
+async function linkAccount(user) {
+  try {
+    const { data } = await meApi("GET");
+    const linkedBefore = store.get("accountUid", null) === user.uid;
+    if (data) applyData(linkedBefore ? data : AccountSync.merge(data, localData()));
+    store.set("accountUid", user.uid);
+    sync.uid = user.uid;
+    if (!data || !linkedBefore) await meApi("PUT", localData());
+  } catch (err) {
+    console.error("Loading your account failed:", err);
+    setStatus(`Couldn't load your saved things: ${err.message}`, true);
+  }
+  renderProfile();
+}
+
+function renderProfile() {
+  const user = Auth.user();
+  if (!user) return;
+  $("pm-name").textContent = user.displayName || "";
+  $("pm-email").textContent = user.email || "";
+  const houses = state.history.slice(0, 5);
+  $("pm-houses").replaceChildren(...(houses.length ? houses.map((h) => {
+    const b = el("button", { type: "button", className: "link", textContent: streetFromLabel(h.label), title: h.label });
+    b.addEventListener("click", () => { $("profile-menu").hidden = true; $("address").value = h.label; showAddressClear(); setHome(h.home, h.label); });
+    return el("li", {}, b);
+  }) : [el("li", { className: "hint", textContent: "None yet. Search for a house." })]));
+  $("pm-commutes").replaceChildren(...(commutes.list.length
+    ? commutes.list.map((c) => el("li", { textContent: `${c.label}: ${c.typed || c.address}` }))
+    : [el("li", { className: "hint", textContent: "None yet. Add one under Commute." })]));
+  const custom = state.categories.filter((c) => !DEFAULT_CATEGORIES.some((d) => d.id === c.id)).length;
+  const on = state.categories.filter((c) => c.enabled).length;
+  $("pm-counts").textContent = `${state.categories.length} categories (${on} shown${custom ? `, ${custom} you added` : ""}) · ${state.myPlaces.length} pinned ${state.myPlaces.length === 1 ? "place" : "places"} · ${$("radius").value} ${$("unit").value === "mi" ? "miles" : "km"} search area`;
+  $("pm-delete").textContent = "Delete saved data";
+  $("pm-delete").dataset.armed = "";
+}
+
+function toggleProfile(open = $("profile-menu").hidden) {
+  if (open) renderProfile();
+  $("profile-menu").hidden = !open;
 }
 
 // After signing in, the search that was refused is run again.
@@ -324,7 +440,8 @@ function signInNote(text, isError = false) {
 
 function onSignInChange(user) {
   renderAccount();
-  if (!user) return;
+  if (!user) { sync.uid = null; return; }
+  linkAccount(user);
   if ($("signin").open) $("signin").close();
   setStatus("");
   if (pendingSearch && $("address").value.trim() === pendingSearch) searchAddress();
@@ -1285,7 +1402,21 @@ function removeMyPlace(id, cat) {
 // ---------- events ----------
 
 $("address-form").addEventListener("submit", (e) => { e.preventDefault(); searchAddress(); });
-$("account-button").addEventListener("click", () => (Auth.user() ? Auth.signOut() : openSignIn()));
+$("account-button").addEventListener("click", (e) => { e.stopPropagation(); if (Auth.user()) toggleProfile(); else openSignIn(); });
+document.addEventListener("click", (e) => { if (!$("profile-menu").hidden && !$("profile-menu").contains(e.target)) toggleProfile(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("profile-menu").hidden) toggleProfile(false); });
+$("pm-signout").addEventListener("click", () => { toggleProfile(false); Auth.signOut(); });
+$("pm-delete").addEventListener("click", async () => {
+  const b = $("pm-delete");
+  if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Click again to delete everything saved to your account"; return; }
+  try {
+    await meApi("DELETE");
+    sync.uid = null;   // stop saving again until the next sign-in
+    store.set("accountUid", null);
+    toggleProfile(false);
+    setStatus("Deleted what was saved to your account. This browser still has its own copy.");
+  } catch (err) { b.textContent = `Couldn't delete: ${err.message}`; }
+});
 $("signin-google").addEventListener("click", async () => {
   signInNote("Opening Google…");
   try { await Auth.google(); } catch (err) { signInNote(signInError(err), true); }

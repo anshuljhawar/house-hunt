@@ -10,6 +10,7 @@
 //   /api/distances drive distance and time to many places, without lines (OSRM)
 //   /api/transit   weekday-morning public transit trip between two points (Transitous)
 //   /api/places    on request only: extra places from Google Places
+//   /api/me        signed-in visitors' saved things (addresses, categories, commute and pinned places)
 //
 // House searches are free up to FREE_SEARCHES different addresses; after that the page
 // asks the visitor to sign in (Firebase Auth: Google or an emailed link). The check is
@@ -43,6 +44,7 @@ const MAP_DAILY_CAP = 300;
 const GOOGLE_DAILY_CAP = 150;   // requests, so 75–150 clicks
 const FREE_SEARCHES = 5;         // different house addresses per browser before signing in
 const FREE_SEARCHES_PER_IP = 20; // per network in 30 days, so clearing the browser doesn't reset it
+const MAX_SAVED_BYTES = 200000;  // one person's saved things, as JSON
 const FIREBASE_KEYS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 
 // How long answers are kept in Cloudflare's cache. Google results are never kept:
@@ -353,6 +355,47 @@ async function searchGate(request, env, result) {
   return (await stub.fetch(`https://daily.counts/search?${params}`)).json();
 }
 
+// ---------- saved things for signed-in visitors ----------
+
+// One small Durable Object per signed-in person, named by their Firebase user id.
+export class UserData {
+  constructor(state) { this.storage = state.storage; }
+
+  async fetch(request) {
+    if (request.method === "PUT") {
+      await this.storage.put("data", await request.text());
+      await this.storage.put("updated", Date.now());
+      return Response.json({ ok: true });
+    }
+    if (request.method === "DELETE") {
+      await this.storage.deleteAll();
+      return Response.json({ ok: true });
+    }
+    const data = await this.storage.get("data");
+    return Response.json({ data: data ? JSON.parse(data) : null, updated: (await this.storage.get("updated")) || null });
+  }
+}
+
+// GET, PUT or DELETE /api/me, with the visitor's Firebase ID token.
+async function handleMe(request, env) {
+  if (!env.USERS || !signupOn(env)) return json({ error: "accounts aren't set up on this site" }, 503);
+  if (!["GET", "PUT", "DELETE"].includes(request.method)) return json({ error: "method not allowed" }, 405);
+  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  const uid = token && (await verifyIdToken(token, env.FIREBASE_PROJECT_ID, await firebaseKeys()));
+  if (!uid) return json({ error: "please sign in again" }, 401);
+  const limiter = env.API_LIMIT;
+  if (limiter && !(await limiter.limit({ key: `${uid}:me` })).success) return json({ error: "too many requests, please wait a minute" }, 429);
+  let body;
+  if (request.method === "PUT") {
+    body = await request.text();
+    if (body.length > MAX_SAVED_BYTES) return json({ error: "too much to save" }, 413);
+    try { if (typeof JSON.parse(body).data !== "object") throw new Error(); } catch { return json({ error: "bad data" }, 400); }
+    body = JSON.stringify(JSON.parse(body).data);
+  }
+  const stub = env.USERS.get(env.USERS.idFromName(uid));
+  return json(await (await stub.fetch("https://user.data/", { method: request.method, body })).json());
+}
+
 const signupOn = (env) => Boolean(env.FIREBASE_API_KEY && env.FIREBASE_PROJECT_ID);
 
 // ---------- the request handler ----------
@@ -391,6 +434,8 @@ async function handleApi(request, env, ctx, url) {
       freeSearches: FREE_SEARCHES,
     });
   }
+
+  if (name === "me") return handleMe(request, env);
 
   const endpoint = ENDPOINTS[name];
   if (!endpoint) return json({ error: "not found" }, 404);

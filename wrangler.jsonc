@@ -35,7 +35,14 @@
   ],
   // Site-wide daily counts: transit trips (Transitous's fair-use limit), Google map
   // loads and Google searches (their free monthly allowance). Free plan: SQLite storage.
-  "durable_objects": { "bindings": [{ "name": "DAILY", "class_name": "DailyCounts" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DailyCounts"] }],
+  // USERS keeps each signed-in person's saved things (one small object per person).
+  "durable_objects": { "bindings": [
+    { "name": "DAILY", "class_name": "DailyCounts" },
+    { "name": "USERS", "class_name": "UserData" }
+  ] },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["DailyCounts"] },
+    { "tag": "v2", "new_sqlite_classes": ["UserData"] }
+  ],
   "observability": { "enabled": true }
 }

@@ -101,6 +101,13 @@ In the Firebase console, turn on the Google and Email link providers, and add
 your site's address under Authentication → Settings → Authorized domains.
 Without the key, searches are unlimited and there is no sign-in.
 
+Signed-in visitors get a profile picture by the title. Their recent addresses,
+categories, commute places, pinned places and search distance are saved to their
+account (`/api/me`, one small `USERS` Durable Object per person, reachable only
+with their Firebase ID token), so they're the same on every device. The first
+sign-in on a browser combines its things with the account's; after that the
+account's are used. The profile menu can delete them.
+
 ## Run locally
 
 You need Node.js and Python 3.
