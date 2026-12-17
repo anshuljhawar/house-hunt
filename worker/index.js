@@ -164,6 +164,38 @@ async function distances(q) {
 }
 
 // A public transit trip, cut down to what the page shows. Times are minutes.
+// A Google-style encoded polyline ("precision" decimal places) as [[lat, lng], …].
+function decodePolyline(text, precision = 6) {
+  const factor = 10 ** precision, out = [];
+  let i = 0, lat = 0, lng = 0;
+  const next = () => {
+    let result = 0, shift = 0, b;
+    do { b = text.charCodeAt(i++) - 63; result |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+    return result & 1 ? ~(result >> 1) : result >> 1;
+  };
+  while (i < text.length) {
+    lat += next(); lng += next();
+    out.push([+(lat / factor).toFixed(5), +(lng / factor).toFixed(5)]);
+  }
+  return out;
+}
+
+// Keeps at most `max` points of a line, always the first and last.
+function thin(points, max) {
+  if (points.length <= max) return points;
+  const step = (points.length - 1) / (max - 1);
+  return Array.from({ length: max }, (_, k) => points[Math.round(k * step)]);
+}
+
+// The shape of a trip for the map: each part (walks too) with its line colour.
+function tripShape(legs) {
+  return legs.map((l) => {
+    let points = [];
+    try { points = thin(decodePolyline(l.legGeometry?.points || "", l.legGeometry?.precision || 6), 250); } catch { /* no shape */ }
+    return { mode: l.mode, color: /^[0-9a-f]{6}$/i.test(l.routeColor || "") ? `#${l.routeColor}` : "", points };
+  }).filter((p) => p.points.length > 1);
+}
+
 function summariseTrips(answer) {
   const minutes = (s) => Math.round(s / 60);
   const trips = (answer.itineraries || []).map((it) => {
@@ -176,11 +208,14 @@ function summariseTrips(answer) {
         mode: l.mode, line: l.routeShortName || l.displayName || "", name: l.routeLongName || "",
         agency: l.agencyName || "", minutes: minutes(l.duration), from: l.from?.name || "", to: l.to?.name || "",
       })),
+      raw: legs,
     };
-  }).sort((a, b) => a.minutes - b.minutes);
+  }).sort((a, b) => a.minutes - b.minutes).slice(0, 3);
+  // Only the quickest trip is drawn on the map, so only it carries a shape.
+  trips.forEach((t, k) => { if (k === 0) t.shape = tripShape(t.raw); delete t.raw; });
   // Close enough to walk: Transitous offers that as a "direct" trip.
   const walk = (answer.direct || []).find((d) => (d.legs || []).every((l) => l.mode === "WALK"));
-  return { trips: trips.slice(0, 3), walkOnly: walk ? minutes(walk.duration) : null };
+  return { trips, walkOnly: walk ? minutes(walk.duration) : null };
 }
 
 async function transit(q, env) {
@@ -484,4 +519,4 @@ export default {
   },
 };
 
-export { legsToRoutes, tableToDistances, summariseTrips, verifyIdToken, searchAllowance };
+export { legsToRoutes, tableToDistances, summariseTrips, decodePolyline, verifyIdToken, searchAllowance };

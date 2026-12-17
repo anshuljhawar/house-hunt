@@ -597,7 +597,7 @@ function zoneLines(zones, list) {
 async function refreshAll() {
   if (!state.home) return;
   const home = state.home;
-  if (commutes.line) { commutes.line.remove(); commutes.line = null; }
+  if (commutes.line) { commutes.line.remove(); commutes.line = null; commutes.shown = null; }
   loadCommutes(home);
   state.zones = null;
   state.focus = null;
@@ -964,29 +964,77 @@ async function photonDirect(text) {
   return { features: (answer.features || []).filter((f) => ["CA", "US"].includes(String(f.properties?.countrycode || "").toUpperCase())).slice(0, 6) };
 }
 
+// Address suggestions for what has been typed so far, nearest the current house first.
+async function lookupSuggestions(text) {
+  const params = { q: text };
+  if (state.home) { params.lat = state.home.lat.toFixed(3); params.lng = state.home.lng.toFixed(3); }
+  let json;
+  try {
+    json = await api("suggest", params);
+  } catch {
+    // Photon sometimes refuses requests from Cloudflare's network; ask it directly then.
+    json = await photonDirect(text);
+  }
+  const seen = new Set();
+  return json.features.map((f) => ({
+    label: suggestionLabel(f.properties),
+    city: f.properties.city || f.properties.town || f.properties.village || "",
+    lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0],
+  })).filter((s) => s.label && !seen.has(s.label) && seen.add(s.label));
+}
+
 async function fetchSuggestions(text) {
   const seq = ++suggestSeq;
-  const params = { q: text };
-  // Prefer matches near the current house, if there is one.
-  if (state.home) { params.lat = state.home.lat.toFixed(3); params.lng = state.home.lng.toFixed(3); }
   try {
-    let json;
-    try {
-      json = await api("suggest", params);
-    } catch {
-      // Photon sometimes refuses requests from Cloudflare's network; ask it directly then.
-      json = await photonDirect(text);
-    }
+    const found = await lookupSuggestions(text);
     if (seq !== suggestSeq) return;
-    const seen = new Set();
-    suggestions = json.features.map((f) => ({
-      label: suggestionLabel(f.properties),
-      city: f.properties.city || f.properties.town || f.properties.village || "",
-      lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0],
-    })).filter((s) => s.label && !seen.has(s.label) && seen.add(s.label));
+    suggestions = found;
     activeSuggestion = -1;
     renderSuggestions();
   } catch { /* autocomplete is optional; typing the full address still works */ }
+}
+
+// The same suggestions under another address box (the commute one): picking one
+// fills the box and remembers its place, so adding it needs no second lookup.
+function addressSuggest(input, list, onPick) {
+  let timer = null, seq = 0, items = [], active = -1;
+  const draw = () => {
+    list.replaceChildren(...items.map((s, i) => {
+      const li = el("li", { textContent: s.label, className: i === active ? "active" : "", id: `${list.id}-${i}` });
+      li.setAttribute("role", "option");
+      li.addEventListener("mousedown", (e) => { e.preventDefault(); pick(s); });
+      return li;
+    }));
+    list.hidden = items.length === 0;
+    input.setAttribute("aria-expanded", String(!list.hidden));
+  };
+  const hide = () => { clearTimeout(timer); seq++; items = []; active = -1; draw(); };
+  const pick = (s) => { input.value = s.label; hide(); onPick(s); };
+  input.addEventListener("input", () => {
+    onPick(null);
+    clearTimeout(timer);
+    const text = input.value.trim();
+    if (text.length < 3) { hide(); return; }
+    timer = setTimeout(async () => {
+      const mine = ++seq;
+      try {
+        const found = await lookupSuggestions(text);
+        if (mine === seq) { items = found; active = -1; draw(); }
+      } catch { /* optional */ }
+    }, 250);
+  });
+  input.addEventListener("keydown", (e) => {
+    if (!items.length) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      active = (active + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      draw();
+    } else if (e.key === "Enter" && active >= 0) {
+      e.preventDefault();
+      pick(items[active]);
+    } else if (e.key === "Escape") hide();
+  });
+  input.addEventListener("blur", hide);
 }
 
 function renderSuggestions() {
@@ -1120,6 +1168,7 @@ function renderCommutes() {
     const remove = el("button", { type: "button", className: "cat-remove", textContent: "✕", title: `Remove ${c.label}` });
     remove.addEventListener("click", (e) => {
       e.stopPropagation();
+      if (commutes.shown && commutes.shown.id === c.id) { commutes.line.remove(); commutes.line = null; commutes.shown = null; }
       commutes.list = commutes.list.filter((x) => x.id !== c.id);
       store.set("commutes", commutes.list);
       renderCommutes();
@@ -1131,33 +1180,75 @@ function renderCommutes() {
         remove));
     const entry = state.home && commutes.results.get(routeKey(state.home, c));
     if (entry) {
-      li.append(el("div", { className: "c-mode", textContent: entry.drive ? `🚗 ${formatDrive(entry.drive)}` : entry.driveError ? `🚗 ${entry.driveError}` : "🚗 …" }));
-      li.append(el("div", { className: "c-mode", textContent: entry.transit ? describeTransit(entry.transit) : entry.transitError ? `🚆 ${entry.transitError}` : "🚆 …" }));
-      if (entry.drive) {
-        li.title = "Show the drive on the map";
-        li.addEventListener("click", () => showCommuteRoute(c, entry.drive));
-      }
+      const shape = entry.transit?.trips?.[0]?.shape;
+      li.append(el("div", { className: "c-modes" },
+        commuteButton(c, "drive", entry.drive ? `🚗 ${formatDrive(entry.drive)}` : entry.driveError ? `🚗 ${entry.driveError}` : "🚗 …", Boolean(entry.drive), entry),
+        commuteButton(c, "transit", entry.transit ? describeTransit(entry.transit) : entry.transitError ? `🚆 ${entry.transitError}` : "🚆 …", Boolean(shape && shape.length), entry)));
     }
     ul.append(li);
   }
 }
 
-function showCommuteRoute(c, drive) {
-  if (commutes.line) commutes.line.remove();
-  commutes.line = routeLine(state.home, { drive, pos: { lat: c.lat, lng: c.lng } }, { color: "#5f6368", weight: 4, opacity: 0.9, dashed: true });
-  commutes.line.show(true);
-  commutes.line.fit();
+// One way of getting there (drive or transit): its time, and a button to draw it on the map.
+function commuteButton(c, mode, text, canShow, entry) {
+  const on = commutes.shown && commutes.shown.id === c.id && commutes.shown.mode === mode;
+  const b = el("button", { type: "button", className: `c-mode-btn${on ? " on" : ""}`, disabled: !canShow },
+    el("span", { className: "c-text", textContent: text }));
+  if (canShow) {
+    b.append(el("span", { className: "c-show", textContent: on ? "Hide" : "Show on map" }));
+    b.setAttribute("aria-pressed", String(on));
+    b.addEventListener("click", () => (on ? hideCommuteRoute() : showCommuteRoute(c, mode, entry)));
+  }
+  return b;
 }
 
+function hideCommuteRoute() {
+  if (commutes.line) commutes.line.remove();
+  commutes.line = null;
+  commutes.shown = null;
+  renderCommutes();
+}
+
+// Draws the drive (grey dashed) or the quickest transit trip (each part in its line's
+// colour, walks dotted) from the house to a commute place, with a pin where it ends.
+function showCommuteRoute(c, mode, entry) {
+  if (commutes.line) commutes.line.remove();
+  const dest = { lat: c.lat, lng: c.lng };
+  const parts = [];
+  if (mode === "drive") {
+    parts.push(routeLine(state.home, { drive: entry.drive, pos: dest }, { color: "#3c4043", weight: 5, opacity: 0.85 }));
+  } else {
+    for (const p of entry.transit.trips[0].shape) {
+      const walk = p.mode === "WALK";
+      parts.push(state.map.line(p.points, { color: walk ? "#5f6368" : p.color || "#1a73e8", weight: walk ? 3 : 6, opacity: 0.95, dashed: walk }));
+    }
+  }
+  const pin = state.map.marker({ pos: dest, icon: "📍", color: "#fff", title: c.label, popup: () => el("div", {}, el("b", { textContent: c.label }), el("div", { textContent: c.address })) });
+  const all = [...parts, pin];
+  commutes.line = { remove: () => all.forEach((p) => p.remove()) };
+  parts.forEach((p) => p.show(true));
+  pin.show(true);
+  commutes.shown = { id: c.id, mode };
+  Sheet.set("peek");
+  state.map.fitPoints([state.home, dest]);
+  renderCommutes();
+}
+
+// The suggestion picked in the commute address box, if the box still says it.
+let commutePicked = null;
+addressSuggest($("commute-address"), $("commute-suggestions"), (s) => { commutePicked = s; });
+
 async function addCommute(label, address) {
-  const button = $("commute-form").querySelector("button");
+  const button = $("commute-form").querySelector("button[type=submit]");
   button.disabled = true;
   try {
-    const found = await geocode(address);
+    const picked = commutePicked && commutePicked.label === address ? { address: commutePicked.label, lat: commutePicked.lat, lng: commutePicked.lng } : null;
+    const found = picked || await geocode(address);
     if (!found) { $("commute-error").textContent = "Couldn't find that address."; return; }
     commutes.list.push({ id: Date.now().toString(36), label: label || "Commute", typed: address, address: found.address, lat: found.lat, lng: found.lng });
     store.set("commutes", commutes.list);
     $("commute-form").reset();
+    commutePicked = null;
     $("commute-error").textContent = "";
     if (state.home) loadCommutes(state.home); else renderCommutes();
   } catch (err) {
@@ -1173,7 +1264,7 @@ function clearHome() {
   state.home = null;   // in-flight searches see this and drop their results
   if (state.homeMarker) { state.homeMarker.remove(); state.homeMarker = null; }
   if (state.circle) { state.circle.remove(); state.circle = null; }
-  if (commutes.line) { commutes.line.remove(); commutes.line = null; }
+  if (commutes.line) { commutes.line.remove(); commutes.line = null; commutes.shown = null; }
   clearResults();
   state.loading.clear();
   store.set("address", "");

@@ -76,15 +76,16 @@ button.link { background: none; border: none; height: auto; color: var(--muted);
 #address-form { display: flex; gap: 8px; }
 .address-wrap { flex: 1; position: relative; min-width: 0; }
 .address-wrap input { width: 100%; }
-#suggestions {
+#suggestions, .suggest-list {
   position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 2000;
   list-style: none; margin: 0; padding: 4px 0;
   background: #fff; border: 1px solid var(--line); border-radius: 8px;
   box-shadow: 0 4px 14px rgba(0,0,0,.14);
 }
-#suggestions[hidden] { display: none; }
-#suggestions li { padding: 7px 10px; cursor: pointer; }
-#suggestions li:hover, #suggestions li.active { background: var(--panel); }
+#suggestions[hidden], .suggest-list[hidden] { display: none; }
+#suggestions li, .suggest-list li { padding: 7px 10px; cursor: pointer; }
+#suggestions li:hover, #suggestions li.active, .suggest-list li:hover, .suggest-list li.active { background: var(--panel); }
+.suggest-list { max-height: 260px; overflow-y: auto; }
 
 .row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 
@@ -314,7 +315,16 @@ main { position: relative; height: 100vh; }
 #commute-box { margin-top: 14px; }
 #commutes { list-style: none; margin: 0; padding: 0; }
 #commutes li { padding: 6px 0; border-bottom: 1px solid var(--line); cursor: default; }
-#commutes li[title] { cursor: pointer; }
+#commute-form .address-wrap { display: block; }
+.c-modes { display: grid; gap: 4px; margin-top: 4px; }
+.c-mode-btn { display: flex; align-items: flex-start; gap: 8px; width: 100%; height: auto; padding: 6px 8px; margin: 0;
+  background: none; border: 1px solid transparent; border-radius: 8px; color: var(--text); font-size: 13px; font-weight: 400; text-align: left; line-height: 1.4; }
+.c-mode-btn:not(:disabled):hover { background: #fff; border-color: var(--line); }
+.c-mode-btn.on { background: #fff; border-color: var(--accent); }
+.c-mode-btn:disabled { cursor: default; opacity: 1; }
+.c-mode-btn .c-text { flex: 1; min-width: 0; }
+.c-mode-btn .c-show { flex: none; color: var(--accent); font-weight: 600; font-size: 12px; white-space: nowrap; }
+.c-mode-btn.on .c-show { color: var(--muted); }
 #commutes .c-head { display: flex; align-items: baseline; gap: 8px; }
 #commutes .c-label { font-weight: 600; }
 #commutes .c-address { flex: 1; min-width: 0; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
