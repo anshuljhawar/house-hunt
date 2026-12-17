@@ -346,6 +346,8 @@ function setHome(home, typed) {
   state.home = home;
   store.set("address", typed);
   store.set("home", home);
+  history.replaceState(null, "", houseLink(home, typed));
+  $("share").hidden = false;
   rememberAddress(home, typed);
   drawHome();
   refreshAll();
@@ -1041,6 +1043,43 @@ function clearHome() {
   renderHistory();
 }
 
+// ---------- sharing a house ----------
+
+// A link that opens this house: /?at=lat,lng&a=full address (&l=what was typed, if shorter).
+// Opening it needs no address lookup, so it doesn't use up a free search.
+function houseLink(home, typed) {
+  const params = new URLSearchParams({ at: `${home.lat.toFixed(5)},${home.lng.toFixed(5)}`, a: home.address || typed || "" });
+  if (typed && typed !== home.address) params.set("l", typed);
+  return `${location.pathname}?${params}`;
+}
+
+// The house in this page's link, if it has one.
+function houseFromLink() {
+  const q = new URLSearchParams(location.search);
+  const [lat, lng] = String(q.get("at") || "").split(",").map(Number);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  const address = (q.get("a") || "").slice(0, 300);
+  return { home: { lat, lng, address, city: cityFromLabel(address) }, typed: (q.get("l") || address).slice(0, 200) };
+}
+
+$("share").addEventListener("click", async () => {
+  if (!state.home) return;
+  const url = new URL(houseLink(state.home, $("address").value.trim()), location.origin).href;
+  const label = ($("address").value.trim() || state.home.address).split(",")[0];
+  // Phones get the system share sheet; elsewhere the link is copied.
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+    try { await navigator.share({ title: `House Hunt: ${label}`, text: `What's near ${label}`, url }); } catch { /* cancelled */ }
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    $("share").textContent = "✓ Link copied";
+  } catch {
+    window.prompt("Copy this link:", url);
+  }
+  setTimeout(() => { $("share").textContent = "🔗 Share"; }, 2000);
+});
+
 // The ✕ inside the address box empties it and clears the house, ready for a new address.
 const showAddressClear = () => { $("address-clear").hidden = $("address").value === ""; };
 $("address-clear").addEventListener("mousedown", (e) => e.preventDefault());   // keep focus in the box
@@ -1049,6 +1088,8 @@ $("address-clear").addEventListener("click", () => {
   hideSuggestions();
   showAddressClear();
   clearHome();
+  history.replaceState(null, "", location.pathname);
+  $("share").hidden = true;
   $("address").focus();
 });
 
@@ -1370,10 +1411,24 @@ async function init() {
   state.map = await MapKit.create($("map"), config.mapsKey);
   state.map.onView(scheduleLayout);
   renderSources();
+  const shared = houseFromLink();
+  if (shared) {
+    $("address").value = shared.typed;
+    showAddressClear();
+    setHome(shared.home, shared.typed);
+    renderHistory();
+    return;
+  }
   const home = store.get("home", null);
   // Addresses searched before this history existed still get an entry.
   if (home && !state.history.length) state.history = [{ label: home.address, home, at: Date.now() }];
-  if ($("address").value && home) { state.home = home; drawHome(); refreshAll(); }
+  if ($("address").value && home) {
+    state.home = home;
+    history.replaceState(null, "", houseLink(home, $("address").value));
+    $("share").hidden = false;
+    drawHome();
+    refreshAll();
+  }
   renderHistory();
 }
 
