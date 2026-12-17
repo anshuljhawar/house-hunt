@@ -147,9 +147,12 @@ npx wrangler secret put FIREBASE_API_KEY
 
 ### Automatic deploys
 
-`.github/workflows/deploy.yml` runs the tests, rebuilds the place data and
-deploys on every push to `main`, every Monday (to pick up new data), and on
-demand. It needs two repository secrets:
+`.github/workflows/deploy.yml` runs the tests and deploys on every push to
+`main`, every Monday, and on demand. The place data is rebuilt (about 13
+minutes) on Mondays, on demand, and when a script in `tools/` changes; other
+pushes reuse the last build from GitHub's Actions cache and go live in about 2
+minutes. To rebuild by hand, run the workflow from the Actions tab. It needs
+two repository secrets:
 
 1. In the Cloudflare dashboard, **My Profile → API Tokens → Create Token**, use
    the **Edit Cloudflare Workers** template.

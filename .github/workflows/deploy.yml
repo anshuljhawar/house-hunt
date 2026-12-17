@@ -1,5 +1,8 @@
 # Tests, rebuilds the place data from open sources, and deploys to Cloudflare.
 # Runs on every push to main, every Monday (to pick up new data), and on demand.
+# The data is rebuilt (about 13 minutes) only on Mondays, on demand, or when a build
+# script in tools/ changes; other pushes reuse the last build from GitHub's cache
+# and deploy in about 2 minutes.
 # Needs two repository secrets: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (see README).
 name: Build data and deploy
 
@@ -24,6 +27,17 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Everything the build scripts write (none of it is committed except version.json).
+      DATA_PATHS: |
+        public/data/places
+        public/data/plazas
+        public/data/plazas-odbl.json
+        public/data/go-stations.json
+        public/data/transit
+        public/data/schools
+        public/data/zones
+        public/data/ATTRIBUTION.txt
+        public/data/version.json
     steps:
       - uses: actions/checkout@v4
 
@@ -34,20 +48,42 @@ jobs:
       - name: Run tests
         run: node --test tests/*.test.*
 
+      # The data from the last build, if it was built by the same scripts.
+      - name: Restore the last data build
+        id: data
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.DATA_PATHS }}
+          key: built-data-v1-${{ hashFiles('tools/*.py') }}-none
+          restore-keys: built-data-v1-${{ hashFiles('tools/*.py') }}-
+
+      - name: Decide whether to rebuild the data
+        id: plan
+        run: |
+          if [ "${{ github.event_name }}" != "push" ] || [ -z "${{ steps.data.outputs.cache-matched-key }}" ]; then
+            echo "rebuild=true" >> "$GITHUB_OUTPUT"; echo "Rebuilding the data."
+          else
+            echo "rebuild=false" >> "$GITHUB_OUTPUT"; echo "Reusing ${{ steps.data.outputs.cache-matched-key }}."
+          fi
+
       - uses: actions/setup-python@v5
+        if: steps.plan.outputs.rebuild == 'true'
         with:
           python-version: "3.12"
 
       - name: Build place data (Overture, OpenStreetMap)
+        if: steps.plan.outputs.rebuild == 'true'
         run: |
           pip install duckdb
           python tools/build_places.py
 
       - name: Build transit stations (agency timetables via the Mobility Database)
+        if: steps.plan.outputs.rebuild == 'true'
         run: python tools/build_transit.py
 
       # The US results (1 GB) and attendance boundaries (557 MB) never change; keep them here.
       - uses: actions/cache@v4
+        if: steps.plan.outputs.rebuild == 'true'
         with:
           path: .cache/schools
           key: school-sources-v2-${{ hashFiles('tools/build_school_ratings.py', 'tools/build_school_zones.py') }}
@@ -56,15 +92,24 @@ jobs:
             school-sources-
 
       - name: Build school ratings (provincial and state test results)
+        if: steps.plan.outputs.rebuild == 'true'
         run: |
           pip install openpyxl
           python tools/build_school_ratings.py
 
       - name: Build school zones (attendance boundaries)
+        if: steps.plan.outputs.rebuild == 'true'
         run: |
           pip install shapely pyshp
           python tools/build_school_zones.py
           rm -rf .cache/schools/sabs   # the unpacked shapefile; the zip stays cached
+
+      - name: Keep this data build for later pushes
+        if: steps.plan.outputs.rebuild == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.DATA_PATHS }}
+          key: built-data-v1-${{ hashFiles('tools/*.py') }}-${{ github.run_id }}
 
       - name: Deploy to Cloudflare
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
