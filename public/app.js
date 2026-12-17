@@ -102,7 +102,9 @@ function saveCategories() { store.set("categories.v4", state.categories); }
   state.categories = state.categories.filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i);
   const seen = store.get("defaultsSeen", null) || ["schools", "walmart", "community", "plazas", "malls", "indian-grocery", "temple"];
   for (const d of DEFAULT_CATEGORIES) {
-    if (!seen.includes(d.id) && !state.categories.some((c) => c.id === d.id)) state.categories.push({ ...d, enabled: true });
+    // Skip one you already added yourself under the same name (Library was a ready-made category first).
+    const have = state.categories.some((c) => c.id === d.id || String(c.label).toLowerCase() === d.label.toLowerCase());
+    if (!seen.includes(d.id) && !have) state.categories.push({ ...d, enabled: true });
   }
   store.set("defaultsSeen", DEFAULT_CATEGORIES.map((d) => d.id));
   // Categories you added take the next free colours of the fixed set, in the order you added them.
@@ -280,10 +282,10 @@ async function searchAddress() {
   setStatus("Finding address…");
   try {
     const home = await geocodeHouse(address);
-    if (!home) { setStatus("Couldn't find that address in Canada or the US. Try adding the city, state or province, or postal code.", true); return; }
+    if (!home) { Track.send("search_not_found", { typed: address }); setStatus("Couldn't find that address in Canada or the US. Try adding the city, state or province, or postal code.", true); return; }
     setHome(home, address);
   } catch (err) {
-    if (err.signin) { state.searchesLeft = 0; renderAccount(); setStatus(err.message, true); openSignIn(address); return; }
+    if (err.signin) { Track.send("search_limit", { typed: address }); state.searchesLeft = 0; renderAccount(); setStatus(err.message, true); openSignIn(address); return; }
     setStatus(`Address lookup failed: ${err.message}`, true);
   }
 }
@@ -403,6 +405,7 @@ let pendingSearch = null;
 
 function openSignIn(address = null) {
   pendingSearch = address;
+  Track.send("signin_open", { reason: address ? "limit" : "button" });
   $("signin-title").textContent = address ? "Sign in to keep searching" : "Sign in to House Hunt";
   $("signin-note").textContent = "";
   $("signin-note").classList.remove("error");
@@ -418,7 +421,7 @@ function onSignInChange(user) {
   renderAccount();
   if (!user) { sync.uid = null; return; }
   linkAccount(user);
-  if ($("signin").open) $("signin").close();
+  if ($("signin").open) { Track.send("signin_done", { method: user.providerData?.[0]?.providerId || "email" }); $("signin").close(); }
   setStatus("");
   if (pendingSearch && $("address").value.trim() === pendingSearch) searchAddress();
   pendingSearch = null;
@@ -435,7 +438,8 @@ const signInError = (err) => {
 // The country / province of the current house, which decides the categories shown.
 const hereRegion = () => (state.home ? regionOf(state.home.address) : null);
 
-function setHome(home, typed) {
+function setHome(home, typed, via = "search") {
+  Track.send("house", { via, address: home.address, city: home.city || cityFromLabel(home.address) || "", typed: typed || "" });
   state.home = home;
   store.set("address", typed);
   store.set("home", home);
@@ -476,7 +480,7 @@ const EXAMPLES = [
 ];
 for (const ex of EXAMPLES) {
   const b = el("button", { type: "button", className: "example", textContent: ex.name });
-  b.addEventListener("click", () => { $("address").value = ex.name; showAddressClear(); setHome({ ...ex.home }, ex.name); });
+  b.addEventListener("click", () => { $("address").value = ex.name; showAddressClear(); setHome({ ...ex.home }, ex.name, "example"); });
   $("examples").append(b);
 }
 
@@ -740,6 +744,7 @@ function layoutPins() {
 
 // Show a place picked from a list: keep it as its own pin, zoom in enough to see it.
 function showPlace(r) {
+  Track.send("place_open", { name: r.name || "", kind: r.kind || r.type || "" });
   Sheet.set("peek");
   state.focus = r;
   state.map.zoomTo(r.pos, 15);
@@ -889,6 +894,7 @@ async function showPickedRoute(cat, r) {
 // Adds Google's places for one category, on request. Duplicates of places already
 // listed are dropped; the rest are marked "via Google".
 async function topUpFromGoogle(cat, button) {
+  Track.send("google_topup", { category: cat.label });
   const home = state.home, radius = Math.max(radiusMeters(), cat.minRadius || 0);
   button.disabled = true;
   button.textContent = "Searching Google…";
@@ -1082,18 +1088,19 @@ function hideSuggestions() {
 }
 
 function pickSuggestion(s) {
+  Track.send("suggestion_pick", { kind: s.house ? "recent" : "address" });
   hideSuggestions();
   if (s.house) {
     const label = shortLabel(s.house.label, s.house.name);
     $("address").value = label;
     showAddressClear();
     $("address").blur();
-    setHome(s.house.home, label);
+    setHome(s.house.home, label, "recent");
     return;
   }
   $("address").value = s.label;
   showAddressClear();
-  setHome({ lat: s.lat, lng: s.lng, address: s.label, city: s.city }, s.label);
+  setHome({ lat: s.lat, lng: s.lng, address: s.label, city: s.city }, s.label, "suggestion");
 }
 
 // ---------- commute ----------
@@ -1212,6 +1219,7 @@ function hideCommuteRoute() {
 // Draws the drive (grey dashed) or the quickest transit trip (each part in its line's
 // colour, walks dotted) from the house to a commute place, with a pin where it ends.
 function showCommuteRoute(c, mode, entry) {
+  Track.send("commute_route", { mode, place: c.label || "" });
   if (commutes.line) commutes.line.remove();
   const dest = { lat: c.lat, lng: c.lng };
   const parts = [];
@@ -1239,6 +1247,7 @@ let commutePicked = null;
 addressSuggest($("commute-address"), $("commute-suggestions"), (s) => { commutePicked = s; });
 
 async function addCommute(label, address) {
+  Track.send("commute_add", { label });
   const button = $("commute-form").querySelector("button[type=submit]");
   button.disabled = true;
   try {
@@ -1261,6 +1270,7 @@ async function addCommute(label, address) {
 // Forgets the current house: its marker, search circle, places and the closest lines.
 // The map keeps its view, and the address history keeps the entry.
 function clearHome() {
+  Track.send("house_clear");
   state.home = null;   // in-flight searches see this and drop their results
   if (state.homeMarker) { state.homeMarker.remove(); state.homeMarker = null; }
   if (state.circle) { state.circle.remove(); state.circle = null; }
@@ -1296,6 +1306,7 @@ function houseFromLink() {
 
 $("share").addEventListener("click", async () => {
   if (!state.home) return;
+  Track.send("share", { address: state.home.address });
   const url = new URL(houseLink(state.home, $("address").value.trim()), location.origin).href;
   const label = ($("address").value.trim() || state.home.address).split(",")[0];
   // Phones get the system share sheet; elsewhere the link is copied.
@@ -1465,6 +1476,7 @@ function renderCategories() {
 }
 
 function toggleCategory(cat, enabled) {
+  Track.send("category_toggle", { category: cat.label, on: enabled });
   cat.enabled = enabled;
   saveCategories();
   const list = state.results[cat.id];
@@ -1477,6 +1489,7 @@ function toggleCategory(cat, enabled) {
 }
 
 function removeCategory(cat) {
+  Track.send("category_remove", { category: cat.label });
   clearResults(cat.id);
   state.categories = state.categories.filter((c) => c !== cat);
   saveCategories();
@@ -1484,6 +1497,7 @@ function removeCategory(cat) {
 }
 
 function addCategory(icon, label, query, preset = null) {
+  Track.send("category_add", { category: label, preset: Boolean(preset) });
   const cat = {
     id: `custom-${Date.now()}`,
     label, icon,
@@ -1503,6 +1517,7 @@ function addCategory(icon, label, query, preset = null) {
 // ---------- pinning places the map data is missing ----------
 
 async function addMyPlace(name, address, catId) {
+  Track.send("place_pin", { name });
   const note = $("place-note");
   note.textContent = "Looking up that address…";
   note.classList.remove("error");
@@ -1534,12 +1549,14 @@ function removeMyPlace(id, cat) {
 $("address-form").addEventListener("submit", (e) => { e.preventDefault(); searchAddress(); });
 $("account-button").addEventListener("click", () => { if (Auth.user()) toggleProfile(); else openSignIn(); });
 $("signin-google").addEventListener("click", async () => {
+  Track.send("signin_try", { method: "google" });
   signInNote("Opening Google…");
   try { await Auth.google(); } catch (err) { signInNote(signInError(err), true); }
 });
 $("signin-email-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = $("signin-email").value.trim();
+  Track.send("signin_try", { method: "email" });
   signInNote("Sending…");
   try {
     await Auth.emailLink(email);
@@ -1655,6 +1672,7 @@ async function init() {
   Auth.init(config.firebase || null, onSignInChange)
     .catch((err) => setStatus(signInError(err), true))
     .finally(renderAccount);
+  Track.send("page_view", { shared: location.search.includes("a=") });
   state.map = await MapKit.create($("map"), config.mapsKey);
   state.map.onView(scheduleLayout);
   renderSources();
@@ -1662,7 +1680,7 @@ async function init() {
   if (shared) {
     $("address").value = shared.typed;
     showAddressClear();
-    setHome(shared.home, shared.typed);
+    setHome(shared.home, shared.typed, "link");
     return;
   }
   const home = store.get("home", null);

@@ -43,7 +43,14 @@
     { "name": "SUGGEST_LIMIT", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
     { "name": "API_LIMIT", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } },
     // Address lookups go to Nominatim, which allows about one request a second for the whole site.
-    { "name": "GEOCODE_LIMIT", "namespace_id": "1003", "simple": { "limit": 6, "period": 60 } }
+    { "name": "GEOCODE_LIMIT", "namespace_id": "1003", "simple": { "limit": 6, "period": 60 } },
+    // Usage events from the page (POST /api/event).
+    { "name": "EVENT_LIMIT", "namespace_id": "1004", "simple": { "limit": 120, "period": 60 } }
+  ],
+  // What visitors do on the site, for the admin dashboard (a separate, private Worker
+  // reads it). Schema in ./migrations; apply with: npx wrangler d1 migrations apply EVENTS --remote
+  "d1_databases": [
+    { "binding": "EVENTS", "database_name": "househunt-events", "database_id": "1a8c5fa8-8329-49f0-8f92-435ee6631654", "migrations_dir": "migrations" }
   ],
   // Site-wide daily counts: transit trips (Transitous's fair-use limit), Google map
   // loads and Google searches (their free monthly allowance). Free plan: SQLite storage.

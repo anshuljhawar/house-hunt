@@ -19,7 +19,7 @@
   <meta property="og:image:alt" content="House Hunt: a house on a map with nearby schools, groceries and transit pins">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=78">
+  <link rel="stylesheet" href="style.css?v=79">
 </head>
 <body>
   <aside id="sidebar">
@@ -170,12 +170,18 @@
           Address search: <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a> and
           <a href="https://nominatim.org" target="_blank" rel="noopener">Nominatim</a>.
           <a href="data/ATTRIBUTION.txt" target="_blank" rel="noopener">Full credits</a>.</p>
-        <p><b>Privacy.</b> There are no ads or tracking. After a few free house searches you're asked to sign in
+        <p><b>Privacy.</b> There are no ads, and nothing is shared with advertisers or analytics companies.
+          To see how the site is used and improve it, this site's own server records what you do here: pages opened, the addresses
+          you search, the categories, places, commutes and buttons you use, with the time, your rough location (country, region and
+          city, guessed by Cloudflare from your connection; your IP address itself is not kept) and your device type and browser.
+          These records are tied to a random code this browser keeps, and once you sign in, to your account and email address.
+          Only the site's owner can see them; they are deleted after 13 months. Turn on Global Privacy Control in your browser and
+          nothing is recorded. After a few free house searches you're asked to sign in
           with Google or an emailed link (through Google's Firebase); your email address is kept to know you're signed in, and once signed in your recent addresses, categories, commute and pinned places are saved to your account so they follow you between devices (delete them any time from your profile). To count
           the free searches, this site's server keeps scrambled codes (one-way hashes) for your browser, your network and the places searched, never the addresses or your IP address themselves, and deletes them after 30 days without a search. To find an address, what you type is sent
           to Photon (sometimes straight from your browser) and Nominatim; to work out drive times, the house's location is sent to OSRM, and for transit times, the house and your saved commute places go to Transitous; the map
-          comes from Google (or OpenStreetMap). Requests pass through this site's server, which keeps no
-          record of them. Your recent addresses, categories, commute places and pinned places are saved only in this browser.</p>
+          comes from Google (or OpenStreetMap). Lookups pass through this site's server, which records only
+          the actions described above. Your recent addresses, categories, commute places and pinned places are saved only in this browser.</p>
         <p><b>Limits.</b> Drive times assume no traffic; transit times follow published timetables for a weekday morning. Place data can be incomplete or out of date;
           school scores summarise published test results (the share of students meeting the standard) and are not an official ranking; standards differ between provinces and states, so a score only compares schools in the same one, and US results are from 2021-22. School zones are a guide only: boundaries change, the US ones date from 2015-16, and a zone doesn't always guarantee a place, so confirm with the school district. Always check before you buy.</p>
       </div>
@@ -201,20 +207,21 @@
       <button type="submit">Send link</button>
     </form>
     <p id="signin-note" class="hint" role="status"></p>
-    <p class="hint">We keep only your email address, to know you're signed in. No ads, no emails from us.</p>
+    <p class="hint">We keep your email address to know you're signed in, and link what you do on the site to it (see Privacy under About). No ads, no emails from us.</p>
   </dialog>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="maps.js?v=78"></script>
-  <script src="places.js?v=78"></script>
-  <script src="categories.js?v=78"></script>
-  <script src="schools.js?v=78"></script>
-  <script src="zones.js?v=78"></script>
-  <script src="groups.js?v=78"></script>
-  <script src="auth.js?v=78"></script>
-  <script src="sync.js?v=78"></script>
-  <script src="sheet.js?v=78"></script>
-  <script src="app.js?v=78"></script>
-  <script src="account.js?v=78"></script>
+  <script src="maps.js?v=79"></script>
+  <script src="places.js?v=79"></script>
+  <script src="categories.js?v=79"></script>
+  <script src="schools.js?v=79"></script>
+  <script src="zones.js?v=79"></script>
+  <script src="groups.js?v=79"></script>
+  <script src="auth.js?v=79"></script>
+  <script src="sync.js?v=79"></script>
+  <script src="sheet.js?v=79"></script>
+  <script src="track.js?v=79"></script>
+  <script src="app.js?v=79"></script>
+  <script src="account.js?v=79"></script>
 </body>
 </html>

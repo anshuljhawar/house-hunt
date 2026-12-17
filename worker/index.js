@@ -11,6 +11,7 @@
 //   /api/transit   weekday-morning public transit trip between two points (Transitous)
 //   /api/places    on request only: extra places from Google Places
 //   /api/me        signed-in visitors' saved things (addresses, categories, commute and pinned places)
+//   /api/event     what visitors do on the page, saved to D1 for the admin dashboard
 //
 // House searches are free up to FREE_SEARCHES different addresses; after that the page
 // asks the visitor to sign in (Firebase Auth: Google or an emailed link). The check is
@@ -404,6 +405,12 @@ async function firebaseKeys() {
 
 // The signed-in user's id if `token` is a valid Firebase ID token for this project, else null.
 async function verifyIdToken(token, projectId, keys, now = Date.now() / 1000) {
+  const claims = await verifyIdClaims(token, projectId, keys, now);
+  return claims ? claims.sub : null;
+}
+
+// The token's claims (sub, email, ...) if it is a valid Firebase ID token, else null.
+async function verifyIdClaims(token, projectId, keys, now = Date.now() / 1000) {
   try {
     const [h, p, sig] = String(token).split(".");
     const header = jsonPart(h), claims = jsonPart(p);
@@ -414,7 +421,7 @@ async function verifyIdToken(token, projectId, keys, now = Date.now() / 1000) {
     const alg = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
     const key = await crypto.subtle.importKey("jwk", jwk, alg, false, ["verify"]);
     const ok = await crypto.subtle.verify(alg, key, b64url(sig), new TextEncoder().encode(`${h}.${p}`));
-    return ok ? claims.sub : null;
+    return ok ? claims : null;
   } catch {
     return null;
   }
@@ -480,6 +487,85 @@ async function handleMe(request, env) {
 
 const signupOn = (env) => Boolean(env.FIREBASE_API_KEY && env.FIREBASE_PROJECT_ID);
 
+// ---------- usage events for the admin dashboard ----------
+
+const EVENT_NAME = /^[a-z][a-z0-9_]{1,39}$/;
+const ID = /^[A-Za-z0-9-]{8,64}$/;
+const MAX_EVENT_BYTES = 4000;
+
+// The parts of a POST /api/event body worth keeping, trimmed, or null if it isn't one.
+function cleanEvent(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const event = String(raw.event || "");
+  const visitor = String(raw.visitor || "");
+  if (!EVENT_NAME.test(event) || !ID.test(visitor)) return null;
+  const session = ID.test(String(raw.session || "")) ? String(raw.session) : null;
+  let detail = null;
+  if (raw.detail && typeof raw.detail === "object" && !Array.isArray(raw.detail)) {
+    const kept = {};
+    for (const [k, v] of Object.entries(raw.detail).slice(0, 12)) {
+      if (!/^[A-Za-z][A-Za-z0-9_]{0,30}$/.test(k)) continue;
+      if (typeof v === "string") kept[k] = v.slice(0, 200);
+      else if (typeof v === "number" && Number.isFinite(v)) kept[k] = v;
+      else if (typeof v === "boolean") kept[k] = v;
+    }
+    if (Object.keys(kept).length) detail = JSON.stringify(kept);
+  }
+  const path = typeof raw.path === "string" ? raw.path.slice(0, 200) : null;
+  let referrer = null;
+  try { if (raw.referrer) referrer = new URL(String(raw.referrer)).hostname.slice(0, 100); } catch { /* not a URL */ }
+  return { event, visitor, session, detail, path, referrer };
+}
+
+// Rough phone / tablet / desktop, browser and system from a User-Agent header.
+function deviceOf(ua = "") {
+  const device = /iPad|Tablet|Android(?!.*Mobile)/i.test(ua) ? "tablet" : /Mobi|iPhone|Android/i.test(ua) ? "phone" : "desktop";
+  const browser = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /SamsungBrowser/.test(ua) ? "Samsung"
+    : /Firefox\/|FxiOS/.test(ua) ? "Firefox" : /Chrome\/|CriOS/.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Other";
+  const os = /iPhone|iPad|iPod/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "macOS"
+    : /Windows/.test(ua) ? "Windows" : /CrOS/.test(ua) ? "ChromeOS" : /Linux/.test(ua) ? "Linux" : "Other";
+  return { device, browser, os };
+}
+
+const looksLikeBot = (ua = "") => !ua || /bot|crawl|spider|slurp|headless|lighthouse|preview/i.test(ua);
+
+// POST /api/event from the site's own pages: one action by one visitor.
+async function handleEvent(request, env, ctx, url) {
+  const done = new Response(null, { status: 204 });
+  if (request.method !== "POST") return json({ error: "POST only" }, 405);
+  if (!env.EVENTS) return done;
+  let fromHere = false;
+  try { fromHere = new URL(request.headers.get("Origin") || request.headers.get("Referer") || "").host === url.host; } catch { /* none */ }
+  if (!fromHere) return json({ error: "this endpoint only serves the House Hunt page" }, 403);
+  const ua = request.headers.get("User-Agent") || "";
+  if (looksLikeBot(ua)) return done;
+  if (env.EVENT_LIMIT) {
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    if (!(await env.EVENT_LIMIT.limit({ key: `${ip}:event` })).success) return json({ error: "too many requests" }, 429);
+  }
+  const text = await request.text();
+  if (text.length > MAX_EVENT_BYTES) return json({ error: "too big" }, 413);
+  let ev;
+  try { ev = cleanEvent(JSON.parse(text)); } catch { ev = null; }
+  if (!ev) return json({ error: "bad event" }, 400);
+
+  let uid = null, email = null;
+  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  if (token && signupOn(env)) {
+    const claims = await verifyIdClaims(token, env.FIREBASE_PROJECT_ID, await firebaseKeys());
+    if (claims) { uid = claims.sub; email = claims.email || null; }
+  }
+  const cf = request.cf || {};
+  const { device, browser, os } = deviceOf(ua);
+  ctx.waitUntil(env.EVENTS.prepare(
+    `INSERT INTO events (ts, visitor, session, uid, email, event, detail, path, referrer, country, region, city, device, browser, os)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(Date.now(), ev.visitor, ev.session, uid, email, ev.event, ev.detail, ev.path, ev.referrer,
+    cf.country || null, cf.region || null, cf.city || null, device, browser, os).run()
+    .catch((err) => console.error("event not saved", err.message)));
+  return done;
+}
+
 // ---------- the request handler ----------
 
 const ENDPOINTS = {
@@ -518,6 +604,7 @@ async function handleApi(request, env, ctx, url) {
   }
 
   if (name === "me") return handleMe(request, env);
+  if (name === "event") return handleEvent(request, env, ctx, url);
 
   const endpoint = ENDPOINTS[name];
   if (!endpoint) return json({ error: "not found" }, 404);
@@ -581,4 +668,4 @@ export default {
   },
 };
 
-export { canonicalRedirect, legsToRoutes, tableToDistances, summariseTrips, decodePolyline, verifyIdToken, searchAllowance, forgetOldSearches };
+export { cleanEvent, deviceOf, canonicalRedirect, legsToRoutes, tableToDistances, summariseTrips, decodePolyline, verifyIdToken, searchAllowance, forgetOldSearches };
