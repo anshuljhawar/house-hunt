@@ -3,7 +3,7 @@
 // The Worker keeps them (/api/me); this browser keeps its own copy as before.
 const AccountSync = (() => {
   const KEYS = ["categories.v4", "defaultsSeen", "myplaces", "commutes", "history", "radius", "unit"];
-  const MAX_HISTORY = 15;
+  const MAX_HISTORY = 500;
 
   const byId = (first = [], second = []) => [...first, ...second.filter((x) => !first.some((y) => y.id === x.id))];
   const samePlace = (a, b) => Math.abs(a.home.lat - b.home.lat) < 1e-5 && Math.abs(a.home.lng - b.home.lng) < 1e-5;

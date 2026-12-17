@@ -44,7 +44,7 @@ const MAP_DAILY_CAP = 300;
 const GOOGLE_DAILY_CAP = 150;   // requests, so 75–150 clicks
 const FREE_SEARCHES = 5;         // different house addresses per browser before signing in
 const FREE_SEARCHES_PER_IP = 20; // per network in 30 days, so clearing the browser doesn't reset it
-const MAX_SAVED_BYTES = 200000;  // one person's saved things, as JSON
+const MAX_SAVED_BYTES = 1000000;  // one person's saved things, as JSON
 const FIREBASE_KEYS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 
 // How long answers are kept in Cloudflare's cache. Google results are never kept:

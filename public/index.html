@@ -18,26 +18,14 @@
   <meta property="og:image:alt" content="House Hunt: a house on a map with nearby schools, groceries and transit pins">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=71">
+  <link rel="stylesheet" href="style.css?v=72">
 </head>
 <body>
   <aside id="sidebar">
     <header>
       <h1>🏠 House Hunt</h1>
       <button type="button" id="account-button" class="account-button" hidden>Sign in</button>
-      <div id="profile-menu" class="profile-menu" role="dialog" aria-label="Your profile" hidden>
-        <div class="pm-who"><b id="pm-name"></b><span id="pm-email"></span></div>
-        <p class="hint">Saved to your account, so it's the same on every device you sign in on.</p>
-        <h3>Recent houses</h3>
-        <ul id="pm-houses"></ul>
-        <h3>Commute places</h3>
-        <ul id="pm-commutes"></ul>
-        <p id="pm-counts" class="hint"></p>
-        <div class="pm-actions">
-          <button type="button" class="link" id="pm-signout">Sign out</button>
-          <button type="button" class="link pm-delete" id="pm-delete">Delete saved data</button>
-        </div>
-      </div>
+      <div id="profile-menu" class="profile-menu" role="menu" aria-label="Your profile" hidden></div>
       <p class="sub">What's near this address?</p>
     </header>
 
@@ -169,6 +157,8 @@
     <div id="map"></div>
   </main>
 
+  <dialog id="account-dialog" class="account-dialog" aria-label="Your account"></dialog>
+
   <dialog id="signin" aria-labelledby="signin-title">
     <form method="dialog" class="signin-close"><button class="link" aria-label="Close">✕</button></form>
     <h2 id="signin-title">Sign in to keep searching</h2>
@@ -184,14 +174,15 @@
   </dialog>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="maps.js?v=71"></script>
-  <script src="places.js?v=71"></script>
-  <script src="categories.js?v=71"></script>
-  <script src="schools.js?v=71"></script>
-  <script src="zones.js?v=71"></script>
-  <script src="groups.js?v=71"></script>
-  <script src="auth.js?v=71"></script>
-  <script src="sync.js?v=71"></script>
-  <script src="app.js?v=71"></script>
+  <script src="maps.js?v=72"></script>
+  <script src="places.js?v=72"></script>
+  <script src="categories.js?v=72"></script>
+  <script src="schools.js?v=72"></script>
+  <script src="zones.js?v=72"></script>
+  <script src="groups.js?v=72"></script>
+  <script src="auth.js?v=72"></script>
+  <script src="sync.js?v=72"></script>
+  <script src="app.js?v=72"></script>
+  <script src="account.js?v=72"></script>
 </body>
 </html>

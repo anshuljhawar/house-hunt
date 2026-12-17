@@ -324,7 +324,7 @@ function renderAccount() {
 
 // ---------- your profile and saved things ----------
 
-const sync = { uid: null, timer: null, applying: false };
+const sync = { uid: null, timer: null, applying: false, lastSaved: null };
 
 async function meApi(method, data) {
   const token = await Auth.token();
@@ -354,7 +354,7 @@ function saveToAccount() {
   clearTimeout(sync.timer);
   sync.timer = setTimeout(() => {
     sync.timer = null;
-    meApi("PUT", localData()).catch((err) => console.error("Saving to your account failed:", err));
+    meApi("PUT", localData()).then(() => { sync.lastSaved = Date.now(); }, (err) => console.error("Saving to your account failed:", err));
   }, 1500);
 }
 store.onChange = (key) => { if (!sync.applying && AccountSync.KEYS.includes(key)) saveToAccount(); };
@@ -377,6 +377,7 @@ function applyData(data) {
   renderCommutes();
   renderHistory();
   if (state.home) { drawHome(); refreshAll(); }
+  refreshAccountViews();
 }
 
 // On signing in: the first time on this browser, combine its things with the
@@ -388,38 +389,12 @@ async function linkAccount(user) {
     if (data) applyData(linkedBefore ? data : AccountSync.merge(data, localData()));
     store.set("accountUid", user.uid);
     sync.uid = user.uid;
-    if (!data || !linkedBefore) await meApi("PUT", localData());
+    if (!data || !linkedBefore) { await meApi("PUT", localData()); sync.lastSaved = Date.now(); }
   } catch (err) {
     console.error("Loading your account failed:", err);
     setStatus(`Couldn't load your saved things: ${err.message}`, true);
   }
-  renderProfile();
-}
-
-function renderProfile() {
-  const user = Auth.user();
-  if (!user) return;
-  $("pm-name").textContent = user.displayName || "";
-  $("pm-email").textContent = user.email || "";
-  const houses = state.history.slice(0, 5);
-  $("pm-houses").replaceChildren(...(houses.length ? houses.map((h) => {
-    const b = el("button", { type: "button", className: "link", textContent: streetFromLabel(h.label), title: h.label });
-    b.addEventListener("click", () => { $("profile-menu").hidden = true; $("address").value = h.label; showAddressClear(); setHome(h.home, h.label); });
-    return el("li", {}, b);
-  }) : [el("li", { className: "hint", textContent: "None yet. Search for a house." })]));
-  $("pm-commutes").replaceChildren(...(commutes.list.length
-    ? commutes.list.map((c) => el("li", { textContent: `${c.label}: ${c.typed || c.address}` }))
-    : [el("li", { className: "hint", textContent: "None yet. Add one under Commute." })]));
-  const custom = state.categories.filter((c) => !DEFAULT_CATEGORIES.some((d) => d.id === c.id)).length;
-  const on = state.categories.filter((c) => c.enabled).length;
-  $("pm-counts").textContent = `${state.categories.length} categories (${on} shown${custom ? `, ${custom} you added` : ""}) · ${state.myPlaces.length} pinned ${state.myPlaces.length === 1 ? "place" : "places"} · ${$("radius").value} ${$("unit").value === "mi" ? "miles" : "km"} search area`;
-  $("pm-delete").textContent = "Delete saved data";
-  $("pm-delete").dataset.armed = "";
-}
-
-function toggleProfile(open = $("profile-menu").hidden) {
-  if (open) renderProfile();
-  $("profile-menu").hidden = !open;
+  refreshAccountViews();
 }
 
 // After signing in, the search that was refused is run again.
@@ -472,11 +447,15 @@ function setHome(home, typed) {
 
 // ---------- address history ----------
 
-const MAX_HISTORY = 15;
+const MAX_HISTORY = 500;      // every house you've searched (named ones are never dropped)
+const HISTORY_EXPANDED = 15;  // shown in the sidebar after "more"; the rest are under "See all"
 
 function rememberAddress(home, typed) {
   const same = (h) => Math.abs(h.home.lat - home.lat) < 1e-5 && Math.abs(h.home.lng - home.lng) < 1e-5;
-  state.history = [{ label: home.address || typed, home, at: Date.now() }, ...state.history.filter((h) => !same(h))].slice(0, MAX_HISTORY);
+  const old = state.history.find(same);
+  const list = [{ ...(old || {}), label: home.address || typed, home, at: Date.now() }, ...state.history.filter((h) => !same(h))];
+  let unnamed = MAX_HISTORY - list.filter((h) => h.name).length;
+  state.history = list.filter((h) => h.name || unnamed-- > 0);
   store.set("history", state.history);
   renderHistory();
 }
@@ -524,8 +503,8 @@ let historyExpanded = false;
 
 function renderHistory() {
   $("history-box").hidden = state.history.length === 0;
-  const shown = historyExpanded ? state.history : state.history.slice(0, HISTORY_SHOWN);
-  const hidden = state.history.length - HISTORY_SHOWN;
+  const shown = state.history.slice(0, historyExpanded ? HISTORY_EXPANDED : HISTORY_SHOWN);
+  const hidden = Math.min(state.history.length, HISTORY_EXPANDED) - HISTORY_SHOWN;
   const more = $("history-more");
   more.hidden = hidden <= 0;
   more.textContent = historyExpanded ? "Show fewer" : `${hidden} more`;
@@ -533,7 +512,7 @@ function renderHistory() {
   $("history").replaceChildren(...shown.map((h) => {
     const current = state.home && h.home.lat === state.home.lat && h.home.lng === state.home.lng;
     const city = h.home.city || cityFromLabel(h.label);
-    const name = el("span", { className: "h-name", title: h.label }, el("span", { className: "h-street", textContent: streetFromLabel(h.label) }));
+    const name = el("span", { className: "h-name", title: h.label }, el("span", { className: "h-street", textContent: h.name || streetFromLabel(h.label) }));
     if (city) {
       const tag = el("span", { className: "city-tag", textContent: city });
       const [bg, fg] = cityColor(city);
@@ -550,6 +529,11 @@ function renderHistory() {
     });
     return el("li", { className: current ? "current" : "" }, name, remove);
   }));
+  if (historyExpanded) {
+    const all = el("button", { type: "button", className: "link see-all", textContent: `See all ${state.history.length} ${state.history.length === 1 ? "house" : "houses"}` });
+    all.addEventListener("click", () => openAccount("houses"));
+    $("history").append(el("li", { className: "see-all-row" }, all));
+  }
 }
 
 // A map set up while its tab is in the background can't size itself, so frame the
@@ -1402,21 +1386,7 @@ function removeMyPlace(id, cat) {
 // ---------- events ----------
 
 $("address-form").addEventListener("submit", (e) => { e.preventDefault(); searchAddress(); });
-$("account-button").addEventListener("click", (e) => { e.stopPropagation(); if (Auth.user()) toggleProfile(); else openSignIn(); });
-document.addEventListener("click", (e) => { if (!$("profile-menu").hidden && !$("profile-menu").contains(e.target)) toggleProfile(false); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("profile-menu").hidden) toggleProfile(false); });
-$("pm-signout").addEventListener("click", () => { toggleProfile(false); Auth.signOut(); });
-$("pm-delete").addEventListener("click", async () => {
-  const b = $("pm-delete");
-  if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Click again to delete everything saved to your account"; return; }
-  try {
-    await meApi("DELETE");
-    sync.uid = null;   // stop saving again until the next sign-in
-    store.set("accountUid", null);
-    toggleProfile(false);
-    setStatus("Deleted what was saved to your account. This browser still has its own copy.");
-  } catch (err) { b.textContent = `Couldn't delete: ${err.message}`; }
-});
+$("account-button").addEventListener("click", () => { if (Auth.user()) toggleProfile(); else openSignIn(); });
 $("signin-google").addEventListener("click", async () => {
   signInNote("Opening Google…");
   try { await Auth.google(); } catch (err) { signInNote(signInError(err), true); }
