@@ -15,7 +15,7 @@
 //       and show(on, instant): instant skips the fade (for something that slides in or out)
 //   toPixel(pos) -> { x, y } on screen, or null before the map is ready
 //   onView(fn)   calls fn after every zoom or pan;  zoom() -> current zoom level
-//   fitPoints(positions), zoomTo(pos, zoom)
+//   fitPoints(positions), zoomTo(pos, zoom), showStart() (back to Canada and the US)
 //   panTo(pos), closePopup(), kind
 
 const MapKit = (() => {
@@ -24,6 +24,8 @@ const MapKit = (() => {
   // Smaller pins on phones, where a full-size pin covers too much of the map.
   const compact = window.matchMedia("(max-width: 760px)").matches;
   const pinSize = (home) => (compact ? (home ? 36 : 24) : (home ? 44 : 32));
+  // Before a house is chosen the map shows Canada and the US.
+  const START = { lat: 47, lng: -97, zoom: compact ? 2 : 3 };
 
   function pinElement(icon, color, home) {
     const pin = document.createElement("div");
@@ -102,7 +104,9 @@ const MapKit = (() => {
   // ---------- Leaflet + OpenStreetMap ----------
 
   function leaflet(el) {
-    const map = L.map(el).setView([20, 0], 2);
+    const map = L.map(el).setView([START.lat, START.lng], START.zoom);
+    // The map area changes size on phones as the panel is dragged up and down.
+    if (window.ResizeObserver) new ResizeObserver(() => map.invalidateSize()).observe(el);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -160,6 +164,7 @@ const MapKit = (() => {
       zoom: () => map.getZoom(),
       fitPoints: (points) => map.fitBounds(L.latLngBounds(points).pad(0.25), { maxZoom: 18 }),
       zoomTo: (pos, zoom) => map.setView(pos, Math.max(zoom, map.getZoom())),
+      showStart: () => map.setView([START.lat, START.lng], START.zoom),
       panTo: (pos) => map.panTo(pos),
       closePopup: () => map.closePopup(),
     };
@@ -187,7 +192,7 @@ const MapKit = (() => {
   function google_(el) {
     const g = google.maps;
     const map = new g.Map(el, {
-      center: { lat: 20, lng: 0 }, zoom: 2,
+      center: { lat: START.lat, lng: START.lng }, zoom: START.zoom,
       mapTypeControl: false, streetViewControl: false, fullscreenControl: false,
       clickableIcons: false, gestureHandling: "greedy",
     });
@@ -382,6 +387,7 @@ const MapKit = (() => {
         g.event.addListenerOnce(map, "idle", () => { if (map.getZoom() > 18) map.setZoom(18); });
       },
       zoomTo(pos, zoom) { map.setCenter(pos); if (map.getZoom() < zoom) map.setZoom(zoom); },
+      showStart() { map.setCenter({ lat: START.lat, lng: START.lng }); map.setZoom(START.zoom); },
       panTo: (pos) => map.panTo(pos),
       closePopup,
     };

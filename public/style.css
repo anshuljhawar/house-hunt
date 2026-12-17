@@ -2,7 +2,7 @@
   --bg: #ffffff;
   --panel: #f7f6f3;
   --text: #1f2328;
-  --muted: #6b7280;
+  --muted: #5d6470;   /* 4.5:1 or better on the panel colour */
   --line: #e2e0da;
   --accent: #1a73e8;
 }
@@ -22,10 +22,13 @@ body {
 #sidebar {
   height: 100vh;
   overflow-y: auto;
-  padding: 16px;
   background: var(--panel);
   border-right: 1px solid var(--line);
 }
+/* The search stays at the top while the panel scrolls. */
+#topbar { position: sticky; top: 0; z-index: 20; padding: 16px 16px 12px; background: var(--panel); }
+.sheet-body { padding: 0 16px 28px; }
+.sheet-handle { display: none; }
 
 h1 { margin: 0; font-size: 20px; }
 h2 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
@@ -251,34 +254,43 @@ main { position: relative; height: 100vh; }
 #address-clear[hidden] { display: none; }
 
 /* ---------- Phones ----------
-   One scrolling page: search box pinned at the top (so suggestions open above the
-   keyboard, over the map), then the map, then the lists. On wider screens the same
-   elements sit in the left sidebar. */
+   The map fills the screen; the search box floats at the top, and the panel is a
+   sheet at the bottom that is dragged between three heights (sheet.js). The map
+   area ends where the sheet begins, so its credits stay visible. */
 @media (max-width: 760px) {
-  html, body { height: auto; }
-  body { display: flex; flex-direction: column; background: var(--panel); }
-  #sidebar { display: contents; }                 /* its children join the page's own flow */
-  #sidebar > * { order: 3; margin-left: 14px; margin-right: 14px; }
-  #sidebar > header { order: 0; margin-top: 10px; }
-  #sidebar > header .sub { display: none; }
-  h1 { font-size: 18px; }
+  html, body { height: 100%; overflow: hidden; }
+  body { display: block; background: var(--panel); }
+  #sidebar { display: contents; }
+  main { position: fixed; left: 0; right: 0; top: var(--map-top, 0px); height: calc(100% - var(--map-top, 0px) - var(--sheet-h, 50%)); }
 
-  #address-form {
-    order: 1; position: sticky; top: 0; z-index: 1500;
-    margin: 6px 0 0; padding: 8px 14px; background: var(--panel);
+  #topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1500;
+    margin: calc(8px + env(safe-area-inset-top)) 8px 0; padding: 10px 12px 12px;
+    background: #fff; border-radius: 16px; box-shadow: 0 4px 18px rgba(0, 0, 0, .18);
   }
-  #sidebar > .radius-row { order: 1; margin-top: 2px; }
-  main { order: 2; height: 52vh; height: 52svh; margin-top: 10px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-  #sidebar > #history-box { margin-top: 12px; }
-  #sidebar > .section:last-of-type { margin-bottom: 28px; }
+  #topbar header { min-height: 30px; margin-bottom: 8px; display: flex; align-items: center; }
+  #topbar header .sub { display: none; }
+  h1 { font-size: 17px; }
+
+  #sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 1200;
+    height: var(--sheet-h, 50%); display: flex; flex-direction: column;
+    background: var(--panel); border-radius: 18px 18px 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, .16);
+  }
+  .sheet-handle { display: flex; align-items: center; justify-content: center; flex: none; height: 26px; touch-action: none; cursor: grab; }
+  .sheet-handle span { width: 40px; height: 5px; border-radius: 3px; background: #c7c4bc; }
+  .sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px calc(28px + env(safe-area-inset-bottom)); }
+  .sheet-grab { touch-action: pan-x; }
 
   /* 16px text stops iOS zooming the page when a box is tapped */
   input, select, button { font-size: 16px; }
-  .rating-chip, .cat-count, button.link, #history-more { font-size: 13px; }
-  #suggestions { max-height: 45vh; overflow-y: auto; }
-  #suggestions li { padding: 11px 12px; }
-  .cat-remove { opacity: 1; }
-  .chevron { width: 34px; height: 34px; }
+  .rating-chip, .cat-count, button.link, .text-btn { font-size: 13px; }
+  #suggestions { max-height: 50vh; overflow-y: auto; }
+  #suggestions li { padding: 12px; }
+  .chevron { width: 36px; height: 36px; }
+  .cat-head { min-height: 48px; padding: 4px 0; }
+  .places li { padding: 10px 0; }
+  .closest { padding-top: 2px; padding-bottom: 10px; }
 }
 
 /* The address box is a search field: hide the browser's own clear button (we have one). */
@@ -343,7 +355,7 @@ main { position: relative; height: 100vh; }
 .gm-pin > .pin { position: absolute; translate: -50% -50%; }
 
 /* sign-in */
-#sidebar > header { position: relative; }
+#topbar header { position: relative; }
 .account-button { position: absolute; top: 0; right: 0; height: 30px; padding: 0 12px; font-size: 13px; border-radius: 15px; }
 #account button.link { padding: 0; }
 #signin { max-width: 380px; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 12px; padding: 22px 22px 14px; color: var(--text); }
@@ -464,3 +476,63 @@ main { position: relative; height: 100vh; }
   .acct-add { flex-direction: column; }
   .acct-add .acct-input:first-child { width: auto; }
 }
+
+/* ---------- panel: welcome, house card, lists ---------- */
+.welcome, .house-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.welcome h2 { margin: 0 0 6px; font-size: 16px; text-transform: none; letter-spacing: 0; color: var(--text); }
+.welcome p { margin: 0 0 12px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.examples { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.examples span { color: var(--muted); font-size: 12px; margin-right: 2px; }
+.example { height: 30px; padding: 0 12px; border-radius: 15px; background: var(--panel); border: 1px solid var(--line); color: var(--text); font-size: 13px; font-weight: 500; }
+.example:hover { border-color: var(--accent); color: var(--accent); background: #fff; }
+
+.hc-top { display: flex; align-items: flex-start; gap: 10px; }
+.hc-text { flex: 1; min-width: 0; }
+.hc-name { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc-address { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
+.house-card .radius-row { margin-top: 10px; }
+.house-card .share-button { margin-left: 0; height: 32px; flex: none; }
+#status { margin: 10px 2px 2px; min-height: 0; font-size: 13px; }
+#status:empty { margin: 0; }
+
+.list-head { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 2px; }
+.list-head h2 { margin: 0; }
+.text-btn { height: auto; padding: 4px 6px; margin-right: -6px; background: none; border: none; border-radius: 6px; color: var(--accent); font-size: 13px; font-weight: 600; }
+.text-btn:hover { background: #e8f0fe; }
+
+.cat-head { gap: 6px; }
+.cat-toggle { display: grid; place-items: center; width: 30px; height: 30px; margin-left: -6px; flex: none; cursor: pointer; border-radius: 8px; }
+.cat-toggle:hover { background: rgba(0, 0, 0, .05); }
+.cat-toggle input { width: 18px; height: 18px; margin: 0; cursor: pointer; }
+.cat.off .cat-name { color: var(--muted); font-weight: 500; }
+.cat.off .badge { opacity: .55; }
+.cat-count.error { color: #b3261e; font-weight: 700; }
+.loading-pill { width: 26px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #e6e3dc 25%, #f3f1ec 50%, #e6e3dc 75%); background-size: 200% 100%; animation: shimmer 1.1s linear infinite; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .loading-pill { animation: none; } }
+.places li:focus-visible, .closest:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 4px; }
+.show-more-row { cursor: default !important; }
+.show-more { margin-left: -6px; }
+
+.list-actions { display: grid; gap: 8px; margin-top: 12px; }
+.action { background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.action > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; font-weight: 600; border-radius: 12px; }
+.action > summary::-webkit-details-marker { display: none; }
+.action > summary::after { content: ""; width: 20px; height: 20px; background: var(--chevron) no-repeat center / 14px; transition: transform .15s ease; }
+.action[open] > summary::after { transform: rotate(180deg); }
+.action > summary:hover { background: #fbfbfa; }
+.action > form { padding: 0 12px 12px !important; margin: 0 !important; border: none !important; }
+.action #add-form .dropdown { bottom: auto; top: calc(100% + 4px); }
+
+#commute-box { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
+#commute-box .commute-add { margin-top: 10px; }
+#sources { margin-top: 18px; }
+
+/* Recent houses in the search dropdown */
+#suggestions .dropdown-head { padding: 8px 12px 4px; color: var(--muted); font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; cursor: default; }
+#suggestions .dropdown-head:hover { background: none; }
+#suggestions li.recent { display: flex; align-items: center; gap: 10px; }
+#suggestions .r-icon { font-size: 13px; opacity: .7; }
+#suggestions .r-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#suggestions .r-city { color: var(--muted); font-size: 12px; flex: 0 1 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#suggestions .dropdown-foot { border-top: 1px solid var(--line); margin-top: 4px; color: var(--accent); font-weight: 600; font-size: 13px; }

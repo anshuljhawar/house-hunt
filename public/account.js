@@ -178,7 +178,7 @@ const SECTION_VIEWS = {
           sub: `${h.at ? `Searched ${formatDate(h.at)} · ` : ""}${h.name ? h.label : h.label.split(",").slice(1).join(",").trim()}`,
           onRename: (v) => { h.name = v; saveHouses(); },
           actions: [
-            button("Open", () => { $("account-dialog").close(); $("address").value = h.label; showAddressClear(); setHome(h.home, h.label); }, "acct-btn primary"),
+            button("Open", () => { $("account-dialog").close(); const label = shortLabel(h.label, h.name); $("address").value = label; showAddressClear(); setHome(h.home, label); }, "acct-btn primary"),
             button("Remove", () => { state.history = state.history.filter((x) => x !== h); saveHouses(); }, "acct-btn danger"),
           ],
         });

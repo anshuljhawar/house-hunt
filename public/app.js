@@ -28,7 +28,8 @@ const state = {
   results: {},   // category id -> [{ name, address, pos, dist, marker, color }]
   zones: null,   // schools this house is zoned for (SchoolZones.lookup), or null
   errors: {},    // category id -> message
-  history: store.get("history", []),   // addresses searched before: { label, home, at }
+  history: store.get("history", []),
+  shown: {},     // category id -> how many places its list shows (the rest behind "Show more")   // addresses searched before: { label, home, at }
   sources: {},   // optional keyed sources that are set up: { google: true }
   googleDone: {},    // category id -> true once topped up from Google for this house
   loading: new Set(),  // category ids still being searched
@@ -439,10 +440,44 @@ function setHome(home, typed) {
   store.set("address", typed);
   store.set("home", home);
   history.replaceState(null, "", houseLink(home, typed));
-  $("share").hidden = false;
   rememberAddress(home, typed);
+  renderHouseCard();
   drawHome();
   refreshAll();
+  Sheet.set("half");
+}
+
+// The short name of a house for the search box and lists: your name for it, or its street.
+function shortLabel(label, name) {
+  return name || streetFromLabel(label || "");
+}
+
+// Under the search box: the house (name, full address, search area, Share), or a
+// welcome with example places when there is none yet.
+function renderHouseCard() {
+  const home = state.home;
+  $("welcome").hidden = Boolean(home);
+  $("house-card").hidden = !home;
+  $("list-title").textContent = home ? "Nearby" : "What to look for";
+  if (!home) return;
+  const saved = state.history.find((h) => h.home.lat === home.lat && h.home.lng === home.lng);
+  const label = home.address || $("address").value;
+  $("hc-name").textContent = shortLabel(label, saved && saved.name);
+  $("hc-address").textContent = saved && saved.name ? label : label.split(",").slice(1).join(",").trim() || label;
+  $("hc-address").title = label;
+}
+
+// Example places for a first visit. They open straight away, without an address
+// lookup, so they don't use up a free search.
+const EXAMPLES = [
+  { name: "Union Station, Toronto", home: { lat: 43.6453, lng: -79.3806, address: "Union Station, 65 Front Street West, Toronto, Ontario, M5J 1E6, Canada", city: "Toronto" } },
+  { name: "Granville Island, Vancouver", home: { lat: 49.2712, lng: -123.134, address: "Granville Island, Vancouver, British Columbia, V6H 3S3, Canada", city: "Vancouver" } },
+  { name: "Brooklyn Heights, New York", home: { lat: 40.6959, lng: -73.9956, address: "Brooklyn Heights, Brooklyn, New York, 11201, United States", city: "New York" } },
+];
+for (const ex of EXAMPLES) {
+  const b = el("button", { type: "button", className: "example", textContent: ex.name });
+  b.addEventListener("click", () => { $("address").value = ex.name; showAddressClear(); setHome({ ...ex.home }, ex.name); });
+  $("examples").append(b);
 }
 
 // ---------- address history ----------
@@ -498,42 +533,12 @@ function cityColor(city) {
   return CITY_COLORS[cityColorIndex[key] % CITY_COLORS.length];
 }
 
-const HISTORY_SHOWN = 3;   // the rest sit behind a "more" link
-let historyExpanded = false;
-
+// Recent houses appear in the search box's dropdown when it is empty (see showRecent);
+// all of them are in the account window.
 function renderHistory() {
-  $("history-box").hidden = state.history.length === 0;
-  const shown = state.history.slice(0, historyExpanded ? HISTORY_EXPANDED : HISTORY_SHOWN);
-  const hidden = Math.min(state.history.length, HISTORY_EXPANDED) - HISTORY_SHOWN;
-  const more = $("history-more");
-  more.hidden = hidden <= 0;
-  more.textContent = historyExpanded ? "Show fewer" : `${hidden} more`;
-  more.classList.toggle("open", historyExpanded);
-  $("history").replaceChildren(...shown.map((h) => {
-    const current = state.home && h.home.lat === state.home.lat && h.home.lng === state.home.lng;
-    const city = h.home.city || cityFromLabel(h.label);
-    const name = el("span", { className: "h-name", title: h.label }, el("span", { className: "h-street", textContent: h.name || streetFromLabel(h.label) }));
-    if (city) {
-      const tag = el("span", { className: "city-tag", textContent: city });
-      const [bg, fg] = cityColor(city);
-      tag.style.background = bg;
-      tag.style.color = fg;
-      name.append(tag);
-    }
-    name.addEventListener("click", () => { $("address").value = h.label; showAddressClear(); setHome(h.home, h.label); });
-    const remove = el("button", { type: "button", className: "cat-remove", textContent: "✕", title: "Forget this address" });
-    remove.addEventListener("click", () => {
-      state.history = state.history.filter((x) => x !== h);
-      store.set("history", state.history);
-      renderHistory();
-    });
-    return el("li", { className: current ? "current" : "" }, name, remove);
-  }));
-  if (historyExpanded) {
-    const all = el("button", { type: "button", className: "link see-all", textContent: `See all ${state.history.length} ${state.history.length === 1 ? "house" : "houses"}` });
-    all.addEventListener("click", () => openAccount("houses"));
-    $("history").append(el("li", { className: "see-all-row" }, all));
-  }
+  if (document.activeElement === $("address") && $("address").value.trim().length < 3) showRecent();
+  renderHouseCard();
+  if (typeof refreshAccountViews === "function") refreshAccountViews();
 }
 
 // A map set up while its tab is in the background can't size itself, so frame the
@@ -735,6 +740,7 @@ function layoutPins() {
 
 // Show a place picked from a list: keep it as its own pin, zoom in enough to see it.
 function showPlace(r) {
+  Sheet.set("peek");
   state.focus = r;
   state.map.zoomTo(r.pos, 15);
   layoutPins();
@@ -985,13 +991,39 @@ async function fetchSuggestions(text) {
 
 function renderSuggestions() {
   const ul = $("suggestions");
-  ul.replaceChildren(...suggestions.map((s, i) => {
-    const li = el("li", { textContent: s.label, className: i === activeSuggestion ? "active" : "" });
+  const recent = suggestions.length > 0 && suggestions[0].house;
+  const items = suggestions.map((s, i) => {
+    const li = el("li", { className: i === activeSuggestion ? "active" : "", id: `sugg-${i}` });
+    li.setAttribute("role", "option");
+    li.setAttribute("aria-selected", String(i === activeSuggestion));
+    if (s.house) {
+      li.className += " recent";
+      li.append(el("span", { className: "r-icon", textContent: "🕘" }), el("span", { className: "r-name", textContent: shortLabel(s.house.label, s.house.name) }));
+      const city = s.house.home.city || cityFromLabel(s.house.label);
+      if (city) li.append(el("span", { className: "r-city", textContent: city }));
+    } else li.textContent = s.label;
     // mousedown fires before the input loses focus
     li.addEventListener("mousedown", (e) => { e.preventDefault(); pickSuggestion(s); });
     return li;
-  }));
+  });
+  if (recent) {
+    items.unshift(el("li", { className: "dropdown-head", textContent: "Recent houses" }));
+    const all = el("li", { className: "dropdown-foot", textContent: `See all ${state.history.length} ${state.history.length === 1 ? "house" : "houses"}` });
+    all.addEventListener("mousedown", (e) => { e.preventDefault(); hideSuggestions(); $("address").blur(); openAccount("houses"); });
+    items.push(all);
+  }
+  ul.replaceChildren(...items);
   ul.hidden = suggestions.length === 0;
+  $("address").setAttribute("aria-expanded", String(!ul.hidden));
+  if (activeSuggestion >= 0) $("address").setAttribute("aria-activedescendant", `sugg-${activeSuggestion}`);
+  else $("address").removeAttribute("aria-activedescendant");
+}
+
+// The last few houses, shown when the search box is empty and has focus.
+function showRecent() {
+  suggestions = state.history.slice(0, 6).map((h) => ({ house: h }));
+  activeSuggestion = -1;
+  renderSuggestions();
 }
 
 function hideSuggestions() {
@@ -1002,9 +1034,17 @@ function hideSuggestions() {
 }
 
 function pickSuggestion(s) {
+  hideSuggestions();
+  if (s.house) {
+    const label = shortLabel(s.house.label, s.house.name);
+    $("address").value = label;
+    showAddressClear();
+    $("address").blur();
+    setHome(s.house.home, label);
+    return;
+  }
   $("address").value = s.label;
   showAddressClear();
-  hideSuggestions();
   setHome({ lat: s.lat, lng: s.lng, address: s.label, city: s.city }, s.label);
 }
 
@@ -1190,7 +1230,8 @@ $("address-clear").addEventListener("click", () => {
   showAddressClear();
   clearHome();
   history.replaceState(null, "", location.pathname);
-  $("share").hidden = true;
+  renderHouseCard();
+  if (state.map) state.map.showStart();
   $("address").focus();
 });
 
@@ -1198,7 +1239,7 @@ $("address").addEventListener("input", () => {
   showAddressClear();
   clearTimeout(suggestTimer);
   const text = $("address").value.trim();
-  if (text.length < 3) { hideSuggestions(); return; }
+  if (text.length < 3) { hideSuggestions(); if (!text) showRecent(); return; }
   suggestTimer = setTimeout(() => fetchSuggestions(text), 250);
 });
 
@@ -1218,6 +1259,7 @@ $("address").addEventListener("keydown", (e) => {
 });
 
 $("address").addEventListener("blur", hideSuggestions);
+$("address").addEventListener("focus", () => { if (!$("address").value.trim()) showRecent(); });
 
 // ---------- sidebar ----------
 
@@ -1229,6 +1271,7 @@ function renderCategories() {
     const list = state.results[cat.id];
     const error = state.errors[cat.id];
     const toggle = el("input", { type: "checkbox", checked: cat.enabled, title: "Show on map" });
+    toggle.setAttribute("aria-label", `Show ${cat.label} on the map`);
     toggle.addEventListener("change", () => toggleCategory(cat, toggle.checked));
 
     const badge = el("span", { className: "badge", textContent: cat.icon });
@@ -1238,25 +1281,28 @@ function renderCategories() {
 
     const open = Boolean(state.open[cat.id]) && cat.enabled;
     const toggleList = () => { state.open[cat.id] = !state.open[cat.id]; renderCategories(); };
-    const name = el("span", { className: "cat-name", textContent: cat.label, title: "Show / hide the list" });
-    name.addEventListener("click", toggleList);
+    const name = el("span", { className: "cat-name", textContent: cat.label, title: cat.enabled ? "Show / hide the list" : "" });
+    name.addEventListener("click", () => { if (cat.enabled) toggleList(); else { toggle.checked = true; toggleCategory(cat, true); } });
     const chevron = el("button", { type: "button", className: `chevron${open ? " open" : ""}`, title: open ? "Hide the list" : "Show the list" });
     chevron.setAttribute("aria-expanded", String(open));
+    chevron.setAttribute("aria-label", `${open ? "Hide" : "Show"} the ${cat.label} list`);
     chevron.disabled = !cat.enabled;
     chevron.addEventListener("click", toggleList);
 
-    const count = el("span", { className: "cat-count", textContent: state.loading.has(cat.id) ? "searching…" : error ? "!" : list ? String(list.length) : "" });
-    const remove = el("button", { type: "button", className: "cat-remove", textContent: "✕", title: `Remove ${cat.label}` });
-    remove.addEventListener("click", () => removeCategory(cat));
+    const loading = state.loading.has(cat.id);
+    const count = loading
+      ? el("span", { className: "cat-count loading-pill", title: "Searching…" })
+      : el("span", { className: `cat-count${error ? " error" : ""}`, textContent: error ? "!" : list ? String(list.length) : "", title: error ? `Search failed: ${error}` : "" });
+    if (loading) count.setAttribute("aria-label", "Searching");
 
-    const li = el("li", { className: "cat" }, el("div", { className: "cat-head" }, toggle, badge, name, count, chevron, remove));
+    const li = el("li", { className: `cat${cat.enabled ? "" : " off"}` }, el("div", { className: "cat-head" }, el("label", { className: "cat-toggle" }, toggle), badge, name, count, chevron));
 
     const closest = state.routes[cat.id]?.place;
     if (closest && cat.enabled) {
       const line = el("div", { className: "closest", title: "Show on map" },
         el("span", { className: "closest-name", textContent: `Closest: ${closest.name}` }),
         el("span", { className: "closest-drive", textContent: `🚗 ${formatDrive(closest.drive)}` }));
-      line.addEventListener("click", () => { state.routes[cat.id].line.fit(); closest.marker.openPopup(); });
+      line.addEventListener("click", () => { Sheet.set("peek"); state.routes[cat.id].line.fit(); closest.marker.openPopup(); });
       li.append(line);
     }
 
@@ -1296,7 +1342,8 @@ function renderCategories() {
           places.append(el("li", { className: "google-more-row" }, more));
         }
       }
-      for (const r of list) {
+      const limit = state.shown[cat.id] || 20;
+      for (const r of list.slice(0, limit)) {
         const dot = el("span", { className: "dot" });
         dot.style.background = r.color;
         const label = el("span", { className: "p-name" }, dot, r.name);
@@ -1304,7 +1351,15 @@ function renderCategories() {
         if (cat.ratings) item.append(SchoolRatings.chip(r.rating));
         item.append(el("span", { className: "p-dist", textContent: placeDistance(r), title: r.drive || r.road ? "by road" : "in a straight line" }));
         item.addEventListener("click", () => showPlace(r));
+        item.tabIndex = 0;
+        item.setAttribute("role", "button");
+        item.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showPlace(r); } });
         places.append(item);
+      }
+      if (list.length > limit) {
+        const more = el("button", { type: "button", className: "text-btn show-more", textContent: `Show ${Math.min(50, list.length - limit)} more (${list.length - limit} left)` });
+        more.addEventListener("click", () => { state.shown[cat.id] = limit + 50; renderCategories(); });
+        places.append(el("li", { className: "show-more-row" }, more));
       }
       li.append(places);
     }
@@ -1484,7 +1539,7 @@ $("reset-list").addEventListener("click", () => {
   if (state.home) refreshAll();
 });
 
-$("history-more").addEventListener("click", () => { historyExpanded = !historyExpanded; renderHistory(); });
+$("manage-cats").addEventListener("click", () => openAccount("categories"));
 
 for (const id of ["radius", "unit"]) {
   $(id).addEventListener("change", () => {
@@ -1517,7 +1572,6 @@ async function init() {
     $("address").value = shared.typed;
     showAddressClear();
     setHome(shared.home, shared.typed);
-    renderHistory();
     return;
   }
   const home = store.get("home", null);
@@ -1526,11 +1580,11 @@ async function init() {
   if ($("address").value && home) {
     state.home = home;
     history.replaceState(null, "", houseLink(home, $("address").value));
-    $("share").hidden = false;
     drawHome();
     refreshAll();
   }
-  renderHistory();
+  renderHouseCard();
+  Sheet.refresh();
 }
 
 init();
