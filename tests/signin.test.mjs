@@ -1,7 +1,7 @@
 // The Worker's sign-in check (Firebase ID tokens) and the free-search counter.
 import test from "node:test";
 import assert from "node:assert";
-import { verifyIdToken, searchAllowance } from "../worker/index.js";
+import { verifyIdToken, searchAllowance, forgetOldSearches } from "../worker/index.js";
 
 const PROJECT = "house-hunt-test";
 const alg = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
@@ -35,7 +35,13 @@ test("a valid token gives the user id; wrong project, expiry, key or signature g
 
 const memory = () => {
   const m = new Map();
-  return { get: async (k) => m.get(k), put: async (k, v) => { m.set(k, v); } };
+  return {
+    m,
+    get: async (k) => m.get(k),
+    put: async (k, v) => { m.set(k, v); },
+    delete: async (keys) => { for (const k of [].concat(keys)) m.delete(k); },
+    list: async ({ prefix = "" } = {}) => new Map([...m].filter(([k]) => k.startsWith(prefix))),
+  };
 };
 
 test("five different places are free, repeats don't count, the sixth is refused", async () => {
@@ -51,4 +57,25 @@ test("a network gets 20 places in 30 days, whatever the browser", async () => {
   assert.strictEqual((await searchAllowance(s, "fresh", "ip1", "p99", now)).ok, false);
   assert.strictEqual((await searchAllowance(s, "fresh", "ip1", "p0", now)).ok, true);        // already seen here
   assert.strictEqual((await searchAllowance(s, "fresh", "ip1", "p98", now + 31 * 86400e3)).ok, true);
+});
+
+test("the counter keeps only hashes, never the address, IP or browser id", async () => {
+  const s = memory();
+  await searchAllowance(s, "browser-123456", "203.0.113.7", "43.6453,-79.3806", now);
+  const stored = JSON.stringify([...s.m]);
+  for (const secret of ["browser-123456", "203.0.113.7", "43.6453", "-79.3806"]) assert.ok(!stored.includes(secret), secret);
+});
+
+test("browsers and networks with no search for 30 days are deleted, old unhashed records too", async () => {
+  const s = memory();
+  await s.put("v:old-browser", ["43.1,-79.1"]);
+  await s.put("ip:203.0.113.7", [{ place: "43.1,-79.1", at: now }]);
+  await searchAllowance(s, "a", "ip1", "p1", now);
+  await searchAllowance(s, "b", "ip2", "p2", now + 20 * 86400e3);
+  await forgetOldSearches(s, now + 31 * 86400e3);
+  const keys = [...s.m.keys()].filter((k) => k !== "salt");
+  assert.strictEqual(keys.length, 2);   // only b's browser and network are left
+  assert.ok(keys.every((k) => k.startsWith("vh:") || k.startsWith("nh:")));
+  // a browser forgotten after 30 days starts again
+  assert.strictEqual((await searchAllowance(s, "a", "ip1", "p9", now + 31 * 86400e3)).left, 4);
 });

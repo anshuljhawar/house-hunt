@@ -171,7 +171,7 @@
           <a href="data/ATTRIBUTION.txt" target="_blank" rel="noopener">Full credits</a>.</p>
         <p><b>Privacy.</b> There are no ads or tracking. After a few free house searches you're asked to sign in
           with Google or an emailed link (through Google's Firebase); your email address is kept to know you're signed in, and once signed in your recent addresses, categories, commute and pinned places are saved to your account so they follow you between devices (delete them any time from your profile). To count
-          the free searches, this site's server remembers the places searched from your browser and network, without your name. To find an address, what you type is sent
+          the free searches, this site's server keeps scrambled codes (one-way hashes) for your browser, your network and the places searched, never the addresses or your IP address themselves, and deletes them after 30 days without a search. To find an address, what you type is sent
           to Photon (sometimes straight from your browser) and Nominatim; to work out drive times, the house's location is sent to OSRM, and for transit times, the house and your saved commute places go to Transitous; the map
           comes from Google (or OpenStreetMap). Requests pass through this site's server, which keeps no
           record of them. Your recent addresses, categories, commute places and pinned places are saved only in this browser.</p>

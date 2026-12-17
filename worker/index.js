@@ -44,6 +44,7 @@ const MAP_DAILY_CAP = 300;
 const GOOGLE_DAILY_CAP = 150;   // requests, so 75–150 clicks
 const FREE_SEARCHES = 5;         // different house addresses per browser before signing in
 const FREE_SEARCHES_PER_IP = 20; // per network in 30 days, so clearing the browser doesn't reset it
+const SEARCH_MEMORY_DAYS = 30;   // a browser or network with no search for this long is forgotten
 const MAX_SAVED_BYTES = 1000000;  // one person's saved things, as JSON
 const FIREBASE_KEYS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 
@@ -305,34 +306,80 @@ export class DailyCounts {
     const amount = Number(q.get("amount")) || 1, cap = Number(q.get("cap")) || 0;
     if (used + amount > cap) return new Response("no");
     await this.storage.put(key, used + amount);
-    if ((await this.storage.get("cleaned")) !== day) {   // drop earlier days once a day
-      const old = [...(await this.storage.list({ end: day })).keys()].filter((k) => /^\d{4}-\d\d-\d\d:/.test(k));
-      if (old.length) await this.storage.delete(old);
-      await this.storage.put("cleaned", day);
-    }
+    await this.cleanOnceADay(day);
     return new Response("ok");
+  }
+
+  // Once a day: drop earlier days' counts, and forget browsers and networks that
+  // haven't searched for SEARCH_MEMORY_DAYS.
+  async cleanOnceADay(day) {
+    // The first time after hashing came in, delete the old unhashed records straight away.
+    const hashedSince = await this.storage.get("hashedSince");
+    if ((await this.storage.get("cleaned")) === day && hashedSince) return;
+    if (!hashedSince) await this.storage.put("hashedSince", day);
+    const old = [...(await this.storage.list({ end: day })).keys()].filter((k) => /^\d{4}-\d\d-\d\d:/.test(k));
+    if (old.length) await this.storage.delete(old);
+    await forgetOldSearches(this.storage, Date.now());
+    await this.storage.put("cleaned", day);
   }
 
   // Counts a house search by an anonymous visitor: free if this browser has searched
   // that place before, or has searched fewer than FREE_SEARCHES places (and its network
   // fewer than FREE_SEARCHES_PER_IP in the last 30 days).
   async search(q) {
-    return searchAllowance(this.storage, q.get("visitor"), q.get("ip"), q.get("place"), Date.now());
+    const result = await searchAllowance(this.storage, q.get("visitor"), q.get("ip"), q.get("place"), Date.now());
+    await this.cleanOnceADay(new Date().toISOString().slice(0, 10));
+    return result;
   }
 }
 
+// The free-search counter keeps no addresses, IP addresses or browser ids, only
+// salted hashes of them: enough to tell "the same place again" or "the same network",
+// not to say which place or network it was. The salt is made once, at random, and
+// never leaves this storage.
+async function hashed(storage, text) {
+  let salt = await storage.get("salt");
+  if (!salt) {
+    salt = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    await storage.put("salt", salt);
+  }
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt}|${text}`));
+  return [...new Uint8Array(digest).slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 async function searchAllowance(storage, visitor, ip, place, now) {
-  const vkey = `v:${visitor}`, ikey = `ip:${ip}`;
-  const mine = (await storage.get(vkey)) || [];
-  if (mine.includes(place)) return { ok: true, left: Math.max(0, FREE_SEARCHES - mine.length) };
-  const network = ((await storage.get(ikey)) || []).filter((e) => now - e.at < 30 * 86400e3);
-  const seenHere = network.some((e) => e.place === place);
+  const fresh = (e) => now - e.at < SEARCH_MEMORY_DAYS * 86400e3;
+  const vkey = `vh:${await hashed(storage, `v:${visitor}`)}`, ikey = `nh:${await hashed(storage, `ip:${ip}`)}`;
+  const spot = await hashed(storage, `p:${place}`);
+  const saved = await storage.get(vkey);
+  const mine = saved && fresh(saved) ? saved.places : [];
+  const network = ((await storage.get(ikey)) || []).filter(fresh);
+  if (mine.includes(spot)) {
+    await storage.put(vkey, { places: mine, at: now });
+    return { ok: true, left: Math.max(0, FREE_SEARCHES - mine.length) };
+  }
+  const seenHere = network.some((e) => e.place === spot);
   if (mine.length >= FREE_SEARCHES || (!seenHere && network.length >= FREE_SEARCHES_PER_IP)) return { ok: false, left: 0 };
-  mine.push(place);
-  if (!seenHere) network.push({ place, at: now });
-  await storage.put(vkey, mine);
+  mine.push(spot);
+  if (!seenHere) network.push({ place: spot, at: now });
+  await storage.put(vkey, { places: mine, at: now });
   await storage.put(ikey, network);
   return { ok: true, left: FREE_SEARCHES - mine.length };
+}
+
+// Deletes browsers and networks with no search in SEARCH_MEMORY_DAYS, and the
+// unhashed records kept before this was hashed.
+async function forgetOldSearches(storage, now) {
+  const cutoff = now - SEARCH_MEMORY_DAYS * 86400e3;
+  const gone = [];
+  for (const prefix of ["vh:", "nh:", "v:", "ip:"]) {
+    for (const [key, value] of await storage.list({ prefix })) {
+      if (prefix === "v:" || prefix === "ip:") gone.push(key);
+      else if (prefix === "vh:" ? value.at < cutoff : value.every((e) => e.at < cutoff)) gone.push(key);
+      else if (prefix === "nh:" && value.some((e) => e.at < cutoff)) await storage.put(key, value.filter((e) => e.at >= cutoff));
+    }
+  }
+  for (let i = 0; i < gone.length; i += 128) await storage.delete(gone.slice(i, i + 128));   // at most 128 keys a call
 }
 
 // Uses up `amount` of today's allowance for `name`; false once the cap is reached.
@@ -519,4 +566,4 @@ export default {
   },
 };
 
-export { legsToRoutes, tableToDistances, summariseTrips, decodePolyline, verifyIdToken, searchAllowance };
+export { legsToRoutes, tableToDistances, summariseTrips, decodePolyline, verifyIdToken, searchAllowance, forgetOldSearches };

@@ -96,7 +96,10 @@ places don't count). After that the page asks the visitor to sign in with Google
 or an emailed link (Firebase Auth), and the Worker checks the Firebase ID token
 itself. The `DAILY` Durable Object remembers which places each browser has
 searched, and also allows 20 per network in 30 days, so clearing the browser
-doesn't start over. The Firebase code is only downloaded by visitors who sign in.
+doesn't start over. It stores only salted SHA-256 hashes of the browser id, the
+network (IPv4 address or IPv6 /64) and the place, never the values themselves;
+the salt is random and kept only in that Durable Object. A browser or network
+with no search for 30 days is deleted in the once-a-day cleanup. The Firebase code is only downloaded by visitors who sign in.
 In the Firebase console, turn on the Google and Email link providers, and add
 your site's address under Authentication → Settings → Authorized domains.
 Without the key, searches are unlimited and there is no sign-in.
