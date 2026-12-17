@@ -11,13 +11,25 @@
   "name": "house-hunt",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
+  // The public address. Cloudflare creates the DNS records and certificate itself;
+  // workers_dev keeps the house-hunt.*.workers.dev address working too (wrangler
+  // turns it off once routes are listed unless it is set).
+  "routes": [
+    { "pattern": "househunt.pro", "custom_domain": true },
+    { "pattern": "www.househunt.pro", "custom_domain": true }
+  ],
+  "workers_dev": true,
+  "preview_urls": true,
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    // Only the API runs the Worker; pages and data files are served free without it.
-    "run_worker_first": ["/api/*"]
+    // Only the API and the page itself run the Worker (the page so www and workers.dev
+    // can redirect to CANONICAL_HOST); data files are served free without it.
+    "run_worker_first": ["/api/*", "/", "/index.html"]
   },
   "vars": {
+    // The site's one public address; www and workers.dev pages redirect here.
+    "CANONICAL_HOST": "househunt.pro",
     // Off switches: list any of suggest, geocode, routes, transit, google, map (comma separated)
     // to stop using that service, e.g. if its operator asks. Redeploy to apply.
     "DISABLE": "",

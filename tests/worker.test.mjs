@@ -44,3 +44,16 @@ test("transit trips are summarised fastest first, with walking added up", () => 
   assert.strictEqual(walkOnly, null);
   assert.strictEqual(summariseTrips({ direct: [{ duration: 600, legs: [{ mode: "WALK" }] }] }).walkOnly, 10);
 });
+
+test("other addresses of the site redirect to the main one, keeping path and query", async () => {
+  const { canonicalRedirect } = await import("../worker/index.js");
+  const go = (u) => canonicalRedirect(new URL(u), "househunt.pro");
+  assert.strictEqual(go("https://www.househunt.pro/?a=1"), "https://househunt.pro/?a=1");
+  assert.strictEqual(go("https://house-hunt.someone.workers.dev/"), "https://househunt.pro/");
+  assert.strictEqual(go("http://househunt.pro/index.html"), "https://househunt.pro/index.html");
+  assert.strictEqual(go("https://househunt.pro/"), null);                              // already there
+  assert.strictEqual(go("https://www.househunt.pro/api/suggest?q=x"), null);           // API answers where asked
+  assert.strictEqual(go("https://abc123-house-hunt.someone.workers.dev/"), null);      // version previews stay
+  assert.strictEqual(go("http://localhost:4317/"), null);
+  assert.strictEqual(canonicalRedirect(new URL("https://www.househunt.pro/"), ""), null); // switched off
+});

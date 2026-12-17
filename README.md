@@ -21,7 +21,7 @@ Zoomed out, nearby pins of one category combine into a bubble with the count
 Save the places you travel to often, like work or school, and each house also shows
 the **commute**: the drive, and a public transit trip arriving at 8:30 on a weekday.
 
-Live at https://house-hunt.anshuljhawar.workers.dev. It is free to run: built
+Live at https://househunt.pro. It is free to run: built
 on open data and Cloudflare's free plan, with no paid service required.
 
 ## How it works

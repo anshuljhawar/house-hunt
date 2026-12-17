@@ -558,12 +558,27 @@ async function handleApi(request, env, ctx, url) {
   }
 }
 
+// Where a page request on another address of this site should go: www.<site> and the
+// Worker's own house-hunt.<account>.workers.dev move permanently to https://<site>, same
+// path and query. Version preview addresses (<version>-house-hunt...) and localhost stay.
+function canonicalRedirect(url, canonicalHost) {
+  if (!canonicalHost || url.pathname.startsWith("/api/")) return null;
+  const host = url.hostname;
+  const isWww = host === `www.${canonicalHost}`;
+  const isWorkersDev = host.startsWith("house-hunt.") && host.endsWith(".workers.dev");
+  const isPlainHttp = host === canonicalHost && url.protocol === "http:";
+  if (!isWww && !isWorkersDev && !isPlainHttp) return null;
+  return `https://${canonicalHost}${url.pathname}${url.search}`;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const moved = canonicalRedirect(url, env.CANONICAL_HOST);
+    if (moved) return Response.redirect(moved, 301);
     if (url.pathname.startsWith("/api/")) return handleApi(request, env, ctx, url);
     return env.ASSETS.fetch(request);
   },
 };
 
-export { legsToRoutes, tableToDistances, summariseTrips, decodePolyline, verifyIdToken, searchAllowance, forgetOldSearches };
+export { canonicalRedirect, legsToRoutes, tableToDistances, summariseTrips, decodePolyline, verifyIdToken, searchAllowance, forgetOldSearches };
