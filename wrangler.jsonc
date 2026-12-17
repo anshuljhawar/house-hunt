@@ -6,6 +6,7 @@
   // Optional keys are secrets, never in this file (locally they go in .dev.vars):
   //   npx wrangler secret put GOOGLE_MAPS_KEY   Google map (browser key, restricted to your site)
   //   npx wrangler secret put GOOGLE_KEY        "Search Google too" button (Places API)
+  //   npx wrangler secret put FIREBASE_API_KEY  sign-in after the free searches (Firebase web API key)
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "house-hunt",
   "main": "worker/index.js",
@@ -19,7 +20,11 @@
   "vars": {
     // Off switches: list any of suggest, geocode, routes, transit, google, map (comma separated)
     // to stop using that service, e.g. if its operator asks. Redeploy to apply.
-    "DISABLE": ""
+    "DISABLE": "",
+    // Firebase project for sign-in (identifiers, not keys). Sign-in and the free-search
+    // limit switch on only when the FIREBASE_API_KEY secret is set too.
+    "FIREBASE_PROJECT_ID": "house-hunt-516423",
+    "FIREBASE_APP_ID": "1:116788169602:web:f6c6709aa7a532a0085d9b"
   },
   // Per-visitor limits: requests per 60 seconds from one IP address.
   "ratelimits": [

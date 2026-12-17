@@ -18,7 +18,7 @@
   <meta property="og:image:alt" content="House Hunt: a house on a map with nearby schools, groceries and transit pins">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=67">
+  <link rel="stylesheet" href="style.css?v=68">
 </head>
 <body>
   <aside id="sidebar">
@@ -59,6 +59,7 @@
     </div>
 
     <p id="status" role="status"></p>
+    <p id="account" class="hint" hidden></p>
     <p id="sources" class="hint"></p>
 
     <div id="commute-box">
@@ -137,7 +138,9 @@
           Address search: <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a> and
           <a href="https://nominatim.org" target="_blank" rel="noopener">Nominatim</a>.
           <a href="data/ATTRIBUTION.txt" target="_blank" rel="noopener">Full credits</a>.</p>
-        <p><b>Privacy.</b> There are no accounts, ads or tracking. To find an address, what you type is sent
+        <p><b>Privacy.</b> There are no ads or tracking. After a few free house searches you're asked to sign in
+          with Google or an emailed link (through Google's Firebase); only your email address is kept, to know you're signed in. To count
+          the free searches, this site's server remembers the places searched from your browser and network, without your name. To find an address, what you type is sent
           to Photon (sometimes straight from your browser) and Nominatim; to work out drive times, the house's location is sent to OSRM, and for transit times, the house and your saved commute places go to Transitous; the map
           comes from Google (or OpenStreetMap). Requests pass through this site's server, which keeps no
           record of them. Your recent addresses, categories, commute places and pinned places are saved only in this browser.</p>
@@ -151,13 +154,28 @@
     <div id="map"></div>
   </main>
 
+  <dialog id="signin" aria-labelledby="signin-title">
+    <form method="dialog" class="signin-close"><button class="link" aria-label="Close">✕</button></form>
+    <h2 id="signin-title">Sign in to keep searching</h2>
+    <p id="signin-why">House Hunt is free. After a few searches we ask you to sign in, so the free map and search allowances last for everyone.</p>
+    <button type="button" id="signin-google" class="signin-google">Continue with Google</button>
+    <p class="signin-or">or get a sign-in link by email</p>
+    <form id="signin-email-form">
+      <input id="signin-email" type="email" autocomplete="email" placeholder="you@example.com" required>
+      <button type="submit">Send link</button>
+    </form>
+    <p id="signin-note" class="hint" role="status"></p>
+    <p class="hint">We keep only your email address, to know you're signed in. No ads, no emails from us.</p>
+  </dialog>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="maps.js?v=67"></script>
-  <script src="places.js?v=67"></script>
-  <script src="categories.js?v=67"></script>
-  <script src="schools.js?v=67"></script>
-  <script src="zones.js?v=67"></script>
-  <script src="groups.js?v=67"></script>
-  <script src="app.js?v=67"></script>
+  <script src="maps.js?v=68"></script>
+  <script src="places.js?v=68"></script>
+  <script src="categories.js?v=68"></script>
+  <script src="schools.js?v=68"></script>
+  <script src="zones.js?v=68"></script>
+  <script src="groups.js?v=68"></script>
+  <script src="auth.js?v=68"></script>
+  <script src="app.js?v=68"></script>
 </body>
 </html>

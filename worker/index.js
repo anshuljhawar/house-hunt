@@ -11,6 +11,10 @@
 //   /api/transit   weekday-morning public transit trip between two points (Transitous)
 //   /api/places    on request only: extra places from Google Places
 //
+// House searches are free up to FREE_SEARCHES different addresses; after that the page
+// asks the visitor to sign in (Firebase Auth: Google or an emailed link). The check is
+// made here, so it only switches on once FIREBASE_API_KEY is set.
+//
 // Every service is called on the visitor's behalf, so this Worker is where their
 // usage rules are kept: an identifying User-Agent, caching where it is allowed (and
 // required, for Nominatim), a per-visitor rate limit, and an off switch for each
@@ -37,6 +41,9 @@ const GOOGLE_MAX_PAGES = 2;   // 20 places per page; each page is one billable r
 // no quota is set in Google Cloud: 10,000 map loads and 5,000 text searches a month.
 const MAP_DAILY_CAP = 300;
 const GOOGLE_DAILY_CAP = 150;   // requests, so 75–150 clicks
+const FREE_SEARCHES = 5;         // different house addresses per browser before signing in
+const FREE_SEARCHES_PER_IP = 20; // per network in 30 days, so clearing the browser doesn't reset it
+const FIREBASE_KEYS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 
 // How long answers are kept in Cloudflare's cache. Google results are never kept:
 // its terms forbid storing names and addresses.
@@ -252,7 +259,9 @@ export class DailyCounts {
   constructor(state) { this.storage = state.storage; }
 
   async fetch(request) {
-    const q = new URL(request.url).searchParams;
+    const url = new URL(request.url);
+    if (url.pathname === "/search") return Response.json(await this.search(url.searchParams));
+    const q = url.searchParams;
     const day = new Date().toISOString().slice(0, 10);
     const key = `${day}:${q.get("name")}`;
     const used = (await this.storage.get(key)) || 0;
@@ -260,12 +269,33 @@ export class DailyCounts {
     if (used + amount > cap) return new Response("no");
     await this.storage.put(key, used + amount);
     if ((await this.storage.get("cleaned")) !== day) {   // drop earlier days once a day
-      const old = [...(await this.storage.list()).keys()].filter((k) => k.includes(":") && !k.startsWith(day));
+      const old = [...(await this.storage.list({ end: day })).keys()].filter((k) => /^\d{4}-\d\d-\d\d:/.test(k));
       if (old.length) await this.storage.delete(old);
       await this.storage.put("cleaned", day);
     }
     return new Response("ok");
   }
+
+  // Counts a house search by an anonymous visitor: free if this browser has searched
+  // that place before, or has searched fewer than FREE_SEARCHES places (and its network
+  // fewer than FREE_SEARCHES_PER_IP in the last 30 days).
+  async search(q) {
+    return searchAllowance(this.storage, q.get("visitor"), q.get("ip"), q.get("place"), Date.now());
+  }
+}
+
+async function searchAllowance(storage, visitor, ip, place, now) {
+  const vkey = `v:${visitor}`, ikey = `ip:${ip}`;
+  const mine = (await storage.get(vkey)) || [];
+  if (mine.includes(place)) return { ok: true, left: Math.max(0, FREE_SEARCHES - mine.length) };
+  const network = ((await storage.get(ikey)) || []).filter((e) => now - e.at < 30 * 86400e3);
+  const seenHere = network.some((e) => e.place === place);
+  if (mine.length >= FREE_SEARCHES || (!seenHere && network.length >= FREE_SEARCHES_PER_IP)) return { ok: false, left: 0 };
+  mine.push(place);
+  if (!seenHere) network.push({ place, at: now });
+  await storage.put(vkey, mine);
+  await storage.put(ikey, network);
+  return { ok: true, left: FREE_SEARCHES - mine.length };
 }
 
 // Uses up `amount` of today's allowance for `name`; false once the cap is reached.
@@ -276,6 +306,54 @@ async function spend(env, name, amount, cap) {
   const params = new URLSearchParams({ name, amount: String(amount), cap: String(cap) });
   return (await (await stub.fetch(`https://daily.counts/?${params}`)).text()) === "ok";
 }
+
+// ---------- sign-in ----------
+
+const b64url = (text) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(text.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
+const jsonPart = (text) => JSON.parse(new TextDecoder().decode(b64url(text)));
+
+// Google's public keys for Firebase sign-in tokens; they change every few hours.
+async function firebaseKeys() {
+  const res = await fetch(FIREBASE_KEYS_URL, { cf: { cacheTtl: 3600, cacheEverything: true } });
+  return (await res.json()).keys || [];
+}
+
+// The signed-in user's id if `token` is a valid Firebase ID token for this project, else null.
+async function verifyIdToken(token, projectId, keys, now = Date.now() / 1000) {
+  try {
+    const [h, p, sig] = String(token).split(".");
+    const header = jsonPart(h), claims = jsonPart(p);
+    if (header.alg !== "RS256" || claims.aud !== projectId || claims.iss !== `https://securetoken.google.com/${projectId}`) return null;
+    if (!(claims.exp > now) || !(claims.iat <= now + 300) || !claims.sub) return null;
+    const jwk = keys.find((k) => k.kid === header.kid);
+    if (!jwk) return null;
+    const alg = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
+    const key = await crypto.subtle.importKey("jwk", jwk, alg, false, ["verify"]);
+    const ok = await crypto.subtle.verify(alg, key, b64url(sig), new TextEncoder().encode(`${h}.${p}`));
+    return ok ? claims.sub : null;
+  } catch {
+    return null;
+  }
+}
+
+// IPv6 visitors get a whole /64 each, so count the network rather than the address.
+const ipNetwork = (ip) => (ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip);
+
+// May this house search go ahead? `left` is how many free searches remain (null once signed in).
+async function searchGate(request, env, result) {
+  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  if (token && (await verifyIdToken(token, env.FIREBASE_PROJECT_ID, await firebaseKeys()))) return { ok: true, left: null };
+  if (!env.DAILY) return { ok: true, left: null };
+  const ip = ipNetwork(request.headers.get("CF-Connecting-IP") || "unknown");
+  const id = request.headers.get("X-Visitor") || "";
+  const visitor = /^[\w-]{8,64}$/.test(id) ? id : `ip-${ip}`;
+  const place = `${result.lat.toFixed(4)},${result.lng.toFixed(4)}`;
+  const stub = env.DAILY.get(env.DAILY.idFromName("site"));
+  const params = new URLSearchParams({ visitor, ip, place });
+  return (await stub.fetch(`https://daily.counts/search?${params}`)).json();
+}
+
+const signupOn = (env) => Boolean(env.FIREBASE_API_KEY && env.FIREBASE_PROJECT_ID);
 
 // ---------- the request handler ----------
 
@@ -302,6 +380,15 @@ async function handleApi(request, env, ctx, url) {
       google: Boolean(env.GOOGLE_KEY) && !disabled(env, "google"),
       mapsKey,
       disabled: String(env.DISABLE || ""),
+      // Firebase's web settings are not secret (the page has to have them), but are kept
+      // out of the repository like the other keys.
+      firebase: signupOn(env) ? {
+        apiKey: env.FIREBASE_API_KEY,
+        authDomain: `${env.FIREBASE_PROJECT_ID}.firebaseapp.com`,
+        projectId: env.FIREBASE_PROJECT_ID,
+        appId: env.FIREBASE_APP_ID || undefined,
+      } : null,
+      freeSearches: FREE_SEARCHES,
     });
   }
 
@@ -331,7 +418,14 @@ async function handleApi(request, env, ctx, url) {
     if (!endpoint.cache) return json(await endpoint.run(q, env));
     const key = [...q.entries()].sort().map(([k, v]) => `${k}=${v}`).join("&");
     const { body, hit } = await cached(ctx, name, key, () => endpoint.run(q, env));
-    return json(body, 200, { "X-Cache": hit ? "hit" : "miss" });
+    const headers = { "X-Cache": hit ? "hit" : "miss" };
+    // A house search (not a commute or pinned place) counts towards the free searches.
+    if (name === "geocode" && body.result && request.headers.get("X-Search") === "house" && signupOn(env)) {
+      const gate = await searchGate(request, env, body.result);
+      if (!gate.ok) return json({ error: `You've used your ${FREE_SEARCHES} free searches. Sign in (free) with Google or your email to keep searching.`, signin: true }, 401);
+      return json({ ...body, searchesLeft: gate.left }, 200, headers);
+    }
+    return json(body, 200, headers);
   } catch (err) {
     return json({ error: err.message }, err.status || 502);   // the page reports this and carries on
   }
@@ -345,4 +439,4 @@ export default {
   },
 };
 
-export { legsToRoutes, tableToDistances, summariseTrips };
+export { legsToRoutes, tableToDistances, summariseTrips, verifyIdToken, searchAllowance };

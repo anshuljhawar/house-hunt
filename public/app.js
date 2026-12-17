@@ -119,15 +119,20 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // The few live lookups go through the Worker (worker/index.js), which adds the keys,
 // caches what may be cached, and limits how fast any one visitor can call.
-async function api(path, params) {
+async function api(path, params, headers = {}) {
   let res;
   try {
-    res = await fetch(`/api/${path}?${new URLSearchParams(params)}`);
+    res = await fetch(`/api/${path}?${new URLSearchParams(params)}`, { headers });
   } catch {
     throw new Error("couldn't reach House Hunt. Check your internet connection and try again.");
   }
   let body = null;
   try { body = await res.json(); } catch { /* not JSON */ }
+  if (res.status === 401 && body && body.signin) {
+    const err = new Error(body.error);
+    err.signin = true;
+    throw err;
+  }
   if (!res.ok) {
     // The Worker's own answers (limits, caps, switched-off services) are written for
     // people; an outside service's failure is passed through raw, so say it plainly.
@@ -141,6 +146,18 @@ async function api(path, params) {
 async function geocode(address) {
   const { result } = await api("geocode", { q: address });
   return result;   // { lat, lng, address, city } or null
+}
+
+// A house search, which counts towards the free searches until the visitor signs in.
+async function geocodeHouse(address) {
+  let visitor = store.get("visitor", "");
+  if (!visitor) { visitor = crypto.randomUUID(); store.set("visitor", visitor); }
+  const headers = { "X-Search": "house", "X-Visitor": visitor };
+  const token = await Auth.token();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const body = await api("geocode", { q: address }, headers);
+  if (typeof body.searchesLeft === "number") { state.searchesLeft = body.searchesLeft; renderAccount(); }
+  return body.result;
 }
 
 async function findPlaces(cat, home, radius) {
@@ -260,13 +277,70 @@ async function searchAddress() {
   hideSuggestions();
   setStatus("Finding address…");
   try {
-    const home = await geocode(address);
+    const home = await geocodeHouse(address);
     if (!home) { setStatus("Couldn't find that address in Canada or the US. Try adding the city, state or province, or postal code.", true); return; }
     setHome(home, address);
   } catch (err) {
+    if (err.signin) { state.searchesLeft = 0; renderAccount(); setStatus(err.message, true); openSignIn(address); return; }
     setStatus(`Address lookup failed: ${err.message}`, true);
   }
 }
+
+// ---------- signing in ----------
+
+// Under the search box: who is signed in, or how many free searches are left.
+function renderAccount() {
+  const box = $("account");
+  box.replaceChildren();
+  if (!Auth.enabled) { box.hidden = true; return; }
+  const user = Auth.user();
+  const button = (text, onClick) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "link"; b.textContent = text; b.onclick = onClick;
+    return b;
+  };
+  if (user) {
+    box.append(`Signed in as ${user.email || user.displayName || "you"} · `, button("Sign out", () => Auth.signOut()));
+  } else if (typeof state.searchesLeft === "number" && state.searchesLeft <= 3) {
+    const left = state.searchesLeft;
+    box.append(left ? `${left} free ${left === 1 ? "search" : "searches"} left · ` : "Free searches used up · ", button("Sign in", () => openSignIn()));
+  } else {
+    box.hidden = true; return;
+  }
+  box.hidden = false;
+}
+
+// After signing in, the search that was refused is run again.
+let pendingSearch = null;
+
+function openSignIn(address = null) {
+  pendingSearch = address;
+  $("signin-note").textContent = "";
+  $("signin-note").classList.remove("error");
+  if (!$("signin").open) $("signin").showModal();
+}
+
+function signInNote(text, isError = false) {
+  $("signin-note").textContent = text;
+  $("signin-note").classList.toggle("error", isError);
+}
+
+function onSignInChange(user) {
+  renderAccount();
+  if (!user) return;
+  if ($("signin").open) $("signin").close();
+  setStatus("");
+  if (pendingSearch && $("address").value.trim() === pendingSearch) searchAddress();
+  pendingSearch = null;
+}
+
+const signInError = (err) => {
+  const code = err && err.code;
+  if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return "";
+  if (code === "auth/popup-blocked") return "Your browser blocked the sign-in window. Allow pop-ups for this site, or use the email link.";
+  if (code === "auth/invalid-email") return "That email address doesn't look right.";
+  return `Sign-in didn't work: ${(err && err.message) || err}`;
+};
 
 // The country / province of the current house, which decides the categories shown.
 const hereRegion = () => (state.home ? regionOf(state.home.address) : null);
@@ -1173,6 +1247,19 @@ function removeMyPlace(id, cat) {
 // ---------- events ----------
 
 $("address-form").addEventListener("submit", (e) => { e.preventDefault(); searchAddress(); });
+$("signin-google").addEventListener("click", async () => {
+  signInNote("Opening Google…");
+  try { await Auth.google(); } catch (err) { signInNote(signInError(err), true); }
+});
+$("signin-email-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = $("signin-email").value.trim();
+  signInNote("Sending…");
+  try {
+    await Auth.emailLink(email);
+    signInNote(`Check ${email} for a sign-in link and open it on this device. It may take a minute, and can land in spam.`);
+  } catch (err) { signInNote(signInError(err), true); }
+});
 
 // ---------- category suggestions ----------
 
@@ -1279,6 +1366,9 @@ async function init() {
   let config = {};
   try { config = await api("config", {}); } catch { /* no Worker: OpenStreetMap only */ }
   state.sources = { google: Boolean(config.google) };
+  Auth.init(config.firebase || null, onSignInChange)
+    .catch((err) => setStatus(signInError(err), true))
+    .finally(renderAccount);
   state.map = await MapKit.create($("map"), config.mapsKey);
   state.map.onView(scheduleLayout);
   renderSources();

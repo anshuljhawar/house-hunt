@@ -1,4 +1,5 @@
-# Copy to .dev.vars for local runs (npx wrangler dev). Both are optional.
+# Copy to .dev.vars for local runs (npx wrangler dev). All are optional.
 # .dev.vars is git-ignored; on Cloudflare these are secrets (npx wrangler secret put ...).
 GOOGLE_MAPS_KEY=
 GOOGLE_KEY=
+FIREBASE_API_KEY=

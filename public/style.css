@@ -341,3 +341,16 @@ main { position: relative; height: 100vh; }
 /* Google map: pins and bubbles in one layer (see PinLayer in maps.js) */
 .gm-pin { position: absolute; left: 0; top: 0; will-change: transform; }
 .gm-pin > .pin { position: absolute; translate: -50% -50%; }
+
+/* sign-in */
+#account button.link { padding: 0; }
+#signin { max-width: 380px; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 12px; padding: 22px 22px 14px; color: var(--text); }
+#signin::backdrop { background: rgba(0, 0, 0, .35); }
+#signin h2 { font-size: 17px; text-transform: none; letter-spacing: 0; color: var(--text); margin-right: 24px; }
+#signin p { margin: 8px 0; }
+.signin-close { position: absolute; top: 6px; right: 12px; }
+.signin-close button { text-decoration: none; font-size: 16px; }
+.signin-google { width: 100%; margin-top: 8px; }
+.signin-or { color: var(--muted); text-align: center; font-size: 13px; }
+#signin-email-form { display: flex; gap: 8px; }
+#signin-email-form input { flex: 1; min-width: 0; }
