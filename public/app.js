@@ -288,25 +288,21 @@ async function searchAddress() {
 
 // ---------- signing in ----------
 
-// Under the search box: who is signed in, or how many free searches are left.
+// The Sign in / Sign out button by the title, and under the search box who is signed
+// in or how many free searches are left.
 function renderAccount() {
-  const box = $("account");
-  box.replaceChildren();
-  if (!Auth.enabled) { box.hidden = true; return; }
+  const box = $("account"), button = $("account-button");
+  button.hidden = !Auth.enabled;
+  box.hidden = true;
+  if (!Auth.enabled) return;
   const user = Auth.user();
-  const button = (text, onClick) => {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "link"; b.textContent = text; b.onclick = onClick;
-    return b;
-  };
-  if (user) {
-    box.append(`Signed in as ${user.email || user.displayName || "you"} · `, button("Sign out", () => Auth.signOut()));
-  } else if (typeof state.searchesLeft === "number" && state.searchesLeft <= 3) {
-    const left = state.searchesLeft;
-    box.append(left ? `${left} free ${left === 1 ? "search" : "searches"} left · ` : "Free searches used up · ", button("Sign in", () => openSignIn()));
-  } else {
-    box.hidden = true; return;
-  }
+  button.textContent = user ? "Sign out" : "Sign in";
+  button.classList.toggle("out", Boolean(user));
+  button.title = user ? `Signed in as ${user.email || user.displayName || "you"}` : "Sign in with Google or your email";
+  const left = state.searchesLeft;
+  if (user) box.textContent = `Signed in as ${user.email || user.displayName || "you"}`;
+  else if (typeof left === "number" && left <= 3) box.textContent = left ? `${left} free ${left === 1 ? "search" : "searches"} left. Sign in to keep searching.` : "Free searches used up. Sign in to keep searching.";
+  else return;
   box.hidden = false;
 }
 
@@ -315,6 +311,7 @@ let pendingSearch = null;
 
 function openSignIn(address = null) {
   pendingSearch = address;
+  $("signin-title").textContent = address ? "Sign in to keep searching" : "Sign in to House Hunt";
   $("signin-note").textContent = "";
   $("signin-note").classList.remove("error");
   if (!$("signin").open) $("signin").showModal();
@@ -1247,6 +1244,7 @@ function removeMyPlace(id, cat) {
 // ---------- events ----------
 
 $("address-form").addEventListener("submit", (e) => { e.preventDefault(); searchAddress(); });
+$("account-button").addEventListener("click", () => (Auth.user() ? Auth.signOut() : openSignIn()));
 $("signin-google").addEventListener("click", async () => {
   signInNote("Opening Google…");
   try { await Auth.google(); } catch (err) { signInNote(signInError(err), true); }

@@ -343,6 +343,9 @@ main { position: relative; height: 100vh; }
 .gm-pin > .pin { position: absolute; translate: -50% -50%; }
 
 /* sign-in */
+#sidebar > header { position: relative; }
+.account-button { position: absolute; top: 0; right: 0; height: 30px; padding: 0 12px; font-size: 13px; border-radius: 15px; }
+.account-button.out { background: none; color: var(--muted); border-color: var(--line); font-weight: 400; }
 #account button.link { padding: 0; }
 #signin { max-width: 380px; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 12px; padding: 22px 22px 14px; color: var(--text); }
 #signin::backdrop { background: rgba(0, 0, 0, .35); }
