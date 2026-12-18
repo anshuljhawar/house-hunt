@@ -1548,6 +1548,7 @@ function removeMyPlace(id, cat) {
 
 $("address-form").addEventListener("submit", (e) => { e.preventDefault(); searchAddress(); });
 $("account-button").addEventListener("click", () => { if (Auth.user()) toggleProfile(); else openSignIn(); });
+$("github-link").addEventListener("click", () => Track.send("github_open"));
 $("signin-google").addEventListener("click", async () => {
   Track.send("signin_try", { method: "google" });
   signInNote("Opening Google…");
