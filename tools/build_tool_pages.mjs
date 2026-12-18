@@ -301,7 +301,7 @@ function schoolRatingsPage(D) {
           <p><b>Never compare across borders.</b> Ontario's EQAO and BC's FSA are different tests with different standards. A 7 in Ontario and a 7 in BC are not the same thing.</p>
         </div></div>` };
       })(),
-      { label: "Compared", h2: "House Hunt and the Fraser Institute school rankings", intro: "Both start from provincial test results, and they answer different questions.", html: dataTable(["", "Fraser Institute report card", "House Hunt"], [
+      { label: "Compared", h2: "House Hunt and the Fraser Institute school rankings", introHtml: true, intro: 'Both start from provincial test results, and they answer different questions. More in our guide, <a href="/guides/fraser-institute-school-rankings-vs-eqao">Fraser Institute school rankings vs EQAO scores</a>.', html: dataTable(["", "Fraser Institute report card", "House Hunt"], [
         ["Question it answers", "How does this school rank province-wide?", "Which schools are near this house, and how do they do?"],
         ["Based on", "Several indicators built from provincial test results", "Each school's own published results, as published"],
         ["Shown as", "A ranked list and a rating out of 10", "A map around an address, with drive time to each school"],
@@ -711,7 +711,7 @@ function toolPage(t, D) {
   const sections = p.sections.map((s, i) => `  <section class="block"><div class="wrap">
       <p class="label"><span>§${i + 1}</span> ${esc(s.label)}</p>
       <h2>${esc(s.h2)}</h2>
-      ${s.intro ? `<p class="intro">${esc(s.intro)}</p>` : ""}
+      ${s.intro ? `<p class="intro">${s.introHtml ? s.intro : esc(s.intro)}</p>` : ""}
       ${s.html}
   </div></section>
 `).join("");
