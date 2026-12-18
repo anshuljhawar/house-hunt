@@ -1,9 +1,40 @@
 # househunt.pro
 
-> Enter a house address in Canada or the US and see the schools, groceries, transit, parks and more nearby, with drive distance and time. Free and open source.
+> House Hunt is a free and open source web application for people considering buying a home in Canada or the United States to check what schools, groceries, transit, parks, and amenities are near an address.
 
-People considering buying a home in Canada or the United States.
+Visitors can enter an address to view nearby amenities sorted by drive distance and time, explore zoned school attendance boundaries with ratings, and compare drive and weekday public transit commute times.
 
-## Main pages
+Signed-in users can synchronize saved addresses, frequent commute destinations, and search settings across devices.
 
-- [househunt.pro](https://househunt.pro/)
+All tools and lookups are free to use without charging users.
+
+## Main App
+
+The primary map lookup for exploring neighbourhoods, commutes, and nearby services by house address.
+
+- [House Hunt: what's near a house](https://househunt.pro/): Enter an address in Canada or the US to see nearby schools, groceries, transit, and parks with drive distance and time.
+
+## House Hunting Tools
+
+All 6 free house hunting tools for checking commute times, transit lines, neighbourhoods, and checklists, starting with the tools hub.
+
+- [Free house hunting tools for Canada and the US](https://househunt.pro/tools): Directory of free tools for checking school zones, commute times, transit stations, and nearby amenities.
+- [What's near this address? Neighbourhood map](https://househunt.pro/tools/whats-nearby): See schools, grocery stores, transit, parks, malls, and places of worship near any address sorted by drive time.
+- [Commute time calculator: drive and transit](https://househunt.pro/tools/commute-time): Compare drive and public transit travel times side by side from any house to work or school in Canada and the US.
+- [GO train map: all GO stations, line by line](https://househunt.pro/tools/go-train-map): Map of every GO and UP Express station line by line from Union, showing schools and shops near each station.
+- [House hunting checklist: 23 things to check](https://househunt.pro/tools/house-hunting-checklist): Printable checklist covering neighbourhood checks, home inspection, paperwork, and finances for Canada and the US.
+
+## School Ratings and Zones
+
+Dedicated tools from the 6 house hunting tools focused on school attendance boundaries and academic scores.
+
+- [School zone lookup: find a house's zoned schools](https://househunt.pro/tools/school-zone-lookup): Find the elementary, middle, and high schools an address is zoned for with mapped boundaries and school scores.
+- [Ontario school rankings and ratings by address](https://househunt.pro/tools/school-ratings): View Ontario EQAO results by board on a map along with school ratings for BC, Alberta, and the US.
+
+## Guides
+
+All 2 homebuyer guides explaining school evaluation metrics and neighbourhood verification steps.
+
+- [House Hunting Guides](https://househunt.pro/guides): Index of guides for evaluating schools and neighbourhoods before buying a home.
+- [Fraser Institute School Rankings vs EQAO Scores](https://househunt.pro/guides/fraser-institute-school-rankings-vs-eqao): How Fraser Institute Ontario school rankings differ from raw EQAO results and how to check schools near a house.
+- [How to Check Nearby Amenities Before Buying](https://househunt.pro/guides/how-to-check-nearby-amenities-before-buying): Step-by-step checklist to verify drive times, GO and TTC transit trips, school catchments, and daily errands before making an offer.
