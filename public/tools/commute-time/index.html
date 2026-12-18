@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Commute time calculator: drive and transit | House Hunt</title>
+  <meta name="description" content="Free commute time calculator for house hunters: drive and public transit time from any house to work or school, compared side by side. Canada and US.">
+  <meta name="theme-color" content="#f3ede1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%A0%3C/text%3E%3C/svg%3E">
+  <link rel="canonical" href="https://househunt.pro/tools/commute-time/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="House Hunt">
+  <meta property="og:title" content="Commute time calculator: drive and transit">
+  <meta property="og:description" content="Free commute time calculator for house hunters: drive and public transit time from any house to work or school, compared side by side. Canada and US.">
+  <meta property="og:url" content="https://househunt.pro/tools/commute-time/">
+  <meta property="og:image" content="https://househunt.pro/tools/og/commute-time.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/tools/tools.css?v=3">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Commute time calculator","url":"https://househunt.pro/tools/commute-time/","description":"Free commute time calculator for house hunters: drive and public transit time from any house to work or school, compared side by side. Canada and US.","applicationCategory":"LifestyleApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"House Hunt","url":"https://househunt.pro/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"House Hunt","item":"https://househunt.pro/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://househunt.pro/tools/"},{"@type":"ListItem","position":3,"name":"Commute time calculator","item":"https://househunt.pro/tools/commute-time/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I calculate my commute time from a new house?","acceptedAnswer":{"@type":"Answer","text":"Search the house on House Hunt, then add your workplace as a commute place. You'll see the drive time and the public transit time, with the route on the map. Add more places to compare several commutes at once."}},{"@type":"Question","name":"Does the drive time include traffic?","acceptedAnswer":{"@type":"Answer","text":"No. It is the time with clear roads, worked out from OpenStreetMap. Rush hour will be longer, so use it to compare houses and test the real trip before you buy."}},{"@type":"Question","name":"Which cities have transit times?","acceptedAnswer":{"@type":"Answer","text":"Any place in Canada or the US whose transit agency publishes its timetable, which covers nearly every city with buses or trains."}},{"@type":"Question","name":"Can I add more than one commute place?","acceptedAnswer":{"@type":"Answer","text":"Yes. Add as many as you like, such as both partners' offices and the kids' school, and each house shows a time for every one."}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Commute time calculator: drive and transit","url":"https://househunt.pro/tools/commute-time/","description":"Free commute time calculator for house hunters: drive and public transit time from any house to work or school, compared side by side. Canada and US.","dateModified":"2026-12-17","inLanguage":"en-CA","isPartOf":{"@type":"WebSite","name":"House Hunt","url":"https://househunt.pro/"}}</script>
+</head>
+<body>
+  <header class="bar"><div class="wrap">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">⌂</span> House Hunt</a>
+    <nav>
+      <a href="/tools/">Tools</a>
+      <a class="hide-sm" href="https://github.com/anshuljhawar/house-hunt" target="_blank" rel="noopener">Open source</a>
+      <a class="open-map" href="/">Open the map</a>
+    </nav>
+  </div></header>
+  <main>
+  <section class="hero"><div class="wrap">
+    <div class="hero-text">
+      <p class="crumbs"><a href="/">House Hunt</a> / <a href="/tools/">Tools</a> / <span>Commute time calculator</span></p>
+      <p class="kicker">Commute time calculator</p>
+      <h1>Commute time calculator <em>for house hunters.</em></h1>
+      <p class="lede">Save the places you go every week: work, school, family. Every house you search then shows the drive time and the public transit time to each one, side by side, so you can compare commutes before you book a viewing.</p>
+      <form class="search" action="/" method="get" role="search">
+        <span class="search-pin" aria-hidden="true"></span>
+        <input type="search" name="q" placeholder="Enter a house address" aria-label="House address" required
+               autocomplete="street-address" enterkeyhint="search">
+        <input type="hidden" name="from" value="commute-time">
+        <button type="submit">Search</button>
+      </form>
+      <p class="fine">Free for any address in Canada or the US. No ads, no sign-up for your first searches.</p>
+      <p class="updated">Updated <time datetime="2026-12-17">December 17, 2026</time> with data from December 15, 2026</p>
+    </div>
+    <figure class="hero-fig"><div class="tabs" role="tablist" aria-label="Sample suburb"><button type="button" role="tab" data-show="square1" aria-selected="true">Mississauga City Centre</button><button type="button" role="tab" data-show="brampton" aria-selected="false">Brampton, ON</button><button type="button" role="tab" data-show="oakville" aria-selected="false">Oakville, ON</button></div><div class="" data-sample="square1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480" role="img" aria-labelledby="f12t" class="fig">
+<title id="f12t">Map of the rail stations within 6 km of Square One, Mississauga, and the direction of Union Station</title>
+<defs><clipPath id="f12c"><rect width="600" height="480" rx="0"/></clipPath></defs>
+<rect width="600" height="480" fill="#fbf8f1"/>
+<g clip-path="url(#f12c)">
+<g stroke="#ebe3d3" stroke-width="1"><line x1="264.3333333333333" y1="0" x2="264.3333333333333" y2="480"/><line x1="0" y1="204.33333333333334" x2="600" y2="204.33333333333334"/><line x1="335.6666666666667" y1="0" x2="335.6666666666667" y2="480"/><line x1="0" y1="275.6666666666667" x2="600" y2="275.6666666666667"/><line x1="228.66666666666669" y1="0" x2="228.66666666666669" y2="480"/><line x1="0" y1="168.66666666666669" x2="600" y2="168.66666666666669"/><line x1="371.3333333333333" y1="0" x2="371.3333333333333" y2="480"/><line x1="0" y1="311.3333333333333" x2="600" y2="311.3333333333333"/><line x1="193" y1="0" x2="193" y2="480"/><line x1="0" y1="133" x2="600" y2="133"/><line x1="407" y1="0" x2="407" y2="480"/><line x1="0" y1="347" x2="600" y2="347"/><line x1="157.33333333333334" y1="0" x2="157.33333333333334" y2="480"/><line x1="0" y1="97.33333333333334" x2="600" y2="97.33333333333334"/><line x1="442.66666666666663" y1="0" x2="442.66666666666663" y2="480"/><line x1="0" y1="382.66666666666663" x2="600" y2="382.66666666666663"/><line x1="121.66666666666669" y1="0" x2="121.66666666666669" y2="480"/><line x1="0" y1="61.666666666666686" x2="600" y2="61.666666666666686"/><line x1="478.3333333333333" y1="0" x2="478.3333333333333" y2="480"/><line x1="0" y1="418.3333333333333" x2="600" y2="418.3333333333333"/><line x1="86" y1="0" x2="86" y2="480"/><line x1="0" y1="26" x2="600" y2="26"/><line x1="514" y1="0" x2="514" y2="480"/><line x1="0" y1="454" x2="600" y2="454"/><line x1="50.33333333333334" y1="0" x2="50.33333333333334" y2="480"/><line x1="0" y1="-9.666666666666657" x2="600" y2="-9.666666666666657"/><line x1="549.6666666666666" y1="0" x2="549.6666666666666" y2="480"/><line x1="0" y1="489.66666666666663" x2="600" y2="489.66666666666663"/><line x1="14.666666666666686" y1="0" x2="14.666666666666686" y2="480"/><line x1="0" y1="-45.333333333333314" x2="600" y2="-45.333333333333314"/><line x1="585.3333333333333" y1="0" x2="585.3333333333333" y2="480"/><line x1="0" y1="525.3333333333333" x2="600" y2="525.3333333333333"/><line x1="-21" y1="0" x2="-21" y2="480"/><line x1="0" y1="-81" x2="600" y2="-81"/><line x1="621" y1="0" x2="621" y2="480"/><line x1="0" y1="561" x2="600" y2="561"/><line x1="-56.66666666666663" y1="0" x2="-56.66666666666663" y2="480"/><line x1="0" y1="-116.66666666666663" x2="600" y2="-116.66666666666663"/><line x1="656.6666666666666" y1="0" x2="656.6666666666666" y2="480"/><line x1="0" y1="596.6666666666666" x2="600" y2="596.6666666666666"/><line x1="-92.33333333333331" y1="0" x2="-92.33333333333331" y2="480"/><line x1="0" y1="-152.33333333333331" x2="600" y2="-152.33333333333331"/><line x1="692.3333333333333" y1="0" x2="692.3333333333333" y2="480"/><line x1="0" y1="632.3333333333333" x2="600" y2="632.3333333333333"/><line x1="-128" y1="0" x2="-128" y2="480"/><line x1="0" y1="-188" x2="600" y2="-188"/><line x1="728" y1="0" x2="728" y2="480"/><line x1="0" y1="668" x2="600" y2="668"/><line x1="-163.66666666666663" y1="0" x2="-163.66666666666663" y2="480"/><line x1="0" y1="-223.66666666666663" x2="600" y2="-223.66666666666663"/><line x1="763.6666666666666" y1="0" x2="763.6666666666666" y2="480"/><line x1="0" y1="703.6666666666666" x2="600" y2="703.6666666666666"/><line x1="-199.33333333333331" y1="0" x2="-199.33333333333331" y2="480"/><line x1="0" y1="-259.3333333333333" x2="600" y2="-259.3333333333333"/><line x1="799.3333333333333" y1="0" x2="799.3333333333333" y2="480"/><line x1="0" y1="739.3333333333333" x2="600" y2="739.3333333333333"/><line x1="-235" y1="0" x2="-235" y2="480"/><line x1="0" y1="-295" x2="600" y2="-295"/><line x1="835" y1="0" x2="835" y2="480"/><line x1="0" y1="775" x2="600" y2="775"/><line x1="-270.66666666666663" y1="0" x2="-270.66666666666663" y2="480"/><line x1="0" y1="-330.66666666666663" x2="600" y2="-330.66666666666663"/><line x1="870.6666666666666" y1="0" x2="870.6666666666666" y2="480"/><line x1="0" y1="810.6666666666666" x2="600" y2="810.6666666666666"/></g>
+<circle cx="300" cy="240" r="71.3" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<circle cx="300" cy="240" r="142.7" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<circle cx="300" cy="240" r="214.0" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<line x1="300" y1="240" x2="498.8" y2="185.9" stroke="#16231d" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+<circle cx="498.8" cy="185.9" r="5" fill="#16231d"/>
+<text x="488.8" y="207.9" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4">Union Station 21.9 km</text>
+<circle cx="353.8" cy="280.7" r="7" fill="#2563a8" stroke="#fbf8f1" stroke-width="1.6"><title>Cooksville GO (Milton) · 1.9 km</title></circle>
+<circle cx="224.9" cy="342.8" r="7" fill="#2563a8" stroke="#fbf8f1" stroke-width="1.6"><title>Erindale GO (Milton) · 3.6 km</title></circle>
+<circle cx="485.9" cy="181.9" r="7" fill="#2563a8" stroke="#fbf8f1" stroke-width="1.6"><title>Dixie GO (Milton) · 5.5 km</title></circle>
+<circle cx="109.0" cy="309.9" r="7" fill="#2563a8" stroke="#fbf8f1" stroke-width="1.6"><title>Streetsville GO (Milton) · 5.7 km</title></circle>
+<g transform="translate(300 240)">
+    <circle r="24" fill="#d9481f" opacity=".14" class="pulse"/>
+    <circle r="13" fill="#d9481f" stroke="#fbf8f1" stroke-width="2.5"/>
+    <path d="M-6 1 L0 -5 L6 1 M-4 -0.5 V5 H4 V-0.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+<text x="300" y="172.7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">2 KM</text>
+<text x="300" y="101.3" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">4 KM</text>
+<text x="300" y="30.0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">6 KM</text>
+</g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#16231d">
+    <rect x="14" y="450" width="35.7" height="5" fill="#16231d"/><rect x="31.8" y="450" width="17.8" height="5" fill="#fbf8f1" stroke="#16231d"/>
+    <text x="14" y="442" letter-spacing=".06em">1 KM</text>
+    <path d="M576 36 l6 -16 l6 16 l-6 -4z" fill="#16231d"/><text x="582" y="52" text-anchor="middle" letter-spacing=".06em">N</text>
+  </g>
+<rect width="600" height="480" fill="none" stroke="#16231d" stroke-opacity=".18"/>
+</svg><p class="caption"><b>Fig. 1</b> 4 rail stations within 6 km of Square One, Mississauga; Union Station is 21.9 km away in a straight line. <a href="/?at=43.59330%2C-79.64240&amp;a=Square+One%2C+Mississauga%2C+Ontario%2C+Canada">Open this on the map →</a></p></div><div class="" data-sample="brampton" hidden><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480" role="img" aria-labelledby="f13t" class="fig">
+<title id="f13t">Map of the rail stations within 6 km of Downtown Brampton, and the direction of Union Station</title>
+<defs><clipPath id="f13c"><rect width="600" height="480" rx="0"/></clipPath></defs>
+<rect width="600" height="480" fill="#fbf8f1"/>
+<g clip-path="url(#f13c)">
+<g stroke="#ebe3d3" stroke-width="1"><line x1="264.3333333333333" y1="0" x2="264.3333333333333" y2="480"/><line x1="0" y1="204.33333333333334" x2="600" y2="204.33333333333334"/><line x1="335.6666666666667" y1="0" x2="335.6666666666667" y2="480"/><line x1="0" y1="275.6666666666667" x2="600" y2="275.6666666666667"/><line x1="228.66666666666669" y1="0" x2="228.66666666666669" y2="480"/><line x1="0" y1="168.66666666666669" x2="600" y2="168.66666666666669"/><line x1="371.3333333333333" y1="0" x2="371.3333333333333" y2="480"/><line x1="0" y1="311.3333333333333" x2="600" y2="311.3333333333333"/><line x1="193" y1="0" x2="193" y2="480"/><line x1="0" y1="133" x2="600" y2="133"/><line x1="407" y1="0" x2="407" y2="480"/><line x1="0" y1="347" x2="600" y2="347"/><line x1="157.33333333333334" y1="0" x2="157.33333333333334" y2="480"/><line x1="0" y1="97.33333333333334" x2="600" y2="97.33333333333334"/><line x1="442.66666666666663" y1="0" x2="442.66666666666663" y2="480"/><line x1="0" y1="382.66666666666663" x2="600" y2="382.66666666666663"/><line x1="121.66666666666669" y1="0" x2="121.66666666666669" y2="480"/><line x1="0" y1="61.666666666666686" x2="600" y2="61.666666666666686"/><line x1="478.3333333333333" y1="0" x2="478.3333333333333" y2="480"/><line x1="0" y1="418.3333333333333" x2="600" y2="418.3333333333333"/><line x1="86" y1="0" x2="86" y2="480"/><line x1="0" y1="26" x2="600" y2="26"/><line x1="514" y1="0" x2="514" y2="480"/><line x1="0" y1="454" x2="600" y2="454"/><line x1="50.33333333333334" y1="0" x2="50.33333333333334" y2="480"/><line x1="0" y1="-9.666666666666657" x2="600" y2="-9.666666666666657"/><line x1="549.6666666666666" y1="0" x2="549.6666666666666" y2="480"/><line x1="0" y1="489.66666666666663" x2="600" y2="489.66666666666663"/><line x1="14.666666666666686" y1="0" x2="14.666666666666686" y2="480"/><line x1="0" y1="-45.333333333333314" x2="600" y2="-45.333333333333314"/><line x1="585.3333333333333" y1="0" x2="585.3333333333333" y2="480"/><line x1="0" y1="525.3333333333333" x2="600" y2="525.3333333333333"/><line x1="-21" y1="0" x2="-21" y2="480"/><line x1="0" y1="-81" x2="600" y2="-81"/><line x1="621" y1="0" x2="621" y2="480"/><line x1="0" y1="561" x2="600" y2="561"/><line x1="-56.66666666666663" y1="0" x2="-56.66666666666663" y2="480"/><line x1="0" y1="-116.66666666666663" x2="600" y2="-116.66666666666663"/><line x1="656.6666666666666" y1="0" x2="656.6666666666666" y2="480"/><line x1="0" y1="596.6666666666666" x2="600" y2="596.6666666666666"/><line x1="-92.33333333333331" y1="0" x2="-92.33333333333331" y2="480"/><line x1="0" y1="-152.33333333333331" x2="600" y2="-152.33333333333331"/><line x1="692.3333333333333" y1="0" x2="692.3333333333333" y2="480"/><line x1="0" y1="632.3333333333333" x2="600" y2="632.3333333333333"/><line x1="-128" y1="0" x2="-128" y2="480"/><line x1="0" y1="-188" x2="600" y2="-188"/><line x1="728" y1="0" x2="728" y2="480"/><line x1="0" y1="668" x2="600" y2="668"/><line x1="-163.66666666666663" y1="0" x2="-163.66666666666663" y2="480"/><line x1="0" y1="-223.66666666666663" x2="600" y2="-223.66666666666663"/><line x1="763.6666666666666" y1="0" x2="763.6666666666666" y2="480"/><line x1="0" y1="703.6666666666666" x2="600" y2="703.6666666666666"/><line x1="-199.33333333333331" y1="0" x2="-199.33333333333331" y2="480"/><line x1="0" y1="-259.3333333333333" x2="600" y2="-259.3333333333333"/><line x1="799.3333333333333" y1="0" x2="799.3333333333333" y2="480"/><line x1="0" y1="739.3333333333333" x2="600" y2="739.3333333333333"/><line x1="-235" y1="0" x2="-235" y2="480"/><line x1="0" y1="-295" x2="600" y2="-295"/><line x1="835" y1="0" x2="835" y2="480"/><line x1="0" y1="775" x2="600" y2="775"/><line x1="-270.66666666666663" y1="0" x2="-270.66666666666663" y2="480"/><line x1="0" y1="-330.66666666666663" x2="600" y2="-330.66666666666663"/><line x1="870.6666666666666" y1="0" x2="870.6666666666666" y2="480"/><line x1="0" y1="810.6666666666666" x2="600" y2="810.6666666666666"/></g>
+<circle cx="300" cy="240" r="71.3" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<circle cx="300" cy="240" r="142.7" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<circle cx="300" cy="240" r="214.0" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<line x1="300" y1="240" x2="503.9" y2="269.3" stroke="#16231d" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+<circle cx="503.9" cy="269.3" r="5" fill="#16231d"/>
+<text x="493.9" y="257.3" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4">Union Station 30.8 km</text>
+<circle cx="287.1" cy="232.7" r="7" fill="#2563a8" stroke="#fbf8f1" stroke-width="1.6"><title>Brampton (Kitchener · Toronto - Sarnia) · 0.4 km</title></circle>
+<circle cx="121.5" cy="279.5" r="7" fill="#2563a8" stroke="#fbf8f1" stroke-width="1.6"><title>Mount Pleasant GO (Kitchener) · 5.1 km</title></circle>
+<circle cx="504.6" cy="171.9" r="7" fill="#2563a8" stroke="#fbf8f1" stroke-width="1.6"><title>Bramalea GO (Kitchener) · 6 km</title></circle>
+<g transform="translate(300 240)">
+    <circle r="24" fill="#d9481f" opacity=".14" class="pulse"/>
+    <circle r="13" fill="#d9481f" stroke="#fbf8f1" stroke-width="2.5"/>
+    <path d="M-6 1 L0 -5 L6 1 M-4 -0.5 V5 H4 V-0.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+<text x="300" y="172.7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">2 KM</text>
+<text x="300" y="101.3" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">4 KM</text>
+<text x="300" y="30.0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">6 KM</text>
+</g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#16231d">
+    <rect x="14" y="450" width="35.7" height="5" fill="#16231d"/><rect x="31.8" y="450" width="17.8" height="5" fill="#fbf8f1" stroke="#16231d"/>
+    <text x="14" y="442" letter-spacing=".06em">1 KM</text>
+    <path d="M576 36 l6 -16 l6 16 l-6 -4z" fill="#16231d"/><text x="582" y="52" text-anchor="middle" letter-spacing=".06em">N</text>
+  </g>
+<rect width="600" height="480" fill="none" stroke="#16231d" stroke-opacity=".18"/>
+</svg><p class="caption"><b>Fig. 2</b> 3 rail stations within 6 km of Downtown Brampton; Union Station is 30.8 km away in a straight line. <a href="/?at=43.68500%2C-79.76000&amp;a=Downtown+Brampton%2C+Brampton%2C+Ontario%2C+Canada">Open this on the map →</a></p></div><div class="" data-sample="oakville" hidden><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480" role="img" aria-labelledby="f14t" class="fig">
+<title id="f14t">Map of the rail stations within 6 km of Downtown Oakville, and the direction of Union Station</title>
+<defs><clipPath id="f14c"><rect width="600" height="480" rx="0"/></clipPath></defs>
+<rect width="600" height="480" fill="#fbf8f1"/>
+<g clip-path="url(#f14c)">
+<g stroke="#ebe3d3" stroke-width="1"><line x1="264.3333333333333" y1="0" x2="264.3333333333333" y2="480"/><line x1="0" y1="204.33333333333334" x2="600" y2="204.33333333333334"/><line x1="335.6666666666667" y1="0" x2="335.6666666666667" y2="480"/><line x1="0" y1="275.6666666666667" x2="600" y2="275.6666666666667"/><line x1="228.66666666666669" y1="0" x2="228.66666666666669" y2="480"/><line x1="0" y1="168.66666666666669" x2="600" y2="168.66666666666669"/><line x1="371.3333333333333" y1="0" x2="371.3333333333333" y2="480"/><line x1="0" y1="311.3333333333333" x2="600" y2="311.3333333333333"/><line x1="193" y1="0" x2="193" y2="480"/><line x1="0" y1="133" x2="600" y2="133"/><line x1="407" y1="0" x2="407" y2="480"/><line x1="0" y1="347" x2="600" y2="347"/><line x1="157.33333333333334" y1="0" x2="157.33333333333334" y2="480"/><line x1="0" y1="97.33333333333334" x2="600" y2="97.33333333333334"/><line x1="442.66666666666663" y1="0" x2="442.66666666666663" y2="480"/><line x1="0" y1="382.66666666666663" x2="600" y2="382.66666666666663"/><line x1="121.66666666666669" y1="0" x2="121.66666666666669" y2="480"/><line x1="0" y1="61.666666666666686" x2="600" y2="61.666666666666686"/><line x1="478.3333333333333" y1="0" x2="478.3333333333333" y2="480"/><line x1="0" y1="418.3333333333333" x2="600" y2="418.3333333333333"/><line x1="86" y1="0" x2="86" y2="480"/><line x1="0" y1="26" x2="600" y2="26"/><line x1="514" y1="0" x2="514" y2="480"/><line x1="0" y1="454" x2="600" y2="454"/><line x1="50.33333333333334" y1="0" x2="50.33333333333334" y2="480"/><line x1="0" y1="-9.666666666666657" x2="600" y2="-9.666666666666657"/><line x1="549.6666666666666" y1="0" x2="549.6666666666666" y2="480"/><line x1="0" y1="489.66666666666663" x2="600" y2="489.66666666666663"/><line x1="14.666666666666686" y1="0" x2="14.666666666666686" y2="480"/><line x1="0" y1="-45.333333333333314" x2="600" y2="-45.333333333333314"/><line x1="585.3333333333333" y1="0" x2="585.3333333333333" y2="480"/><line x1="0" y1="525.3333333333333" x2="600" y2="525.3333333333333"/><line x1="-21" y1="0" x2="-21" y2="480"/><line x1="0" y1="-81" x2="600" y2="-81"/><line x1="621" y1="0" x2="621" y2="480"/><line x1="0" y1="561" x2="600" y2="561"/><line x1="-56.66666666666663" y1="0" x2="-56.66666666666663" y2="480"/><line x1="0" y1="-116.66666666666663" x2="600" y2="-116.66666666666663"/><line x1="656.6666666666666" y1="0" x2="656.6666666666666" y2="480"/><line x1="0" y1="596.6666666666666" x2="600" y2="596.6666666666666"/><line x1="-92.33333333333331" y1="0" x2="-92.33333333333331" y2="480"/><line x1="0" y1="-152.33333333333331" x2="600" y2="-152.33333333333331"/><line x1="692.3333333333333" y1="0" x2="692.3333333333333" y2="480"/><line x1="0" y1="632.3333333333333" x2="600" y2="632.3333333333333"/><line x1="-128" y1="0" x2="-128" y2="480"/><line x1="0" y1="-188" x2="600" y2="-188"/><line x1="728" y1="0" x2="728" y2="480"/><line x1="0" y1="668" x2="600" y2="668"/><line x1="-163.66666666666663" y1="0" x2="-163.66666666666663" y2="480"/><line x1="0" y1="-223.66666666666663" x2="600" y2="-223.66666666666663"/><line x1="763.6666666666666" y1="0" x2="763.6666666666666" y2="480"/><line x1="0" y1="703.6666666666666" x2="600" y2="703.6666666666666"/><line x1="-199.33333333333331" y1="0" x2="-199.33333333333331" y2="480"/><line x1="0" y1="-259.3333333333333" x2="600" y2="-259.3333333333333"/><line x1="799.3333333333333" y1="0" x2="799.3333333333333" y2="480"/><line x1="0" y1="739.3333333333333" x2="600" y2="739.3333333333333"/><line x1="-235" y1="0" x2="-235" y2="480"/><line x1="0" y1="-295" x2="600" y2="-295"/><line x1="835" y1="0" x2="835" y2="480"/><line x1="0" y1="775" x2="600" y2="775"/><line x1="-270.66666666666663" y1="0" x2="-270.66666666666663" y2="480"/><line x1="0" y1="-330.66666666666663" x2="600" y2="-330.66666666666663"/><line x1="870.6666666666666" y1="0" x2="870.6666666666666" y2="480"/><line x1="0" y1="810.6666666666666" x2="600" y2="810.6666666666666"/></g>
+<circle cx="300" cy="240" r="71.3" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<circle cx="300" cy="240" r="142.7" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<circle cx="300" cy="240" r="214.0" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<line x1="300" y1="240" x2="449.6" y2="98.3" stroke="#16231d" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+<circle cx="449.6" cy="98.3" r="5" fill="#16231d"/>
+<text x="439.6" y="120.3" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4">Union Station 31.9 km</text>
+<circle cx="255.4" cy="208.8" r="7" fill="#2563a8" stroke="#fbf8f1" stroke-width="1.6"><title>Oakville (Maple Leaf · Lakeshore West · Toronto - Windsor · Toronto - New York) · 1.5 km</title></circle>
+<circle cx="140.6" cy="359.2" r="7" fill="#2563a8" stroke="#fbf8f1" stroke-width="1.6"><title>Bronte GO (Lakeshore West) · 5.6 km</title></circle>
+<g transform="translate(300 240)">
+    <circle r="24" fill="#d9481f" opacity=".14" class="pulse"/>
+    <circle r="13" fill="#d9481f" stroke="#fbf8f1" stroke-width="2.5"/>
+    <path d="M-6 1 L0 -5 L6 1 M-4 -0.5 V5 H4 V-0.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+<text x="300" y="172.7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">2 KM</text>
+<text x="300" y="101.3" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">4 KM</text>
+<text x="300" y="30.0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">6 KM</text>
+</g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#16231d">
+    <rect x="14" y="450" width="35.7" height="5" fill="#16231d"/><rect x="31.8" y="450" width="17.8" height="5" fill="#fbf8f1" stroke="#16231d"/>
+    <text x="14" y="442" letter-spacing=".06em">1 KM</text>
+    <path d="M576 36 l6 -16 l6 16 l-6 -4z" fill="#16231d"/><text x="582" y="52" text-anchor="middle" letter-spacing=".06em">N</text>
+  </g>
+<rect width="600" height="480" fill="none" stroke="#16231d" stroke-opacity=".18"/>
+</svg><p class="caption"><b>Fig. 3</b> 2 rail stations within 6 km of Downtown Oakville; Union Station is 31.9 km away in a straight line. <a href="/?at=43.44700%2C-79.66700&amp;a=Downtown+Oakville%2C+Oakville%2C+Ontario%2C+Canada">Open this on the map →</a></p></div>
+      <ul class="legend"><li><i style="background:#2563a8"></i>Train</li><li><i style="background:#9f1239"></i>Subway</li><li><i style="background:#7c3aed"></i>Light rail</li></ul></figure>
+  </div></section>
+  <section class="block"><div class="wrap">
+      <p class="label"><span>§1</span> Try it</p>
+      <h2>How many hours a year does a longer commute cost?</h2>
+      <p class="intro">Drag the sliders: minutes each way from two houses you're choosing between.</p>
+      <div class="calc" id="calc">
+        <label><span>House A</span><input type="range" id="calc-a" min="5" max="120" step="5" value="25"><output id="calc-a-out">25 min</output></label>
+        <label><span>House B</span><input type="range" id="calc-b" min="5" max="120" step="5" value="55"><output id="calc-b-out">55 min</output></label>
+        <p class="calc-result">House B costs you <b id="calc-h">230 hours</b> more a year: <b id="calc-d">about 10 days</b>, awake and on the road.</p>
+        <p class="muted small">Both ways, 230 working days a year.</p>
+      </div>
+  </div></section>
+  <section class="block"><div class="wrap">
+      <p class="label"><span>§2</span> Real stations</p>
+      <h2>Train stations near three Toronto-area suburbs</h2>
+      <p class="intro">By straight-line distance. On the map, each house also gets the drive to each station and the full transit trip downtown.</p>
+      <div class="sample-grid three"><div class="sample-block"><h3>Train stations near Square One, Mississauga</h3>
+    <p class="muted small">21.9 km from Union Station in a straight line.</p>
+    <ol class="ranked stations-near"><li>
+      <span class="r-name"><b>Cooksville GO</b><small>Milton</small></span><span class="dist">1.9 km</span></li><li>
+      <span class="r-name"><b>Erindale GO</b><small>Milton</small></span><span class="dist">3.6 km</span></li><li>
+      <span class="r-name"><b>Dixie GO</b><small>Milton</small></span><span class="dist">5.5 km</span></li><li>
+      <span class="r-name"><b>Streetsville GO</b><small>Milton</small></span><span class="dist">5.7 km</span></li></ol></div><div class="sample-block"><h3>Train stations near Downtown Brampton</h3>
+    <p class="muted small">30.8 km from Union Station in a straight line.</p>
+    <ol class="ranked stations-near"><li>
+      <span class="r-name"><b>Brampton</b><small>Kitchener · Toronto - Sarnia</small></span><span class="dist">0.4 km</span></li><li>
+      <span class="r-name"><b>Mount Pleasant GO</b><small>Kitchener</small></span><span class="dist">5.1 km</span></li><li>
+      <span class="r-name"><b>Bramalea GO</b><small>Kitchener</small></span><span class="dist">6 km</span></li></ol></div><div class="sample-block"><h3>Train stations near Downtown Oakville</h3>
+    <p class="muted small">31.9 km from Union Station in a straight line.</p>
+    <ol class="ranked stations-near"><li>
+      <span class="r-name"><b>Oakville</b><small>Maple Leaf · Lakeshore West · Toronto - Windsor · Toronto - New York</small></span><span class="dist">1.5 km</span></li><li>
+      <span class="r-name"><b>Bronte GO</b><small>Lakeshore West</small></span><span class="dist">5.6 km</span></li></ol></div></div>
+  </div></section>
+  <section class="block"><div class="wrap">
+      <p class="label"><span>§3</span> Before you buy</p>
+      <h2>How to test a commute before you make an offer</h2>
+      
+      <ol class="steps-list">
+        <li><b>Do the trip at rush hour.</b> The map's drive times assume clear roads. Drive or ride it once on a weekday morning before you commit.</li>
+        <li><b>Check the station parking.</b> Parking at busy commuter rail stations can fill early in the morning. If you'll drive to the train, check when the lot fills.</li>
+        <li><b>Count the transfers.</b> A 40-minute trip with one transfer often feels longer than a 50-minute trip with none.</li>
+        <li><b>Add every commute.</b> Save both partners' workplaces and the kids' school, and compare houses on all of them, not just one.</li>
+        <li><b>Price in hybrid work.</b> If you go in three days a week, a longer commute costs less. Set the calculator above to match.</li></ol>
+  </div></section>
+  <section class="block"><div class="wrap">
+      <p class="label"><span>§4</span> Fine print</p>
+      <h2>How the commute times are worked out</h2>
+      
+      <ul class="notes">
+        <li><b>Drive time:</b> by road with OpenStreetMap data, assuming no traffic. Good for comparing houses, short of real rush hour.</li>
+        <li><b>Transit time:</b> planned by Transitous from each agency's published timetable, arriving 8:30 am on a weekday.</li>
+        <li><b>Your places stay yours:</b> saved in your browser, and in your account if you sign in, never shared.</li></ul>
+  </div></section>
+  <section class="block faq"><div class="wrap">
+      <p class="label"><span>§5</span> Questions</p>
+      <h2>Commute time calculator: questions and answers</h2>
+      <details><summary>How do I calculate my commute time from a new house?</summary><p>Search the house on House Hunt, then add your workplace as a commute place. You'll see the drive time and the public transit time, with the route on the map. Add more places to compare several commutes at once.</p></details>
+      <details><summary>Does the drive time include traffic?</summary><p>No. It is the time with clear roads, worked out from OpenStreetMap. Rush hour will be longer, so use it to compare houses and test the real trip before you buy.</p></details>
+      <details><summary>Which cities have transit times?</summary><p>Any place in Canada or the US whose transit agency publishes its timetable, which covers nearly every city with buses or trains.</p></details>
+      <details><summary>Can I add more than one commute place?</summary><p>Yes. Add as many as you like, such as both partners' offices and the kids' school, and each house shows a time for every one.</p></details>
+  </div></section>
+  <section class="block related"><div class="wrap">
+      <p class="label"><span>→</span> Keep going</p>
+      <h2>More free tools</h2>
+      <ul class="cards"><li><a href="/tools/go-train-map/"><span class="card-fig"><img src="/tools/fig/go-train-map.svg" alt="" loading="lazy" width="600" height="480"></span><span class="card-text"><small>Tool 04</small><b>GO train map</b><span class="d">All GO stations on their real map, each opening what's around it.</span></span></a></li><li><a href="/tools/whats-nearby/"><span class="card-fig"><img src="/tools/fig/whats-nearby.svg" alt="" loading="lazy" width="600" height="480"></span><span class="card-text"><small>Tool 05</small><b>What's near a house</b><span class="d">Groceries, schools, transit, temples and parks within 2 km.</span></span></a></li><li><a href="/tools/school-ratings/"><span class="card-fig"><img src="/tools/fig/school-ratings.svg" alt="" loading="lazy" width="600" height="480"></span><span class="card-text"><small>Tool 01</small><b>School ratings near a house</b><span class="d">Every school around an address, with its provincial or state test scores.</span></span></a></li></ul>
+  </div></section>
+  <section class="cta"><div class="wrap">
+      <h2>Try it on the house you're looking at.</h2>
+      <form class="search" action="/" method="get" role="search">
+        <span class="search-pin" aria-hidden="true"></span>
+        <input type="search" name="q" placeholder="Enter a house address" aria-label="House address" required
+               autocomplete="street-address" enterkeyhint="search">
+        <input type="hidden" name="from" value="commute-time">
+        <button type="submit">Open the map</button>
+      </form>
+  </div></section>
+  </main>
+  <footer><div class="wrap">
+    <p class="foot-brand"><b>⌂ House Hunt</b> is free, open source and built on open data. No ads.</p>
+    <p class="foot-links"><a href="/">The map</a><a href="/tools/">All tools</a><a href="https://github.com/anshuljhawar/house-hunt" target="_blank" rel="noopener">GitHub</a><a href="/data/ATTRIBUTION.txt">Data credits</a></p>
+    <p class="foot-note">Figures on these pages use the map data built 2026-12-15. Places © Overture Maps Foundation and OpenStreetMap contributors; school results from the provincial ministries and the US Department of Education.</p>
+  </div></footer>
+  <script>
+  for (const tab of document.querySelectorAll(".tabs [data-show]")) tab.addEventListener("click", () => {
+    const key = tab.dataset.show;
+    for (const t of tab.parentElement.children) t.setAttribute("aria-selected", t === tab);
+    for (const el of document.querySelectorAll("[data-sample]")) el.hidden = el.dataset.sample !== key;
+  });
+  const calc = document.getElementById("calc");
+  if (calc) {
+    const a = document.getElementById("calc-a"), b = document.getElementById("calc-b");
+    const run = () => {
+      document.getElementById("calc-a-out").textContent = a.value + " min";
+      document.getElementById("calc-b-out").textContent = b.value + " min";
+      const diff = Math.abs(b.value - a.value) * 2 * 230 / 60, longer = Number(b.value) >= Number(a.value) ? "B" : "A";
+      calc.querySelector(".calc-result").innerHTML = diff === 0 ? "Same commute from both. Pick on something else."
+        : "House " + longer + " costs you <b>" + Math.round(diff) + " hours</b> more a year: <b>about " + Math.round(diff / 24) + " days</b>, awake and on the road.";
+    };
+    a.addEventListener("input", run); b.addEventListener("input", run); run();
+  }
+  
+  </script>
+  <script src="/track.js?v=80"></script>
+  <script>Track.send("page_view", { tool: "commute-time" });</script>
+</body>
+</html>

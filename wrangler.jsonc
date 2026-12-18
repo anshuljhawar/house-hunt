@@ -23,9 +23,9 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    // Only the API and the page itself run the Worker (the page so www and workers.dev
+    // Only the API and the pages (/ and /tools/) run the Worker (the pages so www and workers.dev
     // can redirect to CANONICAL_HOST); data files are served free without it.
-    "run_worker_first": ["/api/*", "/", "/index.html"]
+    "run_worker_first": ["/api/*", "/", "/index.html", "/tools/*"]
   },
   "vars": {
     // The site's one public address; www and workers.dev pages redirect here.

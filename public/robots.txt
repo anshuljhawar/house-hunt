@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://househunt.pro/sitemap.xml
+Sitemap: https://househunt.pro/sitemap-tools.xml

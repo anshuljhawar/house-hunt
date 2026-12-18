@@ -626,8 +626,8 @@ body.guide-page main.guide-shell { position: static; height: auto; flex: 1; padd
 .guide-footer-links a { color: var(--muted); text-decoration: none; }
 .guide-footer-links a:hover { color: var(--accent); text-decoration: underline; }
 @media (max-width: 760px) {
-  #guides-link, body.guide-page #appbar .appbar-link { width: auto; padding: 0 10px; }
-  #guides-link span, body.guide-page #appbar .appbar-link span { display: inline; }
+  #tools-link, #guides-link, body.guide-page #appbar .appbar-link { width: auto; padding: 0 10px; }
+  #tools-link span, #guides-link span, body.guide-page #appbar .appbar-link span { display: inline; }
   body.guide-page #appbar { position: sticky; padding: 0 12px; height: var(--appbar-h); }
   body.guide-page #appbar #github-link { width: 34px; padding: 0; }
   body.guide-page #appbar #github-link span { display: none; }

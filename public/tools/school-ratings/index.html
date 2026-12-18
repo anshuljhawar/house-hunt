@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ontario school rankings and ratings by address | House Hunt</title>
+  <meta name="description" content="Ontario school rankings by board and school ratings near any address: EQAO results on a map, plus BC, Alberta and US schools. Free, no sign-up.">
+  <meta name="theme-color" content="#f3ede1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%A0%3C/text%3E%3C/svg%3E">
+  <link rel="canonical" href="https://househunt.pro/tools/school-ratings/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="House Hunt">
+  <meta property="og:title" content="Ontario school rankings and ratings by address">
+  <meta property="og:description" content="Ontario school rankings by board and school ratings near any address: EQAO results on a map, plus BC, Alberta and US schools. Free, no sign-up.">
+  <meta property="og:url" content="https://househunt.pro/tools/school-ratings/">
+  <meta property="og:image" content="https://househunt.pro/tools/og/school-ratings.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/tools/tools.css?v=3">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"School ratings near a house","url":"https://househunt.pro/tools/school-ratings/","description":"Ontario school rankings by board and school ratings near any address: EQAO results on a map, plus BC, Alberta and US schools. Free, no sign-up.","applicationCategory":"LifestyleApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"House Hunt","url":"https://househunt.pro/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"House Hunt","item":"https://househunt.pro/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://househunt.pro/tools/"},{"@type":"ListItem","position":3,"name":"School ratings near a house","item":"https://househunt.pro/tools/school-ratings/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What are the best schools in Toronto?","acceptedAnswer":{"@type":"Answer","text":"By undefined EQAO results, the highest-scoring Toronto District School Board elementary schools include Cottingham Junior Public School, Oriole Park Junior Public School and Arbor Glen Public School. Among secondary schools, Lawrence Park Collegiate Institute, Ursula Franklin Academy and A Y Jackson Secondary School score highest. The best school for a family also depends on distance, programmes and the school zone."}},{"@type":"Question","name":"How are Ontario schools rated?","acceptedAnswer":{"@type":"Answer","text":"Ontario students write EQAO tests in grades 3, 6, 9 and 10. House Hunt averages the share of a school's students meeting the provincial standard across those tests into a score out of 10, and compares it with other Ontario schools of the same level."}},{"@type":"Question","name":"Is this the Fraser Institute ranking?","acceptedAnswer":{"@type":"Answer","text":"No. House Hunt shows each school's published test results on a map around a house. It doesn't use the Fraser Institute's method, which combines several indicators into one province-wide ranking."}},{"@type":"Question","name":"Why does a nearby school have no score?","acceptedAnswer":{"@type":"Answer","text":"Private schools, very small schools and some programmes don't publish results, or publish too few to report. They still show on the map, in grey."}},{"@type":"Question","name":"Does a nearby school mean my child can go there?","acceptedAnswer":{"@type":"Answer","text":"Not always. Public schools usually take students from a catchment area. The school zone lookup shows catchments where boards publish them; elsewhere, check with the school board."}},{"@type":"Question","name":"How often are the ratings updated?","acceptedAnswer":{"@type":"Answer","text":"The map rebuilds its data every week from the published sources. Provinces and states publish new results once a year."}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Ontario school rankings and ratings by address","url":"https://househunt.pro/tools/school-ratings/","description":"Ontario school rankings by board and school ratings near any address: EQAO results on a map, plus BC, Alberta and US schools. Free, no sign-up.","dateModified":"2026-12-17","inLanguage":"en-CA","isPartOf":{"@type":"WebSite","name":"House Hunt","url":"https://househunt.pro/"}}</script>
+</head>
+<body>
+  <header class="bar"><div class="wrap">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">⌂</span> House Hunt</a>
+    <nav>
+      <a href="/tools/">Tools</a>
+      <a class="hide-sm" href="https://github.com/anshuljhawar/house-hunt" target="_blank" rel="noopener">Open source</a>
+      <a class="open-map" href="/">Open the map</a>
+    </nav>
+  </div></header>
+  <main>
+  <section class="hero"><div class="wrap">
+    <div class="hero-text">
+      <p class="crumbs"><a href="/">House Hunt</a> / <a href="/tools/">Tools</a> / <span>School ratings near a house</span></p>
+      <p class="kicker">Ontario school rankings</p>
+      <h1>Ontario school rankings, <em>mapped around any house.</em></h1>
+      <p class="lede">School ratings for every school near an address: Ontario's EQAO results, plus BC, Alberta and US state tests. Each school is coloured by how it compares with others in its province or state, and listed by drive time from the house.</p>
+      <form class="search" action="/" method="get" role="search">
+        <span class="search-pin" aria-hidden="true"></span>
+        <input type="search" name="q" placeholder="Enter a house address" aria-label="House address" required
+               autocomplete="street-address" enterkeyhint="search">
+        <input type="hidden" name="from" value="school-ratings">
+        <button type="submit">Search</button>
+      </form>
+      <p class="fine">Free for any address in Canada or the US. No ads, no sign-up for your first searches.</p>
+      <p class="updated">Updated <time datetime="2026-12-17">December 17, 2026</time> with data from December 15, 2026</p>
+    </div>
+    <figure class="hero-fig"><div class="tabs" role="tablist" aria-label="Sample neighbourhood"><button type="button" role="tab" data-show="willowdale" aria-selected="true">Willowdale, Toronto</button><button type="button" role="tab" data-show="kits" aria-selected="false">Kitsilano, BC</button><button type="button" role="tab" data-show="calgary" aria-selected="false">Calgary, AB</button><button type="button" role="tab" data-show="plano" aria-selected="false">Plano, TX</button></div><div class="" data-sample="willowdale"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480" role="img" aria-labelledby="f5t" class="fig">
+<title id="f5t">Map of the 35 schools within 3 km of Willowdale, Toronto, coloured by test results</title>
+<defs><clipPath id="f5c"><rect width="600" height="480" rx="0"/></clipPath></defs>
+<rect width="600" height="480" fill="#fbf8f1"/>
+<g clip-path="url(#f5c)">
+<g stroke="#ebe3d3" stroke-width="1"><line x1="228.66666666666669" y1="0" x2="228.66666666666669" y2="480"/><line x1="0" y1="168.66666666666669" x2="600" y2="168.66666666666669"/><line x1="371.3333333333333" y1="0" x2="371.3333333333333" y2="480"/><line x1="0" y1="311.3333333333333" x2="600" y2="311.3333333333333"/><line x1="157.33333333333334" y1="0" x2="157.33333333333334" y2="480"/><line x1="0" y1="97.33333333333334" x2="600" y2="97.33333333333334"/><line x1="442.66666666666663" y1="0" x2="442.66666666666663" y2="480"/><line x1="0" y1="382.66666666666663" x2="600" y2="382.66666666666663"/><line x1="86" y1="0" x2="86" y2="480"/><line x1="0" y1="26" x2="600" y2="26"/><line x1="514" y1="0" x2="514" y2="480"/><line x1="0" y1="454" x2="600" y2="454"/><line x1="14.666666666666686" y1="0" x2="14.666666666666686" y2="480"/><line x1="0" y1="-45.333333333333314" x2="600" y2="-45.333333333333314"/><line x1="585.3333333333333" y1="0" x2="585.3333333333333" y2="480"/><line x1="0" y1="525.3333333333333" x2="600" y2="525.3333333333333"/><line x1="-56.66666666666663" y1="0" x2="-56.66666666666663" y2="480"/><line x1="0" y1="-116.66666666666663" x2="600" y2="-116.66666666666663"/><line x1="656.6666666666666" y1="0" x2="656.6666666666666" y2="480"/><line x1="0" y1="596.6666666666666" x2="600" y2="596.6666666666666"/><line x1="-128" y1="0" x2="-128" y2="480"/><line x1="0" y1="-188" x2="600" y2="-188"/><line x1="728" y1="0" x2="728" y2="480"/><line x1="0" y1="668" x2="600" y2="668"/><line x1="-199.33333333333331" y1="0" x2="-199.33333333333331" y2="480"/><line x1="0" y1="-259.3333333333333" x2="600" y2="-259.3333333333333"/><line x1="799.3333333333333" y1="0" x2="799.3333333333333" y2="480"/><line x1="0" y1="739.3333333333333" x2="600" y2="739.3333333333333"/><line x1="-270.66666666666663" y1="0" x2="-270.66666666666663" y2="480"/><line x1="0" y1="-330.66666666666663" x2="600" y2="-330.66666666666663"/><line x1="870.6666666666666" y1="0" x2="870.6666666666666" y2="480"/><line x1="0" y1="810.6666666666666" x2="600" y2="810.6666666666666"/></g>
+<circle cx="300" cy="240" r="71.3" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<circle cx="300" cy="240" r="142.7" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<circle cx="300" cy="240" r="214.0" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<circle cx="321.8" cy="244.7" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Earl Haig Secondary School: 8.9/10, better than 96% of Ontario secondary schools</title></circle>
+<circle cx="294.3" cy="207.7" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>McKee Public School: 8.6/10, better than 90% of Ontario elementary schools</title></circle>
+<circle cx="303.4" cy="274.1" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Claude Watson School for the Arts: 9.6/10, better than 99% of Ontario elementary schools</title></circle>
+<circle cx="302.3" cy="288.7" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>Cardinal Carter ES: no published score</title></circle>
+<circle cx="301.7" cy="288.8" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Cardinal Carter Academy for the Arts: 9.2/10, better than 98% of Ontario secondary schools</title></circle>
+<circle cx="262.7" cy="187.4" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>St Cyril Catholic School: 9.1/10, better than 96% of Ontario elementary schools</title></circle>
+<circle cx="208.8" cy="242.9" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Willowdale Middle School: 7.8/10, better than 70% of Ontario elementary schools</title></circle>
+<circle cx="202.5" cy="234.1" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Churchill Public School: 8.3/10, better than 85% of Ontario elementary schools</title></circle>
+<circle cx="356.2" cy="321.5" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Avondale Alternative Elementary School: 9.4/10, better than 98% of Ontario elementary schools</title></circle>
+<circle cx="356.2" cy="321.5" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>Avondale Public School: 7.0/10, better than 47% of Ontario elementary schools</title></circle>
+<circle cx="404.4" cy="236.0" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Hollywood Public School: 9.6/10, better than 99% of Ontario elementary schools</title></circle>
+<circle cx="410.7" cy="249.6" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>St Gabriel Catholic School: 7.0/10, better than 44% of Ontario elementary schools</title></circle>
+<circle cx="187.6" cy="183.8" r="6.5" fill="#c4452c" stroke="#fbf8f1" stroke-width="1.6"><title>St Antoine Daniel Catholic School: 5.8/10, better than 18% of Ontario elementary schools</title></circle>
+<circle cx="289.1" cy="111.4" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>Avondale Secondary Alternative School: no published score</title></circle>
+<circle cx="281.1" cy="368.0" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>St Edward Catholic School: 8.9/10, better than 94% of Ontario elementary schools</title></circle>
+<circle cx="386.0" cy="130.9" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>Finch Public School: 7.2/10, better than 52% of Ontario elementary schools</title></circle>
+<circle cx="235.8" cy="363.4" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Cameron Public School: 8.1/10, better than 78% of Ontario elementary schools</title></circle>
+<circle cx="205.4" cy="133.7" r="6.5" fill="#c4452c" stroke="#fbf8f1" stroke-width="1.6"><title>R J Lang Elementary and Middle School: 6.0/10, better than 21% of Ontario elementary schools</title></circle>
+<circle cx="153.2" cy="219.7" r="6.5" fill="#c4452c" stroke="#fbf8f1" stroke-width="1.6"><title>Yorkview Public School: 5.2/10, better than 9% of Ontario elementary schools</title></circle>
+<circle cx="235.8" cy="106.2" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>Drewry Secondary School: no published score</title></circle>
+<circle cx="223.2" cy="112.5" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>ÉIC Monseigneur-de-Charbonnel: no published score</title></circle>
+<circle cx="223.2" cy="111.8" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>ÉSC Monseigneur-de-Charbonnel: 7.8/10, better than 73% of Ontario secondary schools</title></circle>
+<circle cx="442.2" cy="191.2" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Bayview Middle School: 8.0/10, better than 77% of Ontario elementary schools</title></circle>
+<circle cx="348.7" cy="96.5" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Cummer Valley Middle School: 7.9/10, better than 75% of Ontario elementary schools</title></circle>
+<circle cx="400.3" cy="105.7" r="6.5" fill="#c4452c" stroke="#fbf8f1" stroke-width="1.6"><title>Blessed Trinity Catholic School: 5.3/10, better than 10% of Ontario elementary schools</title></circle>
+<circle cx="471.5" cy="230.5" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Elkhorn Public School: 8.5/10, better than 87% of Ontario elementary schools</title></circle>
+<circle cx="413.0" cy="385.2" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>St Andrew's Middle School: 8.1/10, better than 80% of Ontario elementary schools</title></circle>
+<circle cx="400.3" cy="405.2" r="6.5" fill="#c4452c" stroke="#fbf8f1" stroke-width="1.6"><title>Owen Public School: 5.9/10, better than 19% of Ontario elementary schools</title></circle>
+<circle cx="392.1" cy="61.4" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>St Joseph's Morrow Park Catholic Secondary School: 7.3/10, better than 60% of Ontario secondary schools</title></circle>
+<circle cx="207.1" cy="54.3" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>Newtonbrook Secondary School: 6.8/10, better than 45% of Ontario secondary schools</title></circle>
+<circle cx="161.8" cy="81.6" r="6.5" fill="#c4452c" stroke="#fbf8f1" stroke-width="1.6"><title>Pleasant Public School: 5.8/10, better than 17% of Ontario elementary schools</title></circle>
+<circle cx="91.8" cy="205.1" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>Northview Heights Secondary School: 7.2/10, better than 55% of Ontario secondary schools</title></circle>
+<circle cx="122.2" cy="125.2" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>Fisherville Senior Public School: no published score</title></circle>
+<circle cx="486.4" cy="340.6" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Harrison Public School: 8.2/10, better than 81% of Ontario elementary schools</title></circle>
+<circle cx="176.1" cy="67.1" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>St Paschal Baylon Catholic School: 7.2/10, better than 52% of Ontario elementary schools</title></circle>
+<g transform="translate(300 240)">
+    <circle r="24" fill="#d9481f" opacity=".14" class="pulse"/>
+    <circle r="13" fill="#d9481f" stroke="#fbf8f1" stroke-width="2.5"/>
+    <path d="M-6 1 L0 -5 L6 1 M-4 -0.5 V5 H4 V-0.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4" stroke-linejoin="round"><text x="314.4" y="272.1" text-anchor="start" font-weight="700">9.6  Claude Watson School for the Arts</text><text x="314.4" y="285.1" text-anchor="start" fill="#5d655f">better than 99%</text></g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4" stroke-linejoin="round"><text x="393.4" y="234.0" text-anchor="end" font-weight="700">9.6  Hollywood</text><text x="393.4" y="247.0" text-anchor="end" fill="#5d655f">better than 99%</text></g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4" stroke-linejoin="round"><text x="367.2" y="319.5" text-anchor="start" font-weight="700">9.4  Avondale Alternative</text><text x="367.2" y="332.5" text-anchor="start" fill="#5d655f">better than 98%</text></g>
+<text x="300" y="172.7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">1 KM</text>
+<text x="300" y="101.3" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">2 KM</text>
+<text x="300" y="30.0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">3 KM</text>
+</g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#16231d">
+    <rect x="14" y="450" width="71.3" height="5" fill="#16231d"/><rect x="49.7" y="450" width="35.7" height="5" fill="#fbf8f1" stroke="#16231d"/>
+    <text x="14" y="442" letter-spacing=".06em">1 KM</text>
+    <path d="M576 36 l6 -16 l6 16 l-6 -4z" fill="#16231d"/><text x="582" y="52" text-anchor="middle" letter-spacing=".06em">N</text>
+  </g>
+<rect width="600" height="480" fill="none" stroke="#16231d" stroke-opacity=".18"/>
+</svg><p class="caption"><b>Fig. 1</b> 35 schools within 3 km of Willowdale, Toronto; 30 publish test results. <a href="/?at=43.77000%2C-79.41000&amp;a=Willowdale%2C+North+York%2C+Toronto%2C+Ontario%2C+Canada">Open this on the map →</a></p></div><div class="" data-sample="kits" hidden><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480" role="img" aria-labelledby="f6t" class="fig">
+<title id="f6t">Map of the 28 schools within 3 km of Kitsilano, Vancouver, coloured by test results</title>
+<defs><clipPath id="f6c"><rect width="600" height="480" rx="0"/></clipPath></defs>
+<rect width="600" height="480" fill="#fbf8f1"/>
+<g clip-path="url(#f6c)">
+<g stroke="#ebe3d3" stroke-width="1"><line x1="228.66666666666669" y1="0" x2="228.66666666666669" y2="480"/><line x1="0" y1="168.66666666666669" x2="600" y2="168.66666666666669"/><line x1="371.3333333333333" y1="0" x2="371.3333333333333" y2="480"/><line x1="0" y1="311.3333333333333" x2="600" y2="311.3333333333333"/><line x1="157.33333333333334" y1="0" x2="157.33333333333334" y2="480"/><line x1="0" y1="97.33333333333334" x2="600" y2="97.33333333333334"/><line x1="442.66666666666663" y1="0" x2="442.66666666666663" y2="480"/><line x1="0" y1="382.66666666666663" x2="600" y2="382.66666666666663"/><line x1="86" y1="0" x2="86" y2="480"/><line x1="0" y1="26" x2="600" y2="26"/><line x1="514" y1="0" x2="514" y2="480"/><line x1="0" y1="454" x2="600" y2="454"/><line x1="14.666666666666686" y1="0" x2="14.666666666666686" y2="480"/><line x1="0" y1="-45.333333333333314" x2="600" y2="-45.333333333333314"/><line x1="585.3333333333333" y1="0" x2="585.3333333333333" y2="480"/><line x1="0" y1="525.3333333333333" x2="600" y2="525.3333333333333"/><line x1="-56.66666666666663" y1="0" x2="-56.66666666666663" y2="480"/><line x1="0" y1="-116.66666666666663" x2="600" y2="-116.66666666666663"/><line x1="656.6666666666666" y1="0" x2="656.6666666666666" y2="480"/><line x1="0" y1="596.6666666666666" x2="600" y2="596.6666666666666"/><line x1="-128" y1="0" x2="-128" y2="480"/><line x1="0" y1="-188" x2="600" y2="-188"/><line x1="728" y1="0" x2="728" y2="480"/><line x1="0" y1="668" x2="600" y2="668"/><line x1="-199.33333333333331" y1="0" x2="-199.33333333333331" y2="480"/><line x1="0" y1="-259.3333333333333" x2="600" y2="-259.3333333333333"/><line x1="799.3333333333333" y1="0" x2="799.3333333333333" y2="480"/><line x1="0" y1="739.3333333333333" x2="600" y2="739.3333333333333"/><line x1="-270.66666666666663" y1="0" x2="-270.66666666666663" y2="480"/><line x1="0" y1="-330.66666666666663" x2="600" y2="-330.66666666666663"/><line x1="870.6666666666666" y1="0" x2="870.6666666666666" y2="480"/><line x1="0" y1="810.6666666666666" x2="600" y2="810.6666666666666"/></g>
+<circle cx="300" cy="240" r="71.3" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<circle cx="300" cy="240" r="142.7" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<circle cx="300" cy="240" r="214.0" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<circle cx="287.6" cy="255.9" r="6.5" fill="#c4452c" stroke="#fbf8f1" stroke-width="1.6"><title>General Gordon Elementary: 7.1/10, better than 24% of BC elementary schools</title></circle>
+<circle cx="310.9" cy="273.0" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>Pear Tree School: no published score</title></circle>
+<circle cx="322.8" cy="286.5" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Kitsilano Secondary: 6.8/10, better than 73% of BC secondary schools</title></circle>
+<circle cx="355.6" cy="282.0" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Fraser Academy: 7.6/10, better than 87% of BC secondary schools</title></circle>
+<circle cx="226.1" cy="252.0" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Queen Elizabeth Elementary: 8.6/10, better than 78% of BC elementary schools</title></circle>
+<circle cx="364.4" cy="280.0" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>St. John's School: 9.1/10, better than 91% of BC elementary schools</title></circle>
+<circle cx="223.6" cy="252.3" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Bayview Community Elementary: 9.8/10, better than 99% of BC elementary schools</title></circle>
+<circle cx="374.9" cy="262.3" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>St Augustine's: 7.8/10, better than 49% of BC elementary schools</title></circle>
+<circle cx="383.4" cy="282.7" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>Madrona School: no published score</title></circle>
+<circle cx="270.9" cy="334.4" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>Carnarvon Community Elementary: 7.5/10, better than 38% of BC elementary schools</title></circle>
+<circle cx="398.4" cy="208.2" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>Henry Hudson Elementary: 7.5/10, better than 38% of BC elementary schools</title></circle>
+<circle cx="398.3" cy="284.3" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>Lord Tennyson Elementary: 8.0/10, better than 58% of BC elementary schools</title></circle>
+<circle cx="319.7" cy="380.9" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>Trafalgar Elementary: 7.5/10, better than 38% of BC elementary schools</title></circle>
+<circle cx="172.8" cy="310.7" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Ecole Jules Quesnel Elementary: 8.6/10, better than 80% of BC elementary schools</title></circle>
+<circle cx="174.3" cy="317.7" r="6.5" fill="#c4452c" stroke="#fbf8f1" stroke-width="1.6"><title>Lord Byng Secondary: 5.6/10, better than 32% of BC secondary schools</title></circle>
+<circle cx="154.1" cy="270.3" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>Our Lady of Perpetual Help: 7.8/10, better than 49% of BC elementary schools</title></circle>
+<circle cx="233.4" cy="376.7" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>Lord Kitchener Elementary: 8.2/10, better than 65% of BC elementary schools</title></circle>
+<circle cx="139.3" cy="243.5" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>Pacific Spirit School: no published score</title></circle>
+<circle cx="132.6" cy="251.2" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>West Point Grey Academy: 8.0/10, better than 58% of BC elementary schools</title></circle>
+<circle cx="357.3" cy="416.8" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Prince Of Wales Secondary: 8.0/10, better than 91% of BC secondary schools</title></circle>
+<circle cx="108.5" cy="239.8" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>Queen Mary Elementary: 8.2/10, better than 65% of BC elementary schools</title></circle>
+<circle cx="197.9" cy="400.9" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Immaculate Conception School: 9.6/10, better than 96% of BC elementary schools</title></circle>
+<circle cx="426.0" cy="394.3" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Shaughnessy Elementary: 8.2/10, better than 68% of BC elementary schools</title></circle>
+<circle cx="433.5" cy="394.5" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Little Flower Academy: 9.8/10, better than 100% of BC secondary schools</title></circle>
+<circle cx="492.4" cy="168.7" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>Anchor Point Montessori: no published score</title></circle>
+<circle cx="495.0" cy="316.4" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>L'Ecole Bilingue Elementary: 7.8/10, better than 52% of BC elementary schools</title></circle>
+<circle cx="443.4" cy="393.4" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>York House School: 8.6/10, better than 81% of BC elementary schools</title></circle>
+<circle cx="514.1" cy="247.0" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>False Creek Elementary: 8.8/10, better than 88% of BC elementary schools</title></circle>
+<g transform="translate(300 240)">
+    <circle r="24" fill="#d9481f" opacity=".14" class="pulse"/>
+    <circle r="13" fill="#d9481f" stroke="#fbf8f1" stroke-width="2.5"/>
+    <path d="M-6 1 L0 -5 L6 1 M-4 -0.5 V5 H4 V-0.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4" stroke-linejoin="round"><text x="234.6" y="250.3" text-anchor="start" font-weight="700">9.8  Bayview Community</text><text x="234.6" y="263.3" text-anchor="start" fill="#5d655f">better than 99%</text></g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4" stroke-linejoin="round"><text x="422.5" y="392.5" text-anchor="end" font-weight="700">9.8  Little Flower Academy</text><text x="422.5" y="405.5" text-anchor="end" fill="#5d655f">better than 100%</text></g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4" stroke-linejoin="round"><text x="208.9" y="398.9" text-anchor="start" font-weight="700">9.6  Immaculate Conception</text><text x="208.9" y="411.9" text-anchor="start" fill="#5d655f">better than 96%</text></g>
+<text x="300" y="172.7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">1 KM</text>
+<text x="300" y="101.3" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">2 KM</text>
+<text x="300" y="30.0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">3 KM</text>
+</g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#16231d">
+    <rect x="14" y="450" width="71.3" height="5" fill="#16231d"/><rect x="49.7" y="450" width="35.7" height="5" fill="#fbf8f1" stroke="#16231d"/>
+    <text x="14" y="442" letter-spacing=".06em">1 KM</text>
+    <path d="M576 36 l6 -16 l6 16 l-6 -4z" fill="#16231d"/><text x="582" y="52" text-anchor="middle" letter-spacing=".06em">N</text>
+  </g>
+<rect width="600" height="480" fill="none" stroke="#16231d" stroke-opacity=".18"/>
+</svg><p class="caption"><b>Fig. 2</b> 28 schools within 3 km of Kitsilano, Vancouver; 24 publish test results. <a href="/?at=49.26800%2C-123.16800&amp;a=Kitsilano%2C+Vancouver%2C+British+Columbia%2C+Canada">Open this on the map →</a></p></div><div class="" data-sample="calgary" hidden><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480" role="img" aria-labelledby="f7t" class="fig">
+<title id="f7t">Map of the 26 schools within 3 km of Beltline, Calgary, coloured by test results</title>
+<defs><clipPath id="f7c"><rect width="600" height="480" rx="0"/></clipPath></defs>
+<rect width="600" height="480" fill="#fbf8f1"/>
+<g clip-path="url(#f7c)">
+<g stroke="#ebe3d3" stroke-width="1"><line x1="228.66666666666669" y1="0" x2="228.66666666666669" y2="480"/><line x1="0" y1="168.66666666666669" x2="600" y2="168.66666666666669"/><line x1="371.3333333333333" y1="0" x2="371.3333333333333" y2="480"/><line x1="0" y1="311.3333333333333" x2="600" y2="311.3333333333333"/><line x1="157.33333333333334" y1="0" x2="157.33333333333334" y2="480"/><line x1="0" y1="97.33333333333334" x2="600" y2="97.33333333333334"/><line x1="442.66666666666663" y1="0" x2="442.66666666666663" y2="480"/><line x1="0" y1="382.66666666666663" x2="600" y2="382.66666666666663"/><line x1="86" y1="0" x2="86" y2="480"/><line x1="0" y1="26" x2="600" y2="26"/><line x1="514" y1="0" x2="514" y2="480"/><line x1="0" y1="454" x2="600" y2="454"/><line x1="14.666666666666686" y1="0" x2="14.666666666666686" y2="480"/><line x1="0" y1="-45.333333333333314" x2="600" y2="-45.333333333333314"/><line x1="585.3333333333333" y1="0" x2="585.3333333333333" y2="480"/><line x1="0" y1="525.3333333333333" x2="600" y2="525.3333333333333"/><line x1="-56.66666666666663" y1="0" x2="-56.66666666666663" y2="480"/><line x1="0" y1="-116.66666666666663" x2="600" y2="-116.66666666666663"/><line x1="656.6666666666666" y1="0" x2="656.6666666666666" y2="480"/><line x1="0" y1="596.6666666666666" x2="600" y2="596.6666666666666"/><line x1="-128" y1="0" x2="-128" y2="480"/><line x1="0" y1="-188" x2="600" y2="-188"/><line x1="728" y1="0" x2="728" y2="480"/><line x1="0" y1="668" x2="600" y2="668"/><line x1="-199.33333333333331" y1="0" x2="-199.33333333333331" y2="480"/><line x1="0" y1="-259.3333333333333" x2="600" y2="-259.3333333333333"/><line x1="799.3333333333333" y1="0" x2="799.3333333333333" y2="480"/><line x1="0" y1="739.3333333333333" x2="600" y2="739.3333333333333"/><line x1="-270.66666666666663" y1="0" x2="-270.66666666666663" y2="480"/><line x1="0" y1="-330.66666666666663" x2="600" y2="-330.66666666666663"/><line x1="870.6666666666666" y1="0" x2="870.6666666666666" y2="480"/><line x1="0" y1="810.6666666666666" x2="600" y2="810.6666666666666"/></g>
+<circle cx="300" cy="240" r="71.3" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<circle cx="300" cy="240" r="142.7" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<circle cx="300" cy="240" r="214.0" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<circle cx="309.6" cy="263.2" r="6.5" fill="#c4452c" stroke="#fbf8f1" stroke-width="1.6"><title>St. Monica School: 6.4/10, better than 25% of Alberta elementary schools</title></circle>
+<circle cx="306.9" cy="271.9" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>Our Lady of Lourdes: no published score</title></circle>
+<circle cx="270.8" cy="294.1" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>Montessori School of Calgary: no published score</title></circle>
+<circle cx="238.5" cy="224.3" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Alberta Ballet School: 9.1/10, better than 94% of Alberta junior high schools</title></circle>
+<circle cx="241.5" cy="309.3" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Earl Grey School: 8.3/10, better than 73% of Alberta elementary schools</title></circle>
+<circle cx="207.5" cy="223.5" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>Connaught School: 7.0/10, better than 35% of Alberta elementary schools</title></circle>
+<circle cx="403.8" cy="246.9" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>Calgary Arts Academy: no published score</title></circle>
+<circle cx="267.7" cy="353.2" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Rideau Park School: 8.6/10, better than 80% of Alberta elementary schools</title></circle>
+<circle cx="180.7" cy="278.8" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Mount Royal School: 8.6/10, better than 88% of Alberta junior high schools</title></circle>
+<circle cx="165.8" cy="230.3" r="6.5" fill="#c4452c" stroke="#fbf8f1" stroke-width="1.6"><title>Sacred Heart Elementary School: 5.7/10, better than 15% of Alberta elementary schools</title></circle>
+<circle cx="423.2" cy="295.4" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>Janus Academy: no published score</title></circle>
+<circle cx="423.2" cy="295.4" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>Janus Academy Junior/Senior High School: no published score</title></circle>
+<circle cx="423.2" cy="295.4" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>Ramsay School: 7.0/10, better than 36% of Alberta elementary schools</title></circle>
+<circle cx="254.2" cy="107.7" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Sunnyside School: 8.3/10, better than 73% of Alberta elementary schools</title></circle>
+<circle cx="411.3" cy="138.7" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Riverside School: 8.9/10, better than 86% of Alberta elementary schools</title></circle>
+<circle cx="408.0" cy="127.4" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>St. Angela Elementary: no published score</title></circle>
+<circle cx="455.4" cy="282.7" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>St. Anne Academic Centre: no published score</title></circle>
+<circle cx="239.1" cy="399.9" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Elbow Park School: 9.0/10, better than 90% of Alberta elementary schools</title></circle>
+<circle cx="184.0" cy="90.1" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Hillhurst School: 9.3/10, better than 94% of Alberta elementary schools</title></circle>
+<circle cx="408.3" cy="81.1" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>Stanley Jones School: 7.5/10, better than 49% of Alberta elementary schools</title></circle>
+<circle cx="243.4" cy="51.8" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Rosedale School: 9.3/10, better than 93% of Alberta elementary schools</title></circle>
+<circle cx="481.2" cy="148.7" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>MAC Islamic School - Calgary Chapter: 8.5/10, better than 77% of Alberta elementary schools</title></circle>
+<circle cx="96.7" cy="232.8" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Sunalta School: 8.4/10, better than 74% of Alberta elementary schools</title></circle>
+<circle cx="503.8" cy="237.6" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>The Gilbertine Academy: no published score</title></circle>
+<circle cx="138.0" cy="111.1" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Queen Elizabeth High School: 8.6/10, better than 87% of Alberta junior high schools</title></circle>
+<circle cx="474.8" cy="119.4" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>Delta West Academy: no published score</title></circle>
+<g transform="translate(300 240)">
+    <circle r="24" fill="#d9481f" opacity=".14" class="pulse"/>
+    <circle r="13" fill="#d9481f" stroke="#fbf8f1" stroke-width="2.5"/>
+    <path d="M-6 1 L0 -5 L6 1 M-4 -0.5 V5 H4 V-0.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4" stroke-linejoin="round"><text x="195.0" y="88.1" text-anchor="start" font-weight="700">9.3  Hillhurst</text><text x="195.0" y="101.1" text-anchor="start" fill="#5d655f">better than 94%</text></g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4" stroke-linejoin="round"><text x="254.4" y="49.8" text-anchor="start" font-weight="700">9.3  Rosedale</text><text x="254.4" y="62.8" text-anchor="start" fill="#5d655f">better than 93%</text></g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4" stroke-linejoin="round"><text x="249.5" y="222.3" text-anchor="start" font-weight="700">9.1  Alberta Ballet</text><text x="249.5" y="235.3" text-anchor="start" fill="#5d655f">better than 94%</text></g>
+<text x="300" y="172.7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">1 KM</text>
+<text x="300" y="101.3" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">2 KM</text>
+<text x="300" y="30.0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">3 KM</text>
+</g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#16231d">
+    <rect x="14" y="450" width="71.3" height="5" fill="#16231d"/><rect x="49.7" y="450" width="35.7" height="5" fill="#fbf8f1" stroke="#16231d"/>
+    <text x="14" y="442" letter-spacing=".06em">1 KM</text>
+    <path d="M576 36 l6 -16 l6 16 l-6 -4z" fill="#16231d"/><text x="582" y="52" text-anchor="middle" letter-spacing=".06em">N</text>
+  </g>
+<rect width="600" height="480" fill="none" stroke="#16231d" stroke-opacity=".18"/>
+</svg><p class="caption"><b>Fig. 3</b> 26 schools within 3 km of Beltline, Calgary; 17 publish test results. <a href="/?at=51.04000%2C-114.07000&amp;a=Beltline%2C+Calgary%2C+Alberta%2C+Canada">Open this on the map →</a></p></div><div class="" data-sample="plano" hidden><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480" role="img" aria-labelledby="f8t" class="fig">
+<title id="f8t">Map of the 15 schools within 3 km of Downtown Plano, Texas, coloured by test results</title>
+<defs><clipPath id="f8c"><rect width="600" height="480" rx="0"/></clipPath></defs>
+<rect width="600" height="480" fill="#fbf8f1"/>
+<g clip-path="url(#f8c)">
+<g stroke="#ebe3d3" stroke-width="1"><line x1="228.66666666666669" y1="0" x2="228.66666666666669" y2="480"/><line x1="0" y1="168.66666666666669" x2="600" y2="168.66666666666669"/><line x1="371.3333333333333" y1="0" x2="371.3333333333333" y2="480"/><line x1="0" y1="311.3333333333333" x2="600" y2="311.3333333333333"/><line x1="157.33333333333334" y1="0" x2="157.33333333333334" y2="480"/><line x1="0" y1="97.33333333333334" x2="600" y2="97.33333333333334"/><line x1="442.66666666666663" y1="0" x2="442.66666666666663" y2="480"/><line x1="0" y1="382.66666666666663" x2="600" y2="382.66666666666663"/><line x1="86" y1="0" x2="86" y2="480"/><line x1="0" y1="26" x2="600" y2="26"/><line x1="514" y1="0" x2="514" y2="480"/><line x1="0" y1="454" x2="600" y2="454"/><line x1="14.666666666666686" y1="0" x2="14.666666666666686" y2="480"/><line x1="0" y1="-45.333333333333314" x2="600" y2="-45.333333333333314"/><line x1="585.3333333333333" y1="0" x2="585.3333333333333" y2="480"/><line x1="0" y1="525.3333333333333" x2="600" y2="525.3333333333333"/><line x1="-56.66666666666663" y1="0" x2="-56.66666666666663" y2="480"/><line x1="0" y1="-116.66666666666663" x2="600" y2="-116.66666666666663"/><line x1="656.6666666666666" y1="0" x2="656.6666666666666" y2="480"/><line x1="0" y1="596.6666666666666" x2="600" y2="596.6666666666666"/><line x1="-128" y1="0" x2="-128" y2="480"/><line x1="0" y1="-188" x2="600" y2="-188"/><line x1="728" y1="0" x2="728" y2="480"/><line x1="0" y1="668" x2="600" y2="668"/><line x1="-199.33333333333331" y1="0" x2="-199.33333333333331" y2="480"/><line x1="0" y1="-259.3333333333333" x2="600" y2="-259.3333333333333"/><line x1="799.3333333333333" y1="0" x2="799.3333333333333" y2="480"/><line x1="0" y1="739.3333333333333" x2="600" y2="739.3333333333333"/><line x1="-270.66666666666663" y1="0" x2="-270.66666666666663" y2="480"/><line x1="0" y1="-330.66666666666663" x2="600" y2="-330.66666666666663"/><line x1="870.6666666666666" y1="0" x2="870.6666666666666" y2="480"/><line x1="0" y1="810.6666666666666" x2="600" y2="810.6666666666666"/></g>
+<circle cx="300" cy="240" r="71.3" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<circle cx="300" cy="240" r="142.7" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<circle cx="300" cy="240" r="214.0" fill="none" stroke="#16231d" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="4 5"/>
+<circle cx="312.8" cy="199.8" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>Adult Basic Ed: no published score</title></circle>
+<circle cx="312.8" cy="199.8" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Bird Education Center: 6.4/10, better than 86% of Texas elementary schools</title></circle>
+<circle cx="312.8" cy="199.8" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>Plano Family Literacy: no published score</title></circle>
+<circle cx="322.4" cy="196.1" r="6.5" fill="#c4452c" stroke="#fbf8f1" stroke-width="1.6"><title>Mendenhall El: 3.4/10, better than 22% of Texas elementary schools</title></circle>
+<circle cx="364.1" cy="217.2" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>Williams H S: no published score</title></circle>
+<circle cx="219.3" cy="335.5" r="6.5" fill="#c4452c" stroke="#fbf8f1" stroke-width="1.6"><title>Legacy Preparatory Charter Academy Plano: 3.1/10, better than 16% of Texas elementary schools</title></circle>
+<circle cx="219.3" cy="335.5" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>Trivium Academy - Plano Campus: no published score</title></circle>
+<circle cx="163.7" cy="217.6" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>Academy H S: no published score</title></circle>
+<circle cx="165.8" cy="284.0" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>Sigler El: 4.5/10, better than 52% of Texas elementary schools</title></circle>
+<circle cx="405.7" cy="144.3" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Bowman Middle: 5.3/10, better than 70% of Texas elementary schools</title></circle>
+<circle cx="403.9" cy="132.1" r="6.5" fill="#c4452c" stroke="#fbf8f1" stroke-width="1.6"><title>Memorial El: 3.2/10, better than 19% of Texas elementary schools</title></circle>
+<circle cx="448.1" cy="207.5" r="6.5" fill="#a3a69f" stroke="#fbf8f1" stroke-width="1.6"><title>Head Start: no published score</title></circle>
+<circle cx="448.1" cy="207.5" r="6.5" fill="#c98a0b" stroke="#fbf8f1" stroke-width="1.6"><title>Meadows El: 4.5/10, better than 52% of Texas elementary schools</title></circle>
+<circle cx="357.0" cy="68.4" r="6.5" fill="#c4452c" stroke="#fbf8f1" stroke-width="1.6"><title>Barron El: 3.3/10, better than 20% of Texas elementary schools</title></circle>
+<circle cx="122.2" cy="136.9" r="6.5" fill="#2f7d4f" stroke="#fbf8f1" stroke-width="1.6"><title>Harrington El: 6.2/10, better than 83% of Texas elementary schools</title></circle>
+<g transform="translate(300 240)">
+    <circle r="24" fill="#d9481f" opacity=".14" class="pulse"/>
+    <circle r="13" fill="#d9481f" stroke="#fbf8f1" stroke-width="2.5"/>
+    <path d="M-6 1 L0 -5 L6 1 M-4 -0.5 V5 H4 V-0.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4" stroke-linejoin="round"><text x="323.8" y="197.8" text-anchor="start" font-weight="700">6.4  Bird Education Center</text><text x="323.8" y="210.8" text-anchor="start" fill="#5d655f">better than 86%</text></g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4" stroke-linejoin="round"><text x="133.2" y="134.9" text-anchor="start" font-weight="700">6.2  Harrington El</text><text x="133.2" y="147.9" text-anchor="start" fill="#5d655f">better than 83%</text></g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4" stroke-linejoin="round"><text x="394.7" y="142.3" text-anchor="end" font-weight="700">5.3  Bowman Middle</text><text x="394.7" y="155.3" text-anchor="end" fill="#5d655f">better than 70%</text></g>
+<text x="300" y="172.7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">1 KM</text>
+<text x="300" y="101.3" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">2 KM</text>
+<text x="300" y="30.0" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing=".08em" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="5">3 KM</text>
+</g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#16231d">
+    <rect x="14" y="450" width="71.3" height="5" fill="#16231d"/><rect x="49.7" y="450" width="35.7" height="5" fill="#fbf8f1" stroke="#16231d"/>
+    <text x="14" y="442" letter-spacing=".06em">1 KM</text>
+    <path d="M576 36 l6 -16 l6 16 l-6 -4z" fill="#16231d"/><text x="582" y="52" text-anchor="middle" letter-spacing=".06em">N</text>
+  </g>
+<rect width="600" height="480" fill="none" stroke="#16231d" stroke-opacity=".18"/>
+</svg><p class="caption"><b>Fig. 4</b> 15 schools within 3 km of Downtown Plano, Texas; 9 publish test results. <a href="/?at=33.01980%2C-96.69890&amp;a=Downtown+Plano%2C+Plano%2C+Texas%2C+United+States">Open this on the map →</a></p></div>
+      <ul class="legend"><li><i style="background:#2f7d4f"></i>Top third</li><li><i style="background:#c98a0b"></i>Middle third</li><li><i style="background:#c4452c"></i>Bottom third</li><li><i style="background:#a3a69f"></i>No published score</li></ul></figure>
+  </div></section>
+  <section class="block"><div class="wrap">
+      <p class="label"><span>§1</span> By school board</p>
+      <h2>Ontario school rankings by board: the top-scoring schools</h2>
+      <p class="intro">The five highest-scoring elementary and secondary schools in Ontario's 12 biggest school boards, by EQAO results for undefined. Click a school to see it on the map with everything around it.</p>
+      <nav class="jump" aria-label="School boards"><a href="#tdsb">TDSB</a><a href="#tcdsb">TCDSB</a><a href="#pdsb">PDSB</a><a href="#dpcdsb">DPCDSB</a><a href="#yrdsb">YRDSB</a><a href="#ycdsb">YCDSB</a><a href="#hdsb">HDSB</a><a href="#ddsb">DDSB</a><a href="#ocdsb">OCDSB</a><a href="#hwdsb">HWDSB</a><a href="#wrdsb">WRDSB</a><a href="#tvdsb">TVDSB</a></nav>
+    <div class="boards"><article class="board" id="tdsb">
+        <h3>Toronto District School Board (TDSB) school rankings</h3>
+        <p class="board-meta">Toronto · 579 schools, 504 with EQAO results</p>
+        <div class="board-cols"><div><h4>Top elementary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.68037%2C-79.39560&amp;a=Cottingham+Junior+Public+School%2C+Ontario%2C+Canada">Cottingham Junior Public School</a>
+      <span class="score score-good"><b>10.0</b></span>
+      <small>Grades JK-6 · 140 students · better than 100%</small></li><li>
+      <a href="/?at=43.70257%2C-79.40970&amp;a=Oriole+Park+Junior+Public+School%2C+Ontario%2C+Canada">Oriole Park Junior Public School</a>
+      <span class="score score-good"><b>10.0</b></span>
+      <small>Grades JK-6 · 220 students · better than 100%</small></li><li>
+      <a href="/?at=43.80948%2C-79.35570&amp;a=Arbor+Glen+Public+School%2C+Ontario%2C+Canada">Arbor Glen Public School</a>
+      <span class="score score-good"><b>9.8</b></span>
+      <small>Grades JK-5 · 205 students · better than 100%</small></li><li>
+      <a href="/?at=43.65639%2C-79.40570&amp;a=Kensington+Community+School+School+Junior%2C+Ontario%2C+Canada">Kensington Community School School Junior</a>
+      <span class="score score-good"><b>9.7</b></span>
+      <small>Grades JK-6 · 130 students · better than 100%</small></li><li>
+      <a href="/?at=43.76568%2C-79.40940&amp;a=Claude+Watson+School+for+the+Arts%2C+Ontario%2C+Canada">Claude Watson School for the Arts</a>
+      <span class="score score-good"><b>9.6</b></span>
+      <small>Grades 1-8 · 285 students · better than 99%</small></li></ol></div>
+        <div><h4>Top secondary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.72222%2C-79.41040&amp;a=Lawrence+Park+Collegiate+Institute%2C+Ontario%2C+Canada">Lawrence Park Collegiate Institute</a>
+      <span class="score score-good"><b>9.2</b></span>
+      <small>Grades 9-12 · 1255 students · better than 98%</small></li><li>
+      <a href="/?at=43.65709%2C-79.47460&amp;a=Ursula+Franklin+Academy%2C+Ontario%2C+Canada">Ursula Franklin Academy</a>
+      <span class="score score-good"><b>9.2</b></span>
+      <small>Grades 9-12 · 475 students · better than 98%</small></li><li>
+      <a href="/?at=43.80522%2C-79.36660&amp;a=A+Y+Jackson+Secondary+School%2C+Ontario%2C+Canada">A Y Jackson Secondary School</a>
+      <span class="score score-good"><b>8.9</b></span>
+      <small>Grades 9-12 · 1400 students · better than 96%</small></li><li>
+      <a href="/?at=43.76941%2C-79.40620&amp;a=Earl+Haig+Secondary+School%2C+Ontario%2C+Canada">Earl Haig Secondary School</a>
+      <span class="score score-good"><b>8.9</b></span>
+      <small>Grades 9-12 · 2175 students · better than 96%</small></li><li>
+      <a href="/?at=43.65994%2C-79.47060&amp;a=Humberside+Collegiate+Institute%2C+Ontario%2C+Canada">Humberside Collegiate Institute</a>
+      <span class="score score-good"><b>8.8</b></span>
+      <small>Grades 9-12 · 1460 students · better than 95%</small></li></ol></div></div>
+      </article><article class="board" id="tcdsb">
+        <h3>Toronto Catholic District School Board (TCDSB) school rankings</h3>
+        <p class="board-meta">Toronto · 204 schools, 190 with EQAO results</p>
+        <div class="board-cols"><div><h4>Top elementary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.65534%2C-79.37770&amp;a=St+Michael%27s+Choir+%28Jr%29+School%2C+Ontario%2C+Canada">St Michael's Choir (Jr) School</a>
+      <span class="score score-good"><b>9.8</b></span>
+      <small>Grades 1-8 · 135 students · better than 100%</small></li><li>
+      <a href="/?at=43.80559%2C-79.30210&amp;a=St+Sylvester+Catholic+School%2C+Ontario%2C+Canada">St Sylvester Catholic School</a>
+      <span class="score score-good"><b>9.4</b></span>
+      <small>Grades JK-8 · 140 students · better than 99%</small></li><li>
+      <a href="/?at=43.66283%2C-79.43980&amp;a=St+Sebastian+Catholic+School%2C+Ontario%2C+Canada">St Sebastian Catholic School</a>
+      <span class="score score-good"><b>9.2</b></span>
+      <small>Grades JK-8 · 250 students · better than 97%</small></li><li>
+      <a href="/?at=43.77667%2C-79.41650&amp;a=St+Cyril+Catholic+School%2C+Ontario%2C+Canada">St Cyril Catholic School</a>
+      <span class="score score-good"><b>9.1</b></span>
+      <small>Grades JK-8 · 315 students · better than 96%</small></li><li>
+      <a href="/?at=43.67299%2C-79.28990&amp;a=St+Denis+Catholic+School%2C+Ontario%2C+Canada">St Denis Catholic School</a>
+      <span class="score score-good"><b>9.1</b></span>
+      <small>Grades JK-8 · 250 students · better than 96%</small></li></ol></div>
+        <div><h4>Top secondary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.65521%2C-79.37800&amp;a=St+Michael%27s+Choir+%28Sr%29+School%2C+Ontario%2C+Canada">St Michael's Choir (Sr) School</a>
+      <span class="score score-good"><b>9.8</b></span>
+      <small>Grades 9-12 · 105 students · better than 100%</small></li><li>
+      <a href="/?at=43.76381%2C-79.40970&amp;a=Cardinal+Carter+Academy+for+the+Arts%2C+Ontario%2C+Canada">Cardinal Carter Academy for the Arts</a>
+      <span class="score score-good"><b>9.2</b></span>
+      <small>Grades 9-12 · 665 students · better than 98%</small></li><li>
+      <a href="/?at=43.63400%2C-79.50540&amp;a=Bishop+Allen+Academy+Catholic+Secondary+School%2C+Ontario%2C+Canada">Bishop Allen Academy Catholic Secondary School</a>
+      <span class="score score-good"><b>8.8</b></span>
+      <small>Grades 9-12 · 1460 students · better than 93%</small></li><li>
+      <a href="/?at=43.59459%2C-79.51630&amp;a=Father+John+Redmond+Catholic+Secondary+School%2C+Ontario%2C+Canada">Father John Redmond Catholic Secondary School</a>
+      <span class="score score-good"><b>8.4</b></span>
+      <small>Grades 9-12 · 1160 students · better than 89%</small></li><li>
+      <a href="/?at=43.68088%2C-79.29290&amp;a=Notre+Dame+Catholic+High+School%2C+Ontario%2C+Canada">Notre Dame Catholic High School</a>
+      <span class="score score-good"><b>8.2</b></span>
+      <small>Grades 9-12 · 510 students · better than 84%</small></li></ol></div></div>
+      </article><article class="board" id="pdsb">
+        <h3>Peel District School Board (PDSB) school rankings</h3>
+        <p class="board-meta">Mississauga, Brampton and Caledon · 261 schools, 249 with EQAO results</p>
+        <div class="board-cols"><div><h4>Top elementary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.55771%2C-79.63490&amp;a=Hawthorn+Public+School%2C+Ontario%2C+Canada">Hawthorn Public School</a>
+      <span class="score score-good"><b>9.1</b></span>
+      <small>Grades JK-8 · 200 students · better than 97%</small></li><li>
+      <a href="/?at=43.77387%2C-79.70150&amp;a=Red+Willow+Public+School%2C+Ontario%2C+Canada">Red Willow Public School</a>
+      <span class="score score-good"><b>9.1</b></span>
+      <small>Grades JK-5 · 535 students · better than 97%</small></li><li>
+      <a href="/?at=43.55699%2C-79.59740&amp;a=Kenollie+Public+School%2C+Ontario%2C+Canada">Kenollie Public School</a>
+      <span class="score score-good"><b>8.9</b></span>
+      <small>Grades JK-8 · 185 students · better than 95%</small></li><li>
+      <a href="/?at=43.85567%2C-79.78720&amp;a=Macville+Public+School%2C+Ontario%2C+Canada">Macville Public School</a>
+      <span class="score score-good"><b>8.9</b></span>
+      <small>Grades JK-8 · 300 students · better than 95%</small></li><li>
+      <a href="/?at=43.55427%2C-79.70660&amp;a=Credit+Valley+Public+School%2C+Ontario%2C+Canada">Credit Valley Public School</a>
+      <span class="score score-good"><b>8.8</b></span>
+      <small>Grades JK-6 · 655 students · better than 94%</small></li></ol></div>
+        <div><h4>Top secondary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.55998%2C-79.71670&amp;a=John+Fraser+Secondary+School%2C+Ontario%2C+Canada">John Fraser Secondary School</a>
+      <span class="score score-good"><b>8.8</b></span>
+      <small>Grades 9-12 · 1715 students · better than 95%</small></li><li>
+      <a href="/?at=43.53146%2C-79.62470&amp;a=Lorne+Park+Secondary+School%2C+Ontario%2C+Canada">Lorne Park Secondary School</a>
+      <span class="score score-good"><b>8.5</b></span>
+      <small>Grades 9-12 · 795 students · better than 90%</small></li><li>
+      <a href="/?at=43.56291%2C-79.64780&amp;a=The+Woodlands+Secondary+School%2C+Ontario%2C+Canada">The Woodlands Secondary School</a>
+      <span class="score score-good"><b>8.3</b></span>
+      <small>Grades 9-12 · 1160 students · better than 87%</small></li><li>
+      <a href="/?at=43.73971%2C-79.77070&amp;a=Harold+M.+Brathwaite+Secondary+School%2C+Ontario%2C+Canada">Harold M. Brathwaite Secondary School</a>
+      <span class="score score-good"><b>8.2</b></span>
+      <small>Grades 9-12 · 1745 students · better than 84%</small></li><li>
+      <a href="/?at=43.73740%2C-79.72830&amp;a=Chinguacousy+Secondary+School%2C+Ontario%2C+Canada">Chinguacousy Secondary School</a>
+      <span class="score score-good"><b>8.2</b></span>
+      <small>Grades 9-12 · 1350 students · better than 83%</small></li></ol></div></div>
+      </article><article class="board" id="dpcdsb">
+        <h3>Dufferin-Peel Catholic District School Board (DPCDSB) school rankings</h3>
+        <p class="board-meta">Mississauga, Brampton, Caledon and Orangeville · 153 schools, 151 with EQAO results</p>
+        <div class="board-cols"><div><h4>Top elementary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.56093%2C-79.69850&amp;a=St+Rose+of+Lima+Separate+School%2C+Ontario%2C+Canada">St Rose of Lima Separate School</a>
+      <span class="score score-good"><b>9.6</b></span>
+      <small>Grades JK-8 · 255 students · better than 99%</small></li><li>
+      <a href="/?at=43.59861%2C-79.57670&amp;a=St+Edmund+Separate+School%2C+Ontario%2C+Canada">St Edmund Separate School</a>
+      <span class="score score-good"><b>9.5</b></span>
+      <small>Grades JK-8 · 400 students · better than 99%</small></li><li>
+      <a href="/?at=43.59974%2C-79.65580&amp;a=St+Matthew+Separate+School%2C+Ontario%2C+Canada">St Matthew Separate School</a>
+      <span class="score score-good"><b>9.0</b></span>
+      <small>Grades JK-8 · 255 students · better than 96%</small></li><li>
+      <a href="/?at=43.65639%2C-79.79940&amp;a=St.+Jacinta+Marto+Catholic+Elementary+School%2C+Ontario%2C+Canada">St. Jacinta Marto Catholic Elementary School</a>
+      <span class="score score-good"><b>8.9</b></span>
+      <small>Grades JK-8 · 280 students · better than 95%</small></li><li>
+      <a href="/?at=43.56249%2C-79.57140&amp;a=St.+James+Catholic+Global+Learning+Centr%2C+Ontario%2C+Canada">St. James Catholic Global Learning Centr</a>
+      <span class="score score-good"><b>8.9</b></span>
+      <small>Grades JK-8 · 240 students · better than 95%</small></li></ol></div>
+        <div><h4>Top secondary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.58967%2C-79.69930&amp;a=St+Joseph+Secondary+School%2C+Ontario%2C+Canada">St Joseph Secondary School</a>
+      <span class="score score-good"><b>8.3</b></span>
+      <small>Grades 9-12 · 1185 students · better than 87%</small></li><li>
+      <a href="/?at=43.61252%2C-79.66380&amp;a=St+Francis+Xavier+Secondary+School%2C+Ontario%2C+Canada">St Francis Xavier Secondary School</a>
+      <span class="score score-good"><b>8.2</b></span>
+      <small>Grades 9-12 · 1890 students · better than 84%</small></li><li>
+      <a href="/?at=43.57730%2C-79.57090&amp;a=St+Paul+Secondary+School%2C+Ontario%2C+Canada">St Paul Secondary School</a>
+      <span class="score score-good"><b>8.1</b></span>
+      <small>Grades 9-12 · 880 students · better than 80%</small></li><li>
+      <a href="/?at=43.62414%2C-79.71020&amp;a=St+Marcellinus+Secondary+School%2C+Ontario%2C+Canada">St Marcellinus Secondary School</a>
+      <span class="score score-good"><b>8.0</b></span>
+      <small>Grades 9-12 · 1715 students · better than 79%</small></li><li>
+      <a href="/?at=43.55635%2C-79.71730&amp;a=St+Aloysius+Gonzaga+Secondary+School%2C+Ontario%2C+Canada">St Aloysius Gonzaga Secondary School</a>
+      <span class="score score-good"><b>7.8</b></span>
+      <small>Grades 9-12 · 1625 students · better than 75%</small></li></ol></div></div>
+      </article><article class="board" id="yrdsb">
+        <h3>York Region District School Board (YRDSB) school rankings</h3>
+        <p class="board-meta">Markham, Richmond Hill, Vaughan, Newmarket and Aurora · 217 schools, 213 with EQAO results</p>
+        <div class="board-cols"><div><h4>Top elementary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.82495%2C-79.41350&amp;a=Woodland+Public+School%2C+Ontario%2C+Canada">Woodland Public School</a>
+      <span class="score score-good"><b>9.6</b></span>
+      <small>Grades 1-8 · 220 students · better than 99%</small></li><li>
+      <a href="/?at=43.89044%2C-79.37280&amp;a=Sir+Wilfrid+Laurier+Public+School%2C+Ontario%2C+Canada">Sir Wilfrid Laurier Public School</a>
+      <span class="score score-good"><b>9.4</b></span>
+      <small>Grades JK-8 · 670 students · better than 98%</small></li><li>
+      <a href="/?at=43.91600%2C-79.47100&amp;a=Beynon+Fields+Public+School%2C+Ontario%2C+Canada">Beynon Fields Public School</a>
+      <span class="score score-good"><b>9.3</b></span>
+      <small>Grades JK-8 · 570 students · better than 98%</small></li><li>
+      <a href="/?at=43.88900%2C-79.42290&amp;a=Beverley+Acres+Public+School%2C+Ontario%2C+Canada">Beverley Acres Public School</a>
+      <span class="score score-good"><b>9.2</b></span>
+      <small>Grades 1-8 · 395 students · better than 97%</small></li><li>
+      <a href="/?at=43.81859%2C-79.38340&amp;a=Bayview+Fairways+Public+School%2C+Ontario%2C+Canada">Bayview Fairways Public School</a>
+      <span class="score score-good"><b>9.1</b></span>
+      <small>Grades JK-8 · 310 students · better than 97%</small></li></ol></div>
+        <div><h4>Top secondary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.87738%2C-79.28930&amp;a=Markville+Secondary+School%2C+Ontario%2C+Canada">Markville Secondary School</a>
+      <span class="score score-good"><b>9.4</b></span>
+      <small>Grades 9-12 · 1575 students · better than 99%</small></li><li>
+      <a href="/?at=43.88980%2C-79.31310&amp;a=Pierre+Elliott+Trudeau+High+School%2C+Ontario%2C+Canada">Pierre Elliott Trudeau High School</a>
+      <span class="score score-good"><b>9.4</b></span>
+      <small>Grades 9-12 · 1865 students · better than 99%</small></li><li>
+      <a href="/?at=43.87822%2C-79.41490&amp;a=Bayview+Secondary+School%2C+Ontario%2C+Canada">Bayview Secondary School</a>
+      <span class="score score-good"><b>9.3</b></span>
+      <small>Grades 9-12 · 1940 students · better than 99%</small></li><li>
+      <a href="/?at=43.89730%2C-79.27870&amp;a=Bur+Oak+Secondary+School%2C+Ontario%2C+Canada">Bur Oak Secondary School</a>
+      <span class="score score-good"><b>9.2</b></span>
+      <small>Grades 9-12 · 1865 students · better than 98%</small></li><li>
+      <a href="/?at=43.85859%2C-79.33670&amp;a=Unionville+High+School%2C+Ontario%2C+Canada">Unionville High School</a>
+      <span class="score score-good"><b>8.9</b></span>
+      <small>Grades 9-12 · 1865 students · better than 96%</small></li></ol></div></div>
+      </article><article class="board" id="ycdsb">
+        <h3>York Catholic District School Board (YCDSB) school rankings</h3>
+        <p class="board-meta">Markham, Richmond Hill, Vaughan, Newmarket and Aurora · 104 schools, 101 with EQAO results</p>
+        <div class="board-cols"><div><h4>Top elementary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.86794%2C-79.34330&amp;a=St+Justin+Martyr+Catholic+Elementary+School%2C+Ontario%2C+Canada">St Justin Martyr Catholic Elementary School</a>
+      <span class="score score-good"><b>9.8</b></span>
+      <small>Grades JK-8 · 675 students · better than 100%</small></li><li>
+      <a href="/?at=43.81345%2C-79.36520&amp;a=St+Michael+Catholic+Academy%2C+Ontario%2C+Canada">St Michael Catholic Academy</a>
+      <span class="score score-good"><b>9.5</b></span>
+      <small>Grades JK-8 · 260 students · better than 99%</small></li><li>
+      <a href="/?at=43.87476%2C-79.30600&amp;a=St+Matthew+Catholic+Elementary+School%2C+Ontario%2C+Canada">St Matthew Catholic Elementary School</a>
+      <span class="score score-good"><b>9.4</b></span>
+      <small>Grades JK-8 · 100 students · better than 98%</small></li><li>
+      <a href="/?at=43.98286%2C-79.47500&amp;a=St+Joseph+Catholic+Elementary+School%2C+Ontario%2C+Canada">St Joseph Catholic Elementary School</a>
+      <span class="score score-good"><b>9.2</b></span>
+      <small>Grades JK-8 · 260 students · better than 97%</small></li><li>
+      <a href="/?at=43.85763%2C-79.39680&amp;a=Christ+the+King+Catholic+Elementary+School%2C+Ontario%2C+Canada">Christ the King Catholic Elementary School</a>
+      <span class="score score-good"><b>9.0</b></span>
+      <small>Grades JK-8 · 595 students · better than 96%</small></li></ol></div>
+        <div><h4>Top secondary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.87515%2C-79.35780&amp;a=St+Augustine+Catholic+High+School%2C+Ontario%2C+Canada">St Augustine Catholic High School</a>
+      <span class="score score-good"><b>9.7</b></span>
+      <small>Grades 9-12 · 1575 students · better than 100%</small></li><li>
+      <a href="/?at=43.83460%2C-79.37960&amp;a=St+Robert+Catholic+High+School%2C+Ontario%2C+Canada">St Robert Catholic High School</a>
+      <span class="score score-good"><b>9.4</b></span>
+      <small>Grades 9-12 · 1705 students · better than 99%</small></li><li>
+      <a href="/?at=43.89512%2C-79.46619&amp;a=St+Theresa+of+Lisieux+Catholic+High+School%2C+Ontario%2C+Canada">St Theresa of Lisieux Catholic High School</a>
+      <span class="score score-good"><b>9.4</b></span>
+      <small>Grades 9-12 · 1590 students · better than 99%</small></li><li>
+      <a href="/?at=43.84971%2C-79.27840&amp;a=Father+Michael+McGivney+Catholic+High+School%2C+Ontario%2C+Canada">Father Michael McGivney Catholic High School</a>
+      <span class="score score-good"><b>8.7</b></span>
+      <small>Grades 9-12 · 1170 students · better than 92%</small></li><li>
+      <a href="/?at=43.88646%2C-79.41790&amp;a=Our+Lady+Queen+of+the+World+CA+High+School%2C+Ontario%2C+Canada">Our Lady Queen of the World CA High School</a>
+      <span class="score score-good"><b>8.6</b></span>
+      <small>Grades 9-12 · 1200 students · better than 91%</small></li></ol></div></div>
+      </article><article class="board" id="hdsb">
+        <h3>Halton District School Board (HDSB) school rankings</h3>
+        <p class="board-meta">Oakville, Burlington, Milton and Halton Hills · 111 schools, 104 with EQAO results</p>
+        <div class="board-cols"><div><h4>Top elementary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.46817%2C-79.65800&amp;a=E+J+James+Public+School%2C+Ontario%2C+Canada">E J James Public School</a>
+      <span class="score score-good"><b>9.2</b></span>
+      <small>Grades 1-8 · 340 students · better than 97%</small></li><li>
+      <a href="/?at=43.45077%2C-79.75310&amp;a=Forest+Trail+Public+School+%28Elementary%29%2C+Ontario%2C+Canada">Forest Trail Public School (Elementary)</a>
+      <span class="score score-good"><b>9.2</b></span>
+      <small>Grades 1-8 · 715 students · better than 97%</small></li><li>
+      <a href="/?at=43.34496%2C-79.77010&amp;a=John+T+Tuck+Public+School%2C+Ontario%2C+Canada">John T Tuck Public School</a>
+      <span class="score score-good"><b>9.1</b></span>
+      <small>Grades JK-8 · 635 students · better than 97%</small></li><li>
+      <a href="/?at=43.46554%2C-79.70950&amp;a=Munn%27s+Public+School%2C+Ontario%2C+Canada">Munn's Public School</a>
+      <span class="score score-good"><b>9.1</b></span>
+      <small>Grades 1-8 · 475 students · better than 97%</small></li><li>
+      <a href="/?at=43.43417%2C-79.72890&amp;a=Pilgrim+Wood+Public+School%2C+Ontario%2C+Canada">Pilgrim Wood Public School</a>
+      <span class="score score-good"><b>9.1</b></span>
+      <small>Grades JK-8 · 925 students · better than 96%</small></li></ol></div>
+        <div><h4>Top secondary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.47290%2C-79.65480&amp;a=Oakville+Trafalgar+High+School%2C+Ontario%2C+Canada">Oakville Trafalgar High School</a>
+      <span class="score score-good"><b>9.2</b></span>
+      <small>Grades 9-12 · 1225 students · better than 98%</small></li><li>
+      <a href="/?at=43.43636%2C-79.73620&amp;a=Abbey+Park+High+School%2C+Ontario%2C+Canada">Abbey Park High School</a>
+      <span class="score score-good"><b>9.1</b></span>
+      <small>Grades 9-12 · 1290 students · better than 97%</small></li><li>
+      <a href="/?at=43.48865%2C-79.69910&amp;a=Iroquois+Ridge+High+School%2C+Ontario%2C+Canada">Iroquois Ridge High School</a>
+      <span class="score score-good"><b>9.1</b></span>
+      <small>Grades 9-12 · 1585 students · better than 97%</small></li><li>
+      <a href="/?at=43.43480%2C-79.75470&amp;a=Garth+Webb+Secondary+School%2C+Ontario%2C+Canada">Garth Webb Secondary School</a>
+      <span class="score score-good"><b>8.9</b></span>
+      <small>Grades 9-12 · 1655 students · better than 96%</small></li><li>
+      <a href="/?at=43.46353%2C-79.70150&amp;a=White+Oaks+Secondary+School%2C+Ontario%2C+Canada">White Oaks Secondary School</a>
+      <span class="score score-good"><b>8.8</b></span>
+      <small>Grades 9-12 · 2180 students · better than 95%</small></li></ol></div></div>
+      </article><article class="board" id="ddsb">
+        <h3>Durham District School Board (DDSB) school rankings</h3>
+        <p class="board-meta">Pickering, Ajax, Whitby, Oshawa and Uxbridge · 137 schools, 130 with EQAO results</p>
+        <div class="board-cols"><div><h4>Top elementary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.88367%2C-78.95190&amp;a=Earl+A+Fairman+Public+School%2C+Ontario%2C+Canada">Earl A Fairman Public School</a>
+      <span class="score score-good"><b>9.4</b></span>
+      <small>Grades JK-8 · 350 students · better than 98%</small></li><li>
+      <a href="/?at=44.15451%2C-79.00670&amp;a=Greenbank+Public+School%2C+Ontario%2C+Canada">Greenbank Public School</a>
+      <span class="score score-good"><b>9.4</b></span>
+      <small>Grades JK-6 · 135 students · better than 98%</small></li><li>
+      <a href="/?at=43.90776%2C-78.96040&amp;a=Jack+Miner+Public+School%2C+Ontario%2C+Canada">Jack Miner Public School</a>
+      <span class="score score-good"><b>9.4</b></span>
+      <small>Grades JK-8 · 560 students · better than 98%</small></li><li>
+      <a href="/?at=43.85543%2C-78.95050&amp;a=Whitby+Shores+Public+School%2C+Ontario%2C+Canada">Whitby Shores Public School</a>
+      <span class="score score-good"><b>8.9</b></span>
+      <small>Grades JK-8 · 645 students · better than 95%</small></li><li>
+      <a href="/?at=43.83678%2C-79.11890&amp;a=Gandatsetiagon+Public+School%2C+Ontario%2C+Canada">Gandatsetiagon Public School</a>
+      <span class="score score-good"><b>8.8</b></span>
+      <small>Grades JK-8 · 580 students · better than 92%</small></li></ol></div>
+        <div><h4>Top secondary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.89334%2C-78.96510&amp;a=Donald+A+Wilson+Secondary+School%2C+Ontario%2C+Canada">Donald A Wilson Secondary School</a>
+      <span class="score score-good"><b>8.5</b></span>
+      <small>Grades 9-12 · 1275 students · better than 90%</small></li><li>
+      <a href="/?at=43.82116%2C-79.11850&amp;a=Dunbarton+High+School%2C+Ontario%2C+Canada">Dunbarton High School</a>
+      <span class="score score-good"><b>7.8</b></span>
+      <small>Grades 9-12 · 1630 students · better than 75%</small></li><li>
+      <a href="/?at=43.85752%2C-79.05740&amp;a=Pickering+High+School%2C+Ontario%2C+Canada">Pickering High School</a>
+      <span class="score score-good"><b>7.8</b></span>
+      <small>Grades 9-12 · 1870 students · better than 75%</small></li><li>
+      <a href="/?at=43.87266%2C-78.94500&amp;a=Henry+Street+High+School%2C+Ontario%2C+Canada">Henry Street High School</a>
+      <span class="score score-good"><b>7.8</b></span>
+      <small>Grades 9-12 · 1120 students · better than 73%</small></li><li>
+      <a href="/?at=43.91985%2C-78.93940&amp;a=Sinclair+Secondary+School%2C+Ontario%2C+Canada">Sinclair Secondary School</a>
+      <span class="score score-good"><b>7.8</b></span>
+      <small>Grades 9-12 · 1655 students · better than 73%</small></li></ol></div></div>
+      </article><article class="board" id="ocdsb">
+        <h3>Ottawa-Carleton District School Board (OCDSB) school rankings</h3>
+        <p class="board-meta">Ottawa · 157 schools, 135 with EQAO results</p>
+        <div class="board-cols"><div><h4>Top elementary schools</h4><ol class="board-list"><li>
+      <a href="/?at=45.39424%2C-75.73600&amp;a=Elmdale+Public+School%2C+Ontario%2C+Canada">Elmdale Public School</a>
+      <span class="score score-good"><b>9.4</b></span>
+      <small>Grades JK-6 · 565 students · better than 99%</small></li><li>
+      <a href="/?at=45.39347%2C-75.68390&amp;a=Hopewell+Avenue+Public+School%2C+Ontario%2C+Canada">Hopewell Avenue Public School</a>
+      <span class="score score-good"><b>9.3</b></span>
+      <small>Grades JK-8 · 740 students · better than 98%</small></li><li>
+      <a href="/?at=45.33298%2C-75.90890&amp;a=W.+Erskine+Johnston+Public+School%2C+Ontario%2C+Canada">W. Erskine Johnston Public School</a>
+      <span class="score score-good"><b>9.1</b></span>
+      <small>Grades JK-6 · 745 students · better than 97%</small></li><li>
+      <a href="/?at=45.32494%2C-75.90270&amp;a=Stephen+Leacock+Public+School%2C+Ontario%2C+Canada">Stephen Leacock Public School</a>
+      <span class="score score-good"><b>9.1</b></span>
+      <small>Grades JK-6 · 500 students · better than 96%</small></li><li>
+      <a href="/?at=45.31183%2C-75.93150&amp;a=Kanata+Highlands+Public+School%2C+Ontario%2C+Canada">Kanata Highlands Public School</a>
+      <span class="score score-good"><b>8.8</b></span>
+      <small>Grades JK-6 · 450 students · better than 92%</small></li></ol></div>
+        <div><h4>Top secondary schools</h4><ol class="board-list"><li>
+      <a href="/?at=45.45504%2C-75.60000&amp;a=Colonel+By+Secondary+School%2C+Ontario%2C+Canada">Colonel By Secondary School</a>
+      <span class="score score-good"><b>9.0</b></span>
+      <small>Grades 9-12 · 1140 students · better than 97%</small></li><li>
+      <a href="/?at=45.32286%2C-75.89460&amp;a=Earl+of+March+Secondary+School%2C+Ontario%2C+Canada">Earl of March Secondary School</a>
+      <span class="score score-good"><b>8.7</b></span>
+      <small>Grades 9-12 · 1715 students · better than 92%</small></li><li>
+      <a href="/?at=45.43432%2C-76.03510&amp;a=West+Carleton+Secondary+School%2C+Ontario%2C+Canada">West Carleton Secondary School</a>
+      <span class="score score-good"><b>8.6</b></span>
+      <small>Grades 9-12 · 1290 students · better than 91%</small></li><li>
+      <a href="/?at=45.34309%2C-75.72790&amp;a=Merivale+High+School%2C+Ontario%2C+Canada">Merivale High School</a>
+      <span class="score score-good"><b>8.6</b></span>
+      <small>Grades 9-12 · 1440 students · better than 90%</small></li><li>
+      <a href="/?at=45.38802%2C-75.62630&amp;a=Canterbury+High+School%2C+Ontario%2C+Canada">Canterbury High School</a>
+      <span class="score score-good"><b>8.5</b></span>
+      <small>Grades 9-12 · 1160 students · better than 90%</small></li></ol></div></div>
+      </article><article class="board" id="hwdsb">
+        <h3>Hamilton-Wentworth District School Board (HWDSB) school rankings</h3>
+        <p class="board-meta">Hamilton · 98 schools, 93 with EQAO results</p>
+        <div class="board-cols"><div><h4>Top elementary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.27437%2C-79.94530&amp;a=Yorkview+School%2C+Ontario%2C+Canada">Yorkview School</a>
+      <span class="score score-good"><b>9.0</b></span>
+      <small>Grades JK-5 · 170 students · better than 96%</small></li><li>
+      <a href="/?at=43.22986%2C-79.87750&amp;a=Norwood+Park+Elementary+School%2C+Ontario%2C+Canada">Norwood Park Elementary School</a>
+      <span class="score score-good"><b>8.7</b></span>
+      <small>Grades JK-8 · 500 students · better than 91%</small></li><li>
+      <a href="/?at=43.33406%2C-79.90980&amp;a=Allan+A+Greenleaf%2C+Ontario%2C+Canada">Allan A Greenleaf</a>
+      <span class="score score-good"><b>8.4</b></span>
+      <small>Grades JK-8 · 700 students · better than 87%</small></li><li>
+      <a href="/?at=43.25836%2C-79.95080&amp;a=Dundana+Public+School%2C+Ontario%2C+Canada">Dundana Public School</a>
+      <span class="score score-good"><b>8.3</b></span>
+      <small>Grades JK-5 · 300 students · better than 85%</small></li><li>
+      <a href="/?at=43.24139%2C-79.92550&amp;a=Mountview+Junior+Public+School%2C+Ontario%2C+Canada">Mountview Junior Public School</a>
+      <span class="score score-good"><b>8.3</b></span>
+      <small>Grades JK-6 · 265 students · better than 83%</small></li></ol></div>
+        <div><h4>Top secondary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.22708%2C-79.89560&amp;a=Westmount+Secondary+School%2C+Ontario%2C+Canada">Westmount Secondary School</a>
+      <span class="score score-good"><b>8.1</b></span>
+      <small>Grades 9-12 · 1310 students · better than 80%</small></li><li>
+      <a href="/?at=43.21583%2C-80.00520&amp;a=Ancaster+High+School%2C+Ontario%2C+Canada">Ancaster High School</a>
+      <span class="score score-good"><b>7.8</b></span>
+      <small>Grades 9-12 · 1180 students · better than 75%</small></li><li>
+      <a href="/?at=43.33407%2C-79.91090&amp;a=Waterdown+District+High+School%2C+Ontario%2C+Canada">Waterdown District High School</a>
+      <span class="score score-mid"><b>7.3</b></span>
+      <small>Grades 9-12 · 1140 students · better than 59%</small></li><li>
+      <a href="/?at=43.25959%2C-79.90100&amp;a=Westdale+Secondary+School%2C+Ontario%2C+Canada">Westdale Secondary School</a>
+      <span class="score score-mid"><b>7.2</b></span>
+      <small>Grades 9-12 · 1525 students · better than 58%</small></li><li>
+      <a href="/?at=43.25795%2C-79.97670&amp;a=Dundas+Valley+Secondary+School%2C+Ontario%2C+Canada">Dundas Valley Secondary School</a>
+      <span class="score score-mid"><b>7.2</b></span>
+      <small>Grades 9-12 · 810 students · better than 56%</small></li></ol></div></div>
+      </article><article class="board" id="wrdsb">
+        <h3>Waterloo Region District School Board (WRDSB) school rankings</h3>
+        <p class="board-meta">Kitchener, Waterloo and Cambridge · 125 schools, 108 with EQAO results</p>
+        <div class="board-cols"><div><h4>Top elementary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.46852%2C-80.57620&amp;a=Laurelwood+Public+School%2C+Ontario%2C+Canada">Laurelwood Public School</a>
+      <span class="score score-good"><b>9.0</b></span>
+      <small>Grades JK-8 · 705 students · better than 96%</small></li><li>
+      <a href="/?at=43.35046%2C-80.53210&amp;a=New+Dundee+Public+School%2C+Ontario%2C+Canada">New Dundee Public School</a>
+      <span class="score score-good"><b>9.0</b></span>
+      <small>Grades JK-6 · 165 students · better than 96%</small></li><li>
+      <a href="/?at=43.49616%2C-80.56540&amp;a=Northlake+Woods+Public+School%2C+Ontario%2C+Canada">Northlake Woods Public School</a>
+      <span class="score score-good"><b>8.9</b></span>
+      <small>Grades JK-8 · 340 students · better than 95%</small></li><li>
+      <a href="/?at=43.45243%2C-80.59070&amp;a=Vista+Hills+Public+School%2C+Ontario%2C+Canada">Vista Hills Public School</a>
+      <span class="score score-good"><b>8.9</b></span>
+      <small>Grades JK-8 · 775 students · better than 94%</small></li><li>
+      <a href="/?at=43.46991%2C-80.59700&amp;a=Abraham+Erb+Public+School%2C+Ontario%2C+Canada">Abraham Erb Public School</a>
+      <span class="score score-good"><b>8.7</b></span>
+      <small>Grades JK-6 · 395 students · better than 91%</small></li></ol></div>
+        <div><h4>Top secondary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.47149%2C-80.59420&amp;a=Laurel+Heights+Secondary+School%2C+Ontario%2C+Canada">Laurel Heights Secondary School</a>
+      <span class="score score-good"><b>8.5</b></span>
+      <small>Grades 9-12 · 1765 students · better than 90%</small></li><li>
+      <a href="/?at=43.44480%2C-80.48180&amp;a=Cameron+Heights+Collegiate+Institute%2C+Ontario%2C+Canada">Cameron Heights Collegiate Institute</a>
+      <span class="score score-good"><b>8.2</b></span>
+      <small>Grades 9-12 · 1765 students · better than 84%</small></li><li>
+      <a href="/?at=43.47510%2C-80.50010&amp;a=Bluevale+Collegiate+Institute%2C+Ontario%2C+Canada">Bluevale Collegiate Institute</a>
+      <span class="score score-good"><b>8.2</b></span>
+      <small>Grades 9-12 · 1115 students · better than 83%</small></li><li>
+      <a href="/?at=43.45561%2C-80.50880&amp;a=Kitchener+Waterloo+Collegiate+and+Vocational+School%2C+Ontario%2C+Canada">Kitchener Waterloo Collegiate and Vocational School</a>
+      <span class="score score-good"><b>8.1</b></span>
+      <small>Grades 9-12 · 1650 students · better than 80%</small></li><li>
+      <a href="/?at=43.36885%2C-80.31850&amp;a=Galt+Collegiate+and+Vocational+Institute%2C+Ontario%2C+Canada">Galt Collegiate and Vocational Institute</a>
+      <span class="score score-mid"><b>7.5</b></span>
+      <small>Grades 9-12 · 960 students · better than 66%</small></li></ol></div></div>
+      </article><article class="board" id="tvdsb">
+        <h3>Thames Valley District School Board (TVDSB) school rankings</h3>
+        <p class="board-meta">London · 164 schools, 157 with EQAO results</p>
+        <div class="board-cols"><div><h4>Top elementary schools</h4><ol class="board-list"><li>
+      <a href="/?at=43.03622%2C-81.26960&amp;a=Jack+Chambers+Public+School%2C+Ontario%2C+Canada">Jack Chambers Public School</a>
+      <span class="score score-good"><b>9.5</b></span>
+      <small>Grades JK-8 · 685 students · better than 99%</small></li><li>
+      <a href="/?at=42.97790%2C-81.21850&amp;a=Lester+B+Pearson+School+for+the+Arts%2C+Ontario%2C+Canada">Lester B Pearson School for the Arts</a>
+      <span class="score score-good"><b>9.3</b></span>
+      <small>Grades 4-8 · 280 students · better than 98%</small></li><li>
+      <a href="/?at=42.96538%2C-81.33040&amp;a=John+Dearness+Public+School%2C+Ontario%2C+Canada">John Dearness Public School</a>
+      <span class="score score-good"><b>9.2</b></span>
+      <small>Grades JK-8 · 280 students · better than 98%</small></li><li>
+      <a href="/?at=42.95067%2C-81.33370&amp;a=Byron+Southwood+Public+School%2C+Ontario%2C+Canada">Byron Southwood Public School</a>
+      <span class="score score-good"><b>8.9</b></span>
+      <small>Grades JK-8 · 540 students · better than 94%</small></li><li>
+      <a href="/?at=42.91348%2C-81.29770&amp;a=Lambeth+Public+School%2C+Ontario%2C+Canada">Lambeth Public School</a>
+      <span class="score score-good"><b>8.8</b></span>
+      <small>Grades JK-8 · 800 students · better than 93%</small></li></ol></div>
+        <div><h4>Top secondary schools</h4><ol class="board-list"><li>
+      <a href="/?at=42.98874%2C-81.24470&amp;a=London+Central+Secondary+School%2C+Ontario%2C+Canada">London Central Secondary School</a>
+      <span class="score score-good"><b>8.6</b></span>
+      <small>Grades 9-12 · 955 students · better than 91%</small></li><li>
+      <a href="/?at=43.03296%2C-81.24700&amp;a=A+B+Lucas+Secondary+School%2C+Ontario%2C+Canada">A B Lucas Secondary School</a>
+      <span class="score score-good"><b>8.0</b></span>
+      <small>Grades 9-12 · 1495 students · better than 80%</small></li><li>
+      <a href="/?at=42.97654%2C-81.31400&amp;a=Oakridge+Secondary+School%2C+Ontario%2C+Canada">Oakridge Secondary School</a>
+      <span class="score score-good"><b>7.7</b></span>
+      <small>Grades 9-12 · 1045 students · better than 71%</small></li><li>
+      <a href="/?at=43.05116%2C-81.28910&amp;a=Medway+High+School%2C+Ontario%2C+Canada">Medway High School</a>
+      <span class="score score-good"><b>7.7</b></span>
+      <small>Grades 9-12 · 1435 students · better than 69%</small></li><li>
+      <a href="/?at=43.13151%2C-80.75770&amp;a=Woodstock+Collegiate+Institute%2C+Ontario%2C+Canada">Woodstock Collegiate Institute</a>
+      <span class="score score-mid"><b>7.1</b></span>
+      <small>Grades 9-12 · 590 students · better than 53%</small></li></ol></div></div>
+      </article></div>
+  </div></section>
+  <section class="block"><div class="wrap">
+      <p class="label"><span>§2</span> By neighbourhood</p>
+      <h2>School ratings around four sample neighbourhoods</h2>
+      <p class="intro">What the map shows for a single address: the best-scoring schools within 3 km, with how far each one is.</p>
+      <div class="sample-grid"><div class="sample-block"><h3>Top-scoring schools near Willowdale, Toronto</h3><ol class="ranked"><li>
+      <span class="r-name"><b>Claude Watson School for the Arts</b><small>Elementary · 1-8 · 0.5 km away</small></span>
+      <span class="score score-good"><b>9.6</b><span class="bar"><i style="width:99%"></i></span></span>
+      <small class="r-pct">better than 99% of Ontario elementary schools</small>
+    </li><li>
+      <span class="r-name"><b>Hollywood Public School</b><small>Elementary · JK-6 · 1.5 km away</small></span>
+      <span class="score score-good"><b>9.6</b><span class="bar"><i style="width:99%"></i></span></span>
+      <small class="r-pct">better than 99% of Ontario elementary schools</small>
+    </li><li>
+      <span class="r-name"><b>Avondale Alternative Elementary School</b><small>Elementary · JK-8 · 1.4 km away</small></span>
+      <span class="score score-good"><b>9.4</b><span class="bar"><i style="width:98%"></i></span></span>
+      <small class="r-pct">better than 98% of Ontario elementary schools</small>
+    </li><li>
+      <span class="r-name"><b>Cardinal Carter Academy for the Arts</b><small>Secondary · 9-12 · 0.7 km away</small></span>
+      <span class="score score-good"><b>9.2</b><span class="bar"><i style="width:98%"></i></span></span>
+      <small class="r-pct">better than 98% of Ontario secondary schools</small>
+    </li><li>
+      <span class="r-name"><b>St Cyril Catholic School</b><small>Elementary · JK-8 · 0.9 km away</small></span>
+      <span class="score score-good"><b>9.1</b><span class="bar"><i style="width:96%"></i></span></span>
+      <small class="r-pct">better than 96% of Ontario elementary schools</small>
+    </li></ol>
+      <p class="more"><a href="/?at=43.77000%2C-79.41000&amp;a=Willowdale%2C+North+York%2C+Toronto%2C+Ontario%2C+Canada">See all 35 schools near Willowdale, Toronto on the map →</a></p></div><div class="sample-block"><h3>Top-scoring schools near Kitsilano, Vancouver</h3><ol class="ranked"><li>
+      <span class="r-name"><b>Bayview Community Elementary</b><small>Elementary · 1.1 km away</small></span>
+      <span class="score score-good"><b>9.8</b><span class="bar"><i style="width:99%"></i></span></span>
+      <small class="r-pct">better than 99% of BC elementary schools</small>
+    </li><li>
+      <span class="r-name"><b>Little Flower Academy</b><small>Secondary · 2.9 km away</small></span>
+      <span class="score score-good"><b>9.8</b><span class="bar"><i style="width:100%"></i></span></span>
+      <small class="r-pct">better than 100% of BC secondary schools</small>
+    </li><li>
+      <span class="r-name"><b>Immaculate Conception School</b><small>Elementary · 2.7 km away</small></span>
+      <span class="score score-good"><b>9.6</b><span class="bar"><i style="width:96%"></i></span></span>
+      <small class="r-pct">better than 96% of BC elementary schools</small>
+    </li><li>
+      <span class="r-name"><b>St. John's School</b><small>Elementary · 1.1 km away</small></span>
+      <span class="score score-good"><b>9.1</b><span class="bar"><i style="width:91%"></i></span></span>
+      <small class="r-pct">better than 91% of BC elementary schools</small>
+    </li><li>
+      <span class="r-name"><b>False Creek Elementary</b><small>Elementary · 3 km away</small></span>
+      <span class="score score-good"><b>8.8</b><span class="bar"><i style="width:88%"></i></span></span>
+      <small class="r-pct">better than 88% of BC elementary schools</small>
+    </li></ol>
+      <p class="more"><a href="/?at=49.26800%2C-123.16800&amp;a=Kitsilano%2C+Vancouver%2C+British+Columbia%2C+Canada">See all 28 schools near Kitsilano, BC on the map →</a></p></div><div class="sample-block"><h3>Top-scoring schools near Beltline, Calgary</h3><ol class="ranked"><li>
+      <span class="r-name"><b>Hillhurst School</b><small>Elementary · 2.7 km away</small></span>
+      <span class="score score-good"><b>9.3</b><span class="bar"><i style="width:94%"></i></span></span>
+      <small class="r-pct">better than 94% of Alberta elementary schools</small>
+    </li><li>
+      <span class="r-name"><b>Rosedale School</b><small>Elementary · 2.8 km away</small></span>
+      <span class="score score-good"><b>9.3</b><span class="bar"><i style="width:93%"></i></span></span>
+      <small class="r-pct">better than 93% of Alberta elementary schools</small>
+    </li><li>
+      <span class="r-name"><b>Alberta Ballet School</b><small>Junior high · 0.9 km away</small></span>
+      <span class="score score-good"><b>9.1</b><span class="bar"><i style="width:94%"></i></span></span>
+      <small class="r-pct">better than 94% of Alberta junior high schools</small>
+    </li><li>
+      <span class="r-name"><b>Elbow Park School</b><small>Elementary · 2.4 km away</small></span>
+      <span class="score score-good"><b>9.0</b><span class="bar"><i style="width:90%"></i></span></span>
+      <small class="r-pct">better than 90% of Alberta elementary schools</small>
+    </li><li>
+      <span class="r-name"><b>Riverside School</b><small>Elementary · 2.1 km away</small></span>
+      <span class="score score-good"><b>8.9</b><span class="bar"><i style="width:86%"></i></span></span>
+      <small class="r-pct">better than 86% of Alberta elementary schools</small>
+    </li></ol>
+      <p class="more"><a href="/?at=51.04000%2C-114.07000&amp;a=Beltline%2C+Calgary%2C+Alberta%2C+Canada">See all 26 schools near Calgary, AB on the map →</a></p></div><div class="sample-block"><h3>Top-scoring schools near Downtown Plano, Texas</h3><ol class="ranked"><li>
+      <span class="r-name"><b>Bird Education Center</b><small>Elementary · 0.6 km away</small></span>
+      <span class="score score-good"><b>6.4</b><span class="bar"><i style="width:86%"></i></span></span>
+      <small class="r-pct">better than 86% of Texas elementary schools</small>
+    </li><li>
+      <span class="r-name"><b>Harrington El</b><small>Elementary · 2.9 km away</small></span>
+      <span class="score score-good"><b>6.2</b><span class="bar"><i style="width:83%"></i></span></span>
+      <small class="r-pct">better than 83% of Texas elementary schools</small>
+    </li><li>
+      <span class="r-name"><b>Bowman Middle</b><small>Elementary · 2 km away</small></span>
+      <span class="score score-good"><b>5.3</b><span class="bar"><i style="width:70%"></i></span></span>
+      <small class="r-pct">better than 70% of Texas elementary schools</small>
+    </li><li>
+      <span class="r-name"><b>Sigler El</b><small>Elementary · 2 km away</small></span>
+      <span class="score score-mid"><b>4.5</b><span class="bar"><i style="width:52%"></i></span></span>
+      <small class="r-pct">better than 52% of Texas elementary schools</small>
+    </li><li>
+      <span class="r-name"><b>Meadows El</b><small>Elementary · 2.1 km away</small></span>
+      <span class="score score-mid"><b>4.5</b><span class="bar"><i style="width:52%"></i></span></span>
+      <small class="r-pct">better than 52% of Texas elementary schools</small>
+    </li></ol>
+      <p class="more"><a href="/?at=33.01980%2C-96.69890&amp;a=Downtown+Plano%2C+Plano%2C+Texas%2C+United+States">See all 15 schools near Plano, TX on the map →</a></p></div></div>
+  </div></section>
+  <section class="block"><div class="wrap">
+      <p class="label"><span>§3</span> How to read it</p>
+      <h2>How school ratings work, and why a 7.1 can be bottom third</h2>
+      
+      <div class="explain">
+        <div class="explain-strip"><span class="seg low">bottom third</span><span class="seg mid">middle third</span><span class="seg good">top third</span><span class="pin" style="left:24%">7.1</span></div>
+        <p class="explain-case">General Gordon Elementary in Kitsilano, BC scores <b>7.1</b>: most of its students meet the BC standard. But BC elementary schools score high in general, so 7.1 beats only <b>24%</b> of them.</p>
+        <div class="explain-cols">
+          <p><b>The score</b> is the share of students meeting the provincial or state standard, averaged over the tests the school wrote, out of 10.</p>
+          <p><b>The colour</b> says where that puts the school among schools of the same level in the same province or state: top, middle or bottom third.</p>
+          <p><b>Never compare across borders.</b> Ontario's EQAO and BC's FSA are different tests with different standards. A 7 in Ontario and a 7 in BC are not the same thing.</p>
+        </div></div>
+  </div></section>
+  <section class="block"><div class="wrap">
+      <p class="label"><span>§4</span> Compared</p>
+      <h2>House Hunt and the Fraser Institute school rankings</h2>
+      <p class="intro">Both start from provincial test results, and they answer different questions.</p>
+      <div class="table-scroll"><table class="data-table"><thead><tr><th></th><th>Fraser Institute report card</th><th>House Hunt</th></tr></thead>
+    <tbody><tr><td>Question it answers</td><td>How does this school rank province-wide?</td><td>Which schools are near this house, and how do they do?</td></tr><tr><td>Based on</td><td>Several indicators built from provincial test results</td><td>Each school's own published results, as published</td></tr><tr><td>Shown as</td><td>A ranked list and a rating out of 10</td><td>A map around an address, with drive time to each school</td></tr><tr><td>Also shows</td><td>Trends over several years</td><td>School zones (where published), commute, groceries, transit</td></tr><tr><td>Covers</td><td>Ontario, BC, Alberta, Quebec and more</td><td>Ontario, BC, Alberta and US public schools</td></tr></tbody></table></div>
+  </div></section>
+  <section class="block"><div class="wrap">
+      <p class="label"><span>§5</span> Sources</p>
+      <h2>Where the school results come from</h2>
+      
+      <div class="table-scroll"><table class="data-table"><thead><tr><th>Where</th><th>Tests</th><th>Published by</th></tr></thead>
+    <tbody><tr><td>Ontario</td><td>EQAO: grade 3 and 6 reading, writing and math, grade 9 math, grade 10 literacy (OSSLT)</td><td>Ontario Ministry of Education</td></tr><tr><td>British Columbia</td><td>Foundation Skills Assessment (grades 4 and 7) and graduation assessments (10 and 12)</td><td>BC Ministry of Education and Child Care</td></tr><tr><td>Alberta</td><td>Provincial Achievement Tests (grades 6 and 9)</td><td>Alberta Education</td></tr><tr><td>United States</td><td>State reading and math tests, 2021-22 (EDFacts)</td><td>US Department of Education, via the Education Data Center</td></tr></tbody></table></div>
+  </div></section>
+  <section class="block faq"><div class="wrap">
+      <p class="label"><span>§6</span> Questions</p>
+      <h2>School ratings near a house: questions and answers</h2>
+      <details><summary>What are the best schools in Toronto?</summary><p>By undefined EQAO results, the highest-scoring Toronto District School Board elementary schools include Cottingham Junior Public School, Oriole Park Junior Public School and Arbor Glen Public School. Among secondary schools, Lawrence Park Collegiate Institute, Ursula Franklin Academy and A Y Jackson Secondary School score highest. The best school for a family also depends on distance, programmes and the school zone.</p></details>
+      <details><summary>How are Ontario schools rated?</summary><p>Ontario students write EQAO tests in grades 3, 6, 9 and 10. House Hunt averages the share of a school's students meeting the provincial standard across those tests into a score out of 10, and compares it with other Ontario schools of the same level.</p></details>
+      <details><summary>Is this the Fraser Institute ranking?</summary><p>No. House Hunt shows each school's published test results on a map around a house. It doesn't use the Fraser Institute's method, which combines several indicators into one province-wide ranking.</p></details>
+      <details><summary>Why does a nearby school have no score?</summary><p>Private schools, very small schools and some programmes don't publish results, or publish too few to report. They still show on the map, in grey.</p></details>
+      <details><summary>Does a nearby school mean my child can go there?</summary><p>Not always. Public schools usually take students from a catchment area. The school zone lookup shows catchments where boards publish them; elsewhere, check with the school board.</p></details>
+      <details><summary>How often are the ratings updated?</summary><p>The map rebuilds its data every week from the published sources. Provinces and states publish new results once a year.</p></details>
+  </div></section>
+  <section class="block related"><div class="wrap">
+      <p class="label"><span>→</span> Keep going</p>
+      <h2>More free tools</h2>
+      <ul class="cards"><li><a href="/tools/school-zone-lookup/"><span class="card-fig"><img src="/tools/fig/school-zone-lookup.svg" alt="" loading="lazy" width="600" height="480"></span><span class="card-text"><small>Tool 02</small><b>School zone lookup</b><span class="d">The schools a house is zoned for, with the boundary drawn.</span></span></a></li><li><a href="/tools/whats-nearby/"><span class="card-fig"><img src="/tools/fig/whats-nearby.svg" alt="" loading="lazy" width="600" height="480"></span><span class="card-text"><small>Tool 05</small><b>What's near a house</b><span class="d">Groceries, schools, transit, temples and parks within 2 km.</span></span></a></li><li><a href="/tools/house-hunting-checklist/"><span class="card-fig"><img src="/tools/fig/house-hunting-checklist.svg" alt="" loading="lazy" width="600" height="480"></span><span class="card-text"><small>Tool 06</small><b>House hunting checklist</b><span class="d">23 things to check, with the neighbourhood ones done for you.</span></span></a></li></ul>
+  </div></section>
+  <section class="cta"><div class="wrap">
+      <h2>Try it on the house you're looking at.</h2>
+      <form class="search" action="/" method="get" role="search">
+        <span class="search-pin" aria-hidden="true"></span>
+        <input type="search" name="q" placeholder="Enter a house address" aria-label="House address" required
+               autocomplete="street-address" enterkeyhint="search">
+        <input type="hidden" name="from" value="school-ratings">
+        <button type="submit">Open the map</button>
+      </form>
+  </div></section>
+  </main>
+  <footer><div class="wrap">
+    <p class="foot-brand"><b>⌂ House Hunt</b> is free, open source and built on open data. No ads.</p>
+    <p class="foot-links"><a href="/">The map</a><a href="/tools/">All tools</a><a href="https://github.com/anshuljhawar/house-hunt" target="_blank" rel="noopener">GitHub</a><a href="/data/ATTRIBUTION.txt">Data credits</a></p>
+    <p class="foot-note">Figures on these pages use the map data built 2026-12-15. Places © Overture Maps Foundation and OpenStreetMap contributors; school results from the provincial ministries and the US Department of Education.</p>
+  </div></footer>
+  <script>
+  for (const tab of document.querySelectorAll(".tabs [data-show]")) tab.addEventListener("click", () => {
+    const key = tab.dataset.show;
+    for (const t of tab.parentElement.children) t.setAttribute("aria-selected", t === tab);
+    for (const el of document.querySelectorAll("[data-sample]")) el.hidden = el.dataset.sample !== key;
+  });
+  const calc = document.getElementById("calc");
+  if (calc) {
+    const a = document.getElementById("calc-a"), b = document.getElementById("calc-b");
+    const run = () => {
+      document.getElementById("calc-a-out").textContent = a.value + " min";
+      document.getElementById("calc-b-out").textContent = b.value + " min";
+      const diff = Math.abs(b.value - a.value) * 2 * 230 / 60, longer = Number(b.value) >= Number(a.value) ? "B" : "A";
+      calc.querySelector(".calc-result").innerHTML = diff === 0 ? "Same commute from both. Pick on something else."
+        : "House " + longer + " costs you <b>" + Math.round(diff) + " hours</b> more a year: <b>about " + Math.round(diff / 24) + " days</b>, awake and on the road.";
+    };
+    a.addEventListener("input", run); b.addEventListener("input", run); run();
+  }
+  
+  </script>
+  <script src="/track.js?v=80"></script>
+  <script>Track.send("page_view", { tool: "school-ratings" });</script>
+</body>
+</html>

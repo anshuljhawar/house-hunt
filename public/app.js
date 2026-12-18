@@ -1304,6 +1304,14 @@ function houseFromLink() {
   return { home: { lat, lng, address, city: cityFromLabel(address) }, typed: (q.get("l") || address).slice(0, 200) };
 }
 
+// An address to search from a link: /?q=address (&from=the tool page it came from).
+function addressFromLink() {
+  const q = new URLSearchParams(location.search);
+  const text = (q.get("q") || "").trim().slice(0, 200);
+  if (!text || q.has("at")) return null;
+  return { text, from: (q.get("from") || "").replace(/[^a-z0-9-]/g, "").slice(0, 40) || "link" };
+}
+
 $("share").addEventListener("click", async () => {
   if (!state.home) return;
   Track.send("share", { address: state.home.address });
@@ -1673,10 +1681,20 @@ async function init() {
   Auth.init(config.firebase || null, onSignInChange)
     .catch((err) => setStatus(signInError(err), true))
     .finally(renderAccount);
-  Track.send("page_view", { shared: location.search.includes("a=") });
+  const asked = addressFromLink();
+  Track.send("page_view", { shared: location.search.includes("a="), ...(asked && { from: asked.from }) });
   state.map = await MapKit.create($("map"), config.mapsKey);
   state.map.onView(scheduleLayout);
   renderSources();
+  // An address typed on one of the /tools/ pages arrives as /?q=…: search it now.
+  if (asked) {
+    $("address").value = asked.text;
+    showAddressClear();
+    history.replaceState(null, "", location.pathname);
+    renderHouseCard();
+    searchAddress();
+    return;
+  }
   const shared = houseFromLink();
   if (shared) {
     $("address").value = shared.typed;

@@ -46,13 +46,14 @@
   }
   </script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=81">
+  <link rel="stylesheet" href="style.css?v=82">
 </head>
 <body>
   <header id="appbar">
     <h1 class="brand"><a href="/" title="House Hunt home">🏠 House Hunt</a></h1>
     <span class="tagline">What's near a house, free</span>
     <div class="appbar-right">
+      <a id="tools-link" class="appbar-link" href="/tools/" title="Free house hunting tools: school ratings, school zones, commute times and more"><span>Tools</span></a>
       <a id="guides-link" class="appbar-link" href="/guides" title="Home buyer neighborhood guides"><span>Guides</span></a>
       <a id="github-link" class="appbar-link" href="https://github.com/anshuljhawar/house-hunt" target="_blank" rel="noopener"
          title="House Hunt is free and open source: see the code on GitHub" aria-label="Open source on GitHub">
@@ -89,6 +90,11 @@
       <h2>See what's near any house</h2>
       <p>Type an address in Canada or the US to see schools, groceries, transit, parks and more around it, with drive times.</p>
       <div class="examples" id="examples"><span>Try</span></div>
+      <p class="hint">Free tools: <a href="/tools/school-ratings/">Ontario school rankings</a> ·
+        <a href="/tools/school-zone-lookup/">School zone lookup</a> ·
+        <a href="/tools/commute-time/">Commute time calculator</a> ·
+        <a href="/tools/go-train-map/">GO train map</a> ·
+        <a href="/tools/house-hunting-checklist/">House hunting checklist</a></p>
     </section>
 
     <section id="house-card" class="house-card sheet-grab" hidden>
