@@ -197,6 +197,24 @@ const PlaceData = (() => {
       placeWords(p.name).some((w) => brandWords.includes(w));
   }
 
+  // The entries that are copies of a list store. Within 60 m any entry of the brand is; farther
+  // out (up to 400 m) each store claims only its nearest one, since downtown a bank's or a
+  // drugstore's branches can be a block apart and the list may lack one of them.
+  function withoutCopies(list, stores) {
+    if (!stores.length) return list;
+    const copies = new Set();
+    for (const s of stores) {
+      let best = null, bestD = Infinity, close = false;
+      for (const p of list) {
+        if (copies.has(p) || !sameStore(p, s)) continue;
+        const d = metres(p, s);
+        if (d <= 60) { copies.add(p); close = true; } else if (d < bestD) { best = p; bestD = d; }
+      }
+      if (best && !close) copies.add(best);
+    }
+    return copies.size ? list.filter((p) => !copies.has(p)) : list;
+  }
+
   // A name's distinctive words. An acronym ("I.D.A.", "TD", "BP") counts as a word, so the
   // entry isn't taken for a nameless one and merged with any store nearby.
   function placeWords(name) {
@@ -274,8 +292,8 @@ const PlaceData = (() => {
     const inBox = (p) => Math.abs(p.lat - home.lat) <= dLat && Math.abs(p.lng - home.lng) <= dLng;
     let picked = pool.filter(inBox)
       .filter((p) => (cat.source === "plazas" ? !p.name || !cat.plazaName || rx(cat.plazaName).test(p.name) : cat.source ? true : matches(cat, p)))
-      // A store the chain's own list already has (same name word within 400 m) isn't added again.
-      .filter((p) => !stores.some((s) => sameStore(p, s)));
+    // A store the chain's own list already has (same name word within 400 m) isn't added again.
+    picked = withoutCopies(picked, stores);
     picked = withoutStacks(picked);
     // The same place entered twice (same name, within 200 m: a point and a building or
     // park outline) is shown once.
@@ -313,9 +331,27 @@ const PlaceData = (() => {
     const notExcluded = (p) => !(cat.exclude && rx(cat.exclude).test(p.name));
     const within = cat.osmWithin || 200;
     // `osmName`: only OpenStreetMap places with this name (a chain's stores among all supermarkets).
-    const extra = osm.filter(inBox).filter((p) => cat.osm.includes(p.cat.slice(4)) && notExcluded(p)
-        && (!cat.osmName || rx(cat.osmName).test(p.name)))
-      .filter((p) => !picked.some((q) => samePlace(p, q, within)) && !stores.some((s) => sameStore(p, s)));
+    const osmCands = osm.filter(inBox).filter((p) => cat.osm.includes(p.cat.slice(4)) && notExcluded(p)
+        && (!cat.osmName || rx(cat.osmName).test(p.name)));
+    // `osmPins`: a place both have goes where OpenStreetMap puts it (the open data can be a few
+    // hundred metres off: a FreshCo pinned across the road and down the block).
+    if (cat.osmPins && osmCands.length) {
+      // Two open-data entries for one OpenStreetMap store become one, under the fuller name.
+      const taken = new Map();
+      for (const p of picked) {
+        let best = null, bestD = Infinity;
+        for (const q of osmCands) { const d = metres(p, q); if (d < bestD && samePlace(p, q, within)) { best = q; bestD = d; } }
+        if (!best) continue;
+        const prev = taken.get(best);
+        if (!prev || nameWords(p.name).length > nameWords(prev.name).length) taken.set(best, p);
+      }
+      const keep = new Map([...taken].map(([q, p]) => [p, q]));
+      const moved = new Set(taken.values());
+      picked = picked.filter((p) => moved.has(p) || !osmCands.some((q) => taken.has(q) && samePlace(p, q, within) && taken.get(q) !== p))
+        .map((p) => (keep.has(p) ? { ...p, lat: keep.get(p).lat, lng: keep.get(p).lng } : p));
+    }
+    let extra = osmCands.filter((p) => !picked.some((q) => samePlace(p, q, within)));
+    extra = withoutCopies(extra, stores);
     // Closed entries are dropped last, so they still hide an OpenStreetMap copy of the place.
     return [...stores.filter(inBox), ...picked, ...extra].filter((p) => !CLOSED.test(p.name || ""))
       .map((p) => ({ name: p.name, pos: { lat: p.lat, lng: p.lng }, area: p.area || 0, kind: p.cat, address: p.address || "",

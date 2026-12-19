@@ -39,6 +39,8 @@ const DEFAULT_CATEGORIES = [
     // Tried filling the list's few gaps from the open data: it brought back closed stores
     // (Chicago's, downtown Houston's) and cost more precision than it gained.
     chains: ["walmart"],
+    // Walmarts are kilometres apart: with none in the circle, the list names the nearest one.
+    nearestWithin: 25000,
   },
   {
     id: "community", label: "Community centre", icon: "🏛️", color: "#911eb4",
@@ -118,7 +120,8 @@ const DEFAULT_CATEGORIES = [
     exclude: "tire|gas|fuel|pharmacy|optical|liquor|car wash|photo|hearing|business cent|\\bat freshco|pane fresco|bakery",
     match: { cats: "grocery_store|supermarket|warehouse_club_store|warehouse|superstore|discount_store|wholesale", name: "\\bfresh ?co\\b" },
     // OpenStreetMap has the western FreshCos (former Safeways) the open data lacks.
-    osm: ["supermarket"], osmName: "\\bfresh ?co\\b", osmWithin: 400,
+    // OpenStreetMap's pins are the better ones where both have a store.
+    osm: ["supermarket"], osmName: "\\bfresh ?co\\b", osmWithin: 400, osmPins: true,
   },
   {
     id: "grocery-chains-us", label: "Costco, Target, Trader Joe's, Whole Foods", icon: "🧺", color: "#f032e6",
@@ -199,7 +202,7 @@ const CATEGORY_PRESETS = [
   { label: "Tim Hortons", icon: "🍩", chains: ["tim-hortons"], listOnly: true, match: { name: "tim hortons" } },
   { label: "Supermarket", icon: "🛒", osm: ["supermarket"], chains: ["publix", "safeway", "aldi", "no-frills", "fortinos", "whole-foods", "trader-joes", "loblaw", "albertsons", "iga", "meijer",
     "heb", "sprouts", "save-on-foods", "stop-and-shop", "wegmans", "winn-dixie", "hannaford", "ingles", "shoprite", "giant-eagle"], exclude: "damaged freight|impex|poultry|carnicer[ií]a|meat shops?|^(?!.*(market|grocer|food|supermarket|mart\\b|fresh|produce|halal|kosher|fruit|store|[ée]picerie|march[ée]|alimentation|bazaa?r|trading|\\bco\\b)).*\\b(inc|ltd|llc|corp|enterprises)\\b\\.?$|kombucha|\\bnuts$|import export|[ée]pices$|\\boli(ve|ves)\\b|tomate|d[öo]ner|\\bjus\\b|juice|boucherie|butcher|fruits au travail|\\blimited$|^entreprises\\b|capital inc|chop suey|\\bsales$|sandwich|\\bwholesaler?s?\\b|lawyers|\\b(llc|corp|corporation)\\b\\.?$|d[ée]panneur|carry ?out|bodega\\b|mushroom|cheese|honey|chocolat|caviar|waffle|burger|cakes?\\b|bakes\\b|\\bsalt\\b|cereals|bitcoin|\\batm\\b|pet suppl|creative|logos|cook'?s supply|edu group|ham and|munchies|spice shop|brewery|tortilleria|\\bnews\\b|labels?\\b|staffing|vaccin|seqirus|akkodis|episcopal|church|kroger co\\b|^\\d+ [nsew]\\.? |gourmet creations|oils? (&|and) vinegar|vom fass|\\bwines?\\b(?!.*(market|grocer))|mini ?(mart|market)|\\bdeli\\b|convenience|variety|tuck shop|snack|catering|restaurant|sushi|coffee|\\bcaf[eé]\\b|grill|importers?\\b|pharmac|wholesale|distribut|\\bbar\\b|bakery|butcher|liquor", match: { cats: "^(grocery_store|supermarket)$" } },
-  { label: "Costco", icon: "📦", chains: ["costco"] },
+  { label: "Costco", icon: "📦", chains: ["costco"], nearestWithin: 40000 },
   { label: "Liquor store (LCBO)", icon: "🍷", chains: ["lcbo", "saq", "total-wine"], match: { cats: "^(liquor_store|beer_wine_spirits_store)$" },
     exclude: "associ[ée]s|make wine|wine ?making|champagne pommery|wine svc|basket$|importat|\\bagence\\b|\\b(ltd|inc|corp|llc)\\b\\.?|brand|delivery|drops|parking|food hall|coffee|joint|brokers|lemonade|agency|importer|winestyr|reserve$" },
   { label: "Gas station", icon: "⛽", chains: ["shell", "chevron", "exxon-mobil", "speedway", "sunoco", "irving", "pioneer"], match: { cats: "^(gas_station|fueling_station|truck_gas_station)$" }, exclude: "for sale|head office|cardlock|\\bdistribut|^(?!.*\\bgas\\b).*(lave.?auto|car ?wash)|d[ée]panneur|groupe p[ée]trolier|^corporation\\b|esso canada$|\\bauto$|\\b(corp|corporation|inc|ltd|llc|group|company)\\b\\.?$|engineering|warehous|logistics|management|property|airbnb|motorcycle|scooter|engine div|propane|petroleum (corp|marketing)|clean energy|101gas" },

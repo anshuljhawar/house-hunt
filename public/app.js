@@ -95,7 +95,7 @@ function saveCategories() { store.set("categories.v4", state.categories); }
     // OpenStreetMap places), keeping their own name, icon, colour and on/off state.
     const current = CATEGORY_PRESETS.find((p) => p.label.toLowerCase() === String(c.label).toLowerCase());
     if (current && !c.query) {
-      const { match, exclude, chains, osm, osmWithin, osmName, osmOnly, mergeNear, mergeShort, listOnly, nameNeeds, mergeLevels, mergeWords, source, minRadius, ...rest } = c;
+      const { match, exclude, chains, osm, osmWithin, osmName, osmOnly, mergeNear, mergeShort, listOnly, nameNeeds, mergeLevels, mergeWords, source, minRadius, osmPins, nearestWithin, ...rest } = c;
       return { ...rest, ...recipeOf(current) };
     }
     if (c.match || c.query) return c;
@@ -160,7 +160,7 @@ async function api(path, params, headers = {}) {
 // The fields that say which places a category picks, copied from a ready-made one.
 function recipeOf(p) {
   const out = {};
-  for (const k of ["match", "exclude", "chains", "osm", "osmWithin", "osmName", "osmOnly", "mergeNear", "mergeShort", "listOnly", "nameNeeds", "mergeLevels", "mergeWords", "source", "minRadius"]) if (p[k] !== undefined) out[k] = p[k];
+  for (const k of ["match", "exclude", "chains", "osm", "osmWithin", "osmName", "osmOnly", "mergeNear", "mergeShort", "listOnly", "nameNeeds", "mergeLevels", "mergeWords", "source", "minRadius", "osmPins", "nearestWithin"]) if (p[k] !== undefined) out[k] = p[k];
   return out;
 }
 
@@ -405,7 +405,6 @@ function applyData(data) {
   if (data.myplaces) state.myPlaces = data.myplaces;
   if (data.history) state.history = data.history;
   if (data.commutes) commutes.list = data.commutes;
-  if (data.radius) $("radius").value = data.radius;
   if (data.unit) $("unit").value = data.unit;
   renderCategories();
   renderCommutes();
@@ -785,7 +784,10 @@ function showPlace(r) {
 
 async function fetchCategory(cat, { route = true } = {}) {
   const home = state.home, chosenRadius = radiusMeters();
-  const radius = Math.max(chosenRadius, cat.minRadius || 0);
+  // `nearestWithin`: a sparse chain (Walmart, Costco) looks this far out, so that when none is
+  // inside the circle the list still names the nearest one instead of showing 0.
+  const radius = Math.max(chosenRadius, cat.minRadius || 0, cat.nearestWithin || 0);
+  const inCircle = Math.max(chosenRadius, cat.minRadius || 0);
   let found = [];
   let error = null;
   state.loading.add(cat.id);
@@ -828,6 +830,11 @@ async function fetchCategory(cat, { route = true } = {}) {
     list.push({ ...p, name, dist, color: size ? size.color : cat.color, sizeLabel: size ? size.label : "" });
   }
   list.sort((a, b) => a.dist - b.dist);
+  if (cat.nearestWithin && list.length) {
+    // Only the ones inside the circle, or else just the nearest one.
+    const inside = list.filter((p) => p.dist <= inCircle || p.myId);
+    list.splice(0, list.length, ...(inside.length ? inside : [list[0]]));
+  }
 
   let rated = list;
   if (cat.ratings) {
@@ -1689,9 +1696,11 @@ $("reset-list").addEventListener("click", () => {
 
 $("manage-cats").addEventListener("click", () => openAccount("categories"));
 
+// The radius starts at 5 km on every visit (a smaller circle chosen once and remembered made
+// sparse places like Walmart look missing); the unit, km or miles, is remembered.
 for (const id of ["radius", "unit"]) {
   $(id).addEventListener("change", () => {
-    store.set(id, $(id).value);
+    if (id === "unit") store.set(id, $(id).value);
     if (state.home) { drawHome(); refreshAll(); }
   });
 }
@@ -1699,7 +1708,7 @@ for (const id of ["radius", "unit"]) {
 async function init() {
   $("address").value = store.get("address", "");
   showAddressClear();
-  $("radius").value = store.get("radius", "5");
+  $("radius").value = "5";
   $("unit").value = store.get("unit", "km");
   renderCategories();
   renderCommutes();
