@@ -85,3 +85,12 @@ test("osmName: only the chain's stores among OpenStreetMap supermarkets", async 
   const found = await PlaceData.find(chain, home, 5000);
   assert.deepStrictEqual(found.map((p) => p.name), ["FreshCo"]);
 });
+
+test("osmOnly: OpenStreetMap's places replace the open data's where it has the kind", async () => {
+  const library = { label: "Library", match: { cats: "^library$" }, osm: ["library"], osmOnly: true, exclude: "college library" };
+  assert.deepStrictEqual((await PlaceData.find(library, home, 5000)).map((p) => p.name),
+    ["Lillian H. Smith Library", "Toronto Public Library - Palmerston"]);
+  // No OpenStreetMap parks in the tiles: the open data's stay.
+  const parks = { label: "Park", match: { cats: "^park$" }, osm: ["park"], osmOnly: true };
+  assert.deepStrictEqual((await PlaceData.find(parks, home, 5000)).map((p) => p.name), ["Stude Park"]);
+});

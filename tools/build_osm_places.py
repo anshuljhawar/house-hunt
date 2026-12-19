@@ -25,6 +25,7 @@ Run:  python3 tools/build_osm_places.py               (first run about an hour)
 Data (c) OpenStreetMap contributors, ODbL-1.0.
 """
 
+import glob
 import json
 import math
 import os
@@ -56,11 +57,20 @@ RELIGIONS = {"christian": "church", "muslim": "mosque", "sikh": "gurdwara", "hin
              "buddhist": "buddhist", "jain": "jain"}
 
 
+PUBLIC_SERVICES = ("hospital", "police", "fire_station", "post_office", "cinema", "university", "college")
+
+
 def kind_of(t):
     """The place's kind, as the categories name it, or None to leave it out."""
-    if t.get("disused") or t.get("abandoned") or t.get("access") == "private":
-        return None
     a = t.get("amenity")
+    if t.get("disused") or t.get("abandoned"):
+        return None
+    # A private park or school ground is out; a veterans' hospital or police station tagged
+    # private ("Jesse Brown VA Medical Center") is still one.
+    if t.get("access") == "private" and a not in PUBLIC_SERVICES:
+        return None
+    if a in PUBLIC_SERVICES:
+        return "university" if a == "college" else a
     if a == "community_centre" or (t.get("leisure") == "sports_centre" and SPORTS_NAME.search(t.get("name", ""))):
         return "community_centre"
     if a == "library":
@@ -111,8 +121,23 @@ def extract_url(code):
     return _index[code]
 
 
+# Raise when kind_of() keeps a new kind, so every region is downloaded again
+# (2: hospitals, universities, police, fire stations, post offices, cinemas).
+# Until a region has been, the build reads its older copy.
+CACHE_VERSION = 2
+
+
 def cache_path(code):
-    return os.path.join(CACHE, f"{code}.json")
+    return os.path.join(CACHE, f"{code}.v{CACHE_VERSION}.json")
+
+
+def readable(code):
+    """The region's newest cached copy, or None."""
+    for path in [cache_path(code)] + [os.path.join(CACHE, f"{code}.v{v}.json") for v in range(CACHE_VERSION - 1, 1, -1)] \
+            + [os.path.join(CACHE, f"{code}.json")]:
+        if os.path.exists(path):
+            return path
+    return None
 
 
 def places_in(pbf):
@@ -161,6 +186,8 @@ def download(code, _worker=None):
         rows = places_in(pbf)
     finally:
         os.remove(pbf)
+    for old in glob.glob(os.path.join(CACHE, f"{code}.*json")):   # older versions
+        os.remove(old)
     with open(cache_path(code), "w", encoding="utf-8") as f:
         json.dump(rows, f, ensure_ascii=False)
     print(f"{code}: {len(rows)}", flush=True)
@@ -198,7 +225,7 @@ def refresh(codes, limit, workers=2):
         t.start()
     for t in threads:
         t.join()
-    lost = [c for c in failed if not os.path.exists(cache_path(c))]
+    lost = [c for c in failed if not readable(c)]
     if lost:
         raise SystemExit(f"no data for {' '.join(lost)}")
 
@@ -219,7 +246,7 @@ def main():
     codes = [c for c in sys.argv[1:] if re.match(r"^(US|CA)-[A-Z]{2}$", c)] or REGIONS
     limit = int(next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--refresh=")), len(codes)))
     if "--cached-only" in sys.argv:   # the deploy: no downloads, whatever the weekly job left
-        have = [c for c in codes if os.path.exists(cache_path(c))]
+        have = [c for c in codes if readable(c)]
         if len(have) < len(codes):
             print(f"osm: {len(codes) - len(have)} regions not downloaded yet: {' '.join(sorted(set(codes) - set(have)))}")
         if not have:
@@ -231,7 +258,7 @@ def main():
         return
     rows = []
     for code in codes:
-        with open(cache_path(code), encoding="utf-8") as f:
+        with open(readable(code), encoding="utf-8") as f:
             rows += json.load(f)
     rows = dedupe(rows)
     if len(codes) == len(REGIONS) and len(rows) < 400000:   # a full run has about 560,000; far fewer means it broke

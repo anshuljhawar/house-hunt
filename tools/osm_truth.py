@@ -104,7 +104,10 @@ def from_regions(lat, lng):
     Overpass server is down. Only "confirmed" stays independent: these are the layer's own places."""
     import glob, math
     out = []
-    for path in glob.glob(os.path.join(os.path.dirname(OUT), "osm-regions", "*.json")):
+    paths = {}
+    for path in sorted(glob.glob(os.path.join(os.path.dirname(OUT), "osm-regions", "*.json"))):
+        paths[os.path.basename(path).split(".")[0]] = path   # the newest version of each region
+    for path in paths.values():
         with open(path, encoding="utf-8") as f:
             rows = json.load(f)
         for name, kind, plat, plng in rows:

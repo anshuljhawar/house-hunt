@@ -229,6 +229,9 @@ const PlaceData = (() => {
       picked = picked.sort((a, b) => nameWords(b.name).length - nameWords(a.name).length)
         .filter((p, i, all) => !all.slice(0, i).some((q) => alike(p, q)));
     }
+    // `osmOnly`: where the OpenStreetMap tiles have the kind at all, their places replace the
+    // open data's (hospitals: the open data lists departments, entrances and closed hospitals).
+    if (cat.osmOnly && osm.some((p) => cat.osm.includes(p.cat.slice(4)))) picked = [];
     const notExcluded = (p) => !(cat.exclude && rx(cat.exclude).test(p.name));
     const within = cat.osmWithin || 200;
     // `osmName`: only OpenStreetMap places with this name (a chain's stores among all supermarkets).
