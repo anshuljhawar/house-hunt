@@ -90,9 +90,39 @@ def fetch(lat, lng):
     return out
 
 
+# Kinds from tools/build_osm_places.py's region cache, as the tags this file keeps.
+KIND_TAGS = {"school": {"amenity": "school"}, "library": {"amenity": "library"},
+             "community_centre": {"amenity": "community_centre"}, "pharmacy": {"amenity": "pharmacy"},
+             "supermarket": {"shop": "supermarket"}, "mall": {"shop": "mall"}, "park": {"leisure": "park"},
+             "station": {"railway": "station"}}
+RELIGION = {"church": "christian", "mosque": "muslim", "gurdwara": "sikh", "hindu": "hindu", "jain": "jain",
+            "synagogue": "jewish", "buddhist": "buddhist"}
+
+
+def from_regions(lat, lng):
+    """The same places from the OpenStreetMap region cache (.cache/osm-regions), for when every
+    Overpass server is down. Only "confirmed" stays independent: these are the layer's own places."""
+    import glob, math
+    out = []
+    for path in glob.glob(os.path.join(os.path.dirname(OUT), "osm-regions", "*.json")):
+        with open(path, encoding="utf-8") as f:
+            rows = json.load(f)
+        for name, kind, plat, plng in rows:
+            if abs(plat - lat) > 0.05 or abs(plng - lng) > 0.07:
+                continue
+            if math.hypot((plng - lng) * 111320 * math.cos(math.radians(lat)), (plat - lat) * 111320) > RADIUS_M:
+                continue
+            if kind.startswith("worship_"):
+                tags = {"amenity": "place_of_worship", "religion": RELIGION.get(kind[8:], "other")}
+            else:
+                tags = dict(KIND_TAGS.get(kind, {}))
+            out.append({"lat": plat, "lng": plng, "tags": {"name": name, **tags}})
+    return out
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
-    only = set(a for a in sys.argv[1:] if a != "--reverse")
+    only = set(a for a in sys.argv[1:] if not a.startswith("--"))
     order = list(CITIES.items())
     if "--reverse" in sys.argv:   # a second copy on another server works from the other end
         order.reverse()
@@ -104,7 +134,7 @@ def main():
             continue
         for attempt in range(3):
             try:
-                places = fetch(lat, lng)
+                places = from_regions(lat, lng) if "--from-regions" in sys.argv else fetch(lat, lng)
                 break
             except Exception as e:  # busy server: wait and retry
                 print(f"{city}: {e}; retrying", file=sys.stderr)
@@ -115,7 +145,7 @@ def main():
             json.dump({"city": city, "country": "CA" if city in CANADA else "US", "lat": lat, "lng": lng,
                        "radius": RADIUS_M, "places": places}, f, ensure_ascii=False)
         print(f"{city}: {len(places)}")
-        time.sleep(5)
+        time.sleep(0 if "--from-regions" in sys.argv else 5)
 
 
 if __name__ == "__main__":

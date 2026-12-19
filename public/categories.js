@@ -43,7 +43,7 @@ const DEFAULT_CATEGORIES = [
   {
     id: "community", label: "Community centre", icon: "🏛️", color: "#911eb4",
     osm: ["community_centre"], mergeNear: 150,
-    exclude: "\\bschool\\b|church|[ée]glise|jardins? communautaire|cares\\b|masjid|mosque|chabad|synagogue|\\btemple\\b|gurdwara|child ?care|day ?care|garderie|wealth|insurance|realty|health cent|rescue mission|john howard|parish|employment|training|\\btrail\\b|garage|parking|\\bstation\\b|market|movie|caf[ée]|energy services|kitchen|hostel|development cent|suspension|teen ?zone|^gym\\b|student association|autism|wholeness|ventureclub",
+    exclude: "\\bschool\\b|church|[ée]glise|jardins? communautaire|cares\\b|masjid|mosque|chabad|synagogue|\\btemple\\b|gurdwara|child ?care|day ?care|garderie|wealth|insurance|realty|health cent|rescue mission|john howard|parish|employment|training|\\btrail\\b|garage|parking|\\bstation\\b|market|movie|caf[ée]|energy services|kitchen|hostel|development cent|suspension|teen ?zone|^gym\\b|student association|autism|wholeness|ventureclub|islamic|vet cent|alumni|universit|\\bat viu\\b",
     google: { phrase: "community centre", categories: "community_center|sports_complex|recreation", name: "community cent|recreation|rec cent" },
     match: [
       // Overture files odd things here ("Zulu Time Aircraft Services", "Soul Mate"); the name has to sound like one.
@@ -187,7 +187,7 @@ const CATEGORY_PRESETS = [
   { label: "Fire station", icon: "🚒", match: { cats: "^fire_station$" } },
   { label: "Gurdwara", icon: "🪯", osm: ["worship_gurdwara"], match: worship("sikh") },
   { label: "Mosque", icon: "🕌", osm: ["worship_mosque"], match: worship("muslim") },
-  { label: "Church", icon: "⛪", osm: ["worship_church"], mergeNear: 150, mergeWords: 2, exclude: "\\bradio\\b|parishioners|young adults|youth group|food (pantry|bank)|thrift|\\bmissions\\b|book ?store|day ?care|\\bschool\\b|academy|cemetery|funeral", match: { cats: "(christian|catholic|baptist|anglican|pentecostal|protestant|orthodox|lutheran|presbyterian|methodist)[a-z_]*_place_of_worship$" } },
+  { label: "Church", icon: "⛪", osm: ["worship_church"], mergeNear: 150, mergeWords: 2, exclude: "\\bradio\\b|event venue|banquet|parishioners|young adults|youth group|food (pantry|bank)|thrift|\\bmissions\\b|book ?store|day ?care|\\bschool\\b|academy|cemetery|funeral", match: { cats: "(christian|catholic|baptist|anglican|pentecostal|protestant|orthodox|lutheran|presbyterian|methodist)[a-z_]*_place_of_worship$" } },
   { label: "Synagogue", icon: "🕍", match: worship("jewish") },
   { label: "Buddhist temple", icon: "☸️", match: worship("buddhist") },
 ];
