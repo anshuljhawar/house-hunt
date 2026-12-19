@@ -237,6 +237,26 @@ const PlaceData = (() => {
     return false;
   }
 
+  // Three or more entries on the very same spot whose names follow one template ("Ogle County
+  // Library", "Winnebago County Library", "Lee County Library" all at one downtown Chicago
+  // point) are placeholders for places elsewhere, not places there. Shops sharing a mall's
+  // address have names of their own and stay.
+  function withoutStacks(list) {
+    const spots = new Map();
+    for (const p of list) {
+      const k = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
+      spots.set(k, [...(spots.get(k) || []), p]);
+    }
+    const drop = new Set();
+    for (const group of spots.values()) {
+      const names = [...new Set(group.map((p) => String(p.name).toLowerCase().trim()))];
+      if (names.length < 3) continue;
+      const tails = names.map((n) => n.split(/\s+/).slice(-2).join(" "));
+      if (tails.every((t) => t === tails[0]) && names.every((n) => n.split(/\s+/).length >= 3)) group.forEach((p) => drop.add(p));
+    }
+    return drop.size ? list.filter((p) => !drop.has(p)) : list;
+  }
+
   // Places for one category inside the circle, as { name, pos, area, cat }.
   // A category's `chains` (brand ids) come from the store locator files; its `match`
   // rules, if any, add places from the open data (chains without a store list); its `osm`
@@ -256,6 +276,7 @@ const PlaceData = (() => {
       .filter((p) => (cat.source === "plazas" ? !p.name || !cat.plazaName || rx(cat.plazaName).test(p.name) : cat.source ? true : matches(cat, p)))
       // A store the chain's own list already has (same name word within 400 m) isn't added again.
       .filter((p) => !stores.some((s) => sameStore(p, s)));
+    picked = withoutStacks(picked);
     // The same place entered twice (same name, within 200 m: a point and a building or
     // park outline) is shown once.
     const key = (p) => String(p.name).toLowerCase().replace(/[^a-z0-9]/g, "");

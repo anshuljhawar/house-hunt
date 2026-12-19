@@ -65,3 +65,19 @@ test("nameNeeds: a pharmacist's own name isn't a pharmacy; a pharmacy's name is"
   const found = await PlaceData.find(cat, { lat: 41.88, lng: -87.63 }, 1000);
   assert.deepStrictEqual(found.map((p) => p.name).sort(), ["Bay Drugs", "Holly Hills Pharmacy", "Proxim"]);
 });
+
+test("entries stacked on one spot under one name template are placeholders, not places", async () => {
+  files["data/places/meta.json"].cats.push("library");
+  const lib = files["data/places/meta.json"].cats.indexOf("library");
+  files["data/places/t/0_41_-88.json"].push(
+    ["Ogle County Library", lib, 41.88415, -87.63241, 90],
+    ["Lee County Library", lib, 41.88415, -87.63241, 90],
+    ["Putnam County Library", lib, 41.88415, -87.63241, 90],
+    ["Harold Washington Library Center", lib, 41.87623, -87.62836, 95],
+    // A building's real tenants have names of their own and stay.
+    ["Chicago Public Library - Legler", lib, 41.8810, -87.6400, 90],
+    ["Legler Regional Library", lib, 41.8810, -87.6400, 90],
+  );
+  const found = await PlaceData.find({ label: "Library", match: { cats: "^library$" } }, { lat: 41.88, lng: -87.63 }, 2000);
+  assert.deepStrictEqual(found.map((p) => p.name).sort(), ["Chicago Public Library - Legler", "Harold Washington Library Center", "Legler Regional Library"]);
+});
