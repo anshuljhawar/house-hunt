@@ -109,15 +109,23 @@ const PlaceData = (() => {
   // Chain stores from the chains' own store locators (tools/build_chains.py), in fixed
   // cells like the transit stations.
   let chainMeta = null;
-  async function chainStoresNear(home, radius) {
+  async function chainStoresNear(home, radius, brands) {
     if (!chainMeta) {
       chainMeta = getJson("chains/meta.json").then((m) => ({ ...m, tileSet: new Set(m.tiles) }));
       chainMeta.catch(() => { chainMeta = null; });
     }
     const m = await chainMeta;
-    const keys = cellsFor(boxAround(home, radius), m);
+    const box = boxAround(home, radius);
+    const row = ([name, lat, lng, brand, address]) => ({ name, cat: `chain:${brand}`, brand, lat, lng, address });
+    // Per-brand tiles where the data has them: only the category's own brands are downloaded.
+    if (m.byBrand) {
+      const lists = await Promise.all(brands.flatMap((b) => cellsFor(box, { cell: m.cell, tileSet: new Set(m.byBrand[b] || []) })
+        .map((k) => loadTile(`chains/b/${b}/${k}.json`))));
+      return lists.flat().map(row);
+    }
+    const keys = cellsFor(box, m);
     const lists = await Promise.all(keys.map((k) => loadTile(`chains/t/${k}.json`)));
-    return lists.flat().map(([name, lat, lng, brand, address]) => ({ name, cat: `chain:${brand}`, brand, lat, lng, address }));
+    return lists.flat().map(row).filter((p) => brands.includes(p.brand));
   }
 
   // Places from OpenStreetMap (tools/build_osm_places.py), kept apart from the Overture
@@ -196,7 +204,7 @@ const PlaceData = (() => {
   // kinds add OpenStreetMap places that the open data doesn't have.
   async function find(cat, home, radius) {
     const [stores, pool, osm] = await Promise.all([
-      cat.chains ? chainStoresNear(home, radius).then((all) => all.filter((p) => cat.chains.includes(p.brand))) : [],
+      cat.chains ? chainStoresNear(home, radius, cat.chains) : [],
       cat.source === "plazas" ? plazasNear(home, radius)
         : cat.source === "transit" ? stationsNear(home, radius)
         : cat.chains && !cat.match ? []

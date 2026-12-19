@@ -18,6 +18,7 @@ Downloads are kept in .cache/chains/ and reused for a day.
 import json
 import math
 import os
+import shutil
 import sys
 import time
 import urllib.request
@@ -28,7 +29,7 @@ USER_AGENT = "HouseHunt/1.0 (+https://github.com/anshuljhawar/house-hunt)"
 HERE = os.path.dirname(__file__)
 OUT = os.path.join(HERE, "..", "public", "data", "chains")
 CACHE = os.path.join(HERE, "..", ".cache", "chains")
-CELL = 2
+CELL = 4   # degrees; per-brand tiles, so most brands have few stores per tile
 COUNTRIES = {"CA", "US"}
 
 # brand id -> (spider file, which features count as a store)
@@ -100,26 +101,30 @@ def main():
     if short:
         sys.exit("too few stores, not replacing the chain data: " + ", ".join(short))
 
-    cells = defaultdict(list)
+    shutil.rmtree(os.path.join(OUT, "t"), ignore_errors=True)   # the older all-brands tiles
+    # The same stores again, one folder per brand: a category loads only its own brands'
+    # tiles (Walmart doesn't download every Tim Hortons in Toronto).
+    by_brand = defaultdict(lambda: defaultdict(list))
     for s in stores:
-        cells[(math.floor(s[1] / CELL) * CELL, math.floor(s[2] / CELL) * CELL)].append(s)
-    os.makedirs(os.path.join(OUT, "t"), exist_ok=True)
-    for old in os.listdir(os.path.join(OUT, "t")):
-        os.remove(os.path.join(OUT, "t", old))
-    for (a, b), items in cells.items():
-        with open(os.path.join(OUT, "t", f"{a}_{b}.json"), "w", encoding="utf-8") as f:
-            json.dump(sorted(items), f, ensure_ascii=False, separators=(",", ":"))
+        by_brand[s[3]][(math.floor(s[1] / CELL) * CELL, math.floor(s[2] / CELL) * CELL)].append(s)
+    shutil.rmtree(os.path.join(OUT, "b"), ignore_errors=True)
+    for brand, brand_cells in by_brand.items():
+        os.makedirs(os.path.join(OUT, "b", brand))
+        for (a, b), items in brand_cells.items():
+            with open(os.path.join(OUT, "b", brand, f"{a}_{b}.json"), "w", encoding="utf-8") as f:
+                json.dump(sorted(items), f, ensure_ascii=False, separators=(",", ":"))
     meta = {
+        "byBrand": {brand: sorted(f"{a}_{b}" for a, b in c) for brand, c in sorted(by_brand.items())},
         "source": f"Each chain's store locator, via All The Places (https://alltheplaces.xyz), run {run['run_id']}, CC-0",
         "fields": ["name", "lat", "lng", "brand", "address"],
         "brands": sorted(set(SAME_AS.get(b, b) for b in BRANDS)),
         "built": time.strftime("%Y-%m-%d"),
         "cell": CELL,
-        "tiles": sorted(f"{a}_{b}" for a, b in cells),
+        "tiles": [],
     }
     with open(os.path.join(OUT, "meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, separators=(",", ":"))
-    print(f"chain stores: {len(stores)} in {len(cells)} cells ({dict(counts)})")
+    print(f"chain stores: {len(stores)} in {sum(len(c) for c in by_brand.values())} brand tiles ({dict(counts)})")
 
 
 if __name__ == "__main__":
