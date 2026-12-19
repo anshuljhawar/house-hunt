@@ -41,10 +41,20 @@ BRANDS = {
     "whole-foods": ("whole_foods", lambda p: True),
     "no-frills": ("loblaws", lambda p: p.get("brand") == "No Frills"),
     "fortinos": ("loblaws", lambda p: p.get("brand") == "Fortinos"),
+    # Store lists for the presets (Tim Hortons, Pharmacy, Liquor store, Supermarket).
+    "tim-hortons": ("tim_hortons", lambda p: True),
+    "lcbo": ("lcbo_ca", lambda p: True),
+    "shoppers-drug-mart": ("shoppers_drug_mart_ca", lambda p: True),
+    "pharmasave": ("pharmasave_ca", lambda p: True),
+    "walgreens": ("walgreens", lambda p: p.get("amenity") == "pharmacy" or p.get("shop") == "chemist" or not p.get("amenity")),
+    "publix": ("publix_us", lambda p: p.get("shop") == "supermarket"),
+    "safeway": ("safeway", lambda p: p.get("shop") == "supermarket"),
+    "aldi": ("aldi_sud_us", lambda p: p.get("shop") == "supermarket"),
 }
 # The fewest stores each brand should have; fewer means the source broke, so the build stops.
 MIN_STORES = {"walmart": 3500, "walmart-ca": 300, "costco": 700, "target": 1700, "trader-joes": 500,
-              "whole-foods": 450, "no-frills": 250, "fortinos": 15}
+              "whole-foods": 450, "no-frills": 250, "fortinos": 15, "tim-hortons": 3000, "lcbo": 600,
+              "shoppers-drug-mart": 1000, "pharmasave": 300, "walgreens": 6000, "publix": 1000, "safeway": 700, "aldi": 1800}
 # Every Walmart counts as brand "walmart" in the page; the two spiders are split only by country.
 SAME_AS = {"walmart-ca": "walmart"}
 
@@ -77,6 +87,8 @@ def main():
             p = f.get("properties") or {}
             g = f.get("geometry") or {}
             if g.get("type") != "Point" or p.get("addr:country") not in COUNTRIES or not is_store(p):
+                continue
+            if "no public access" in json.dumps(p).lower():   # a staff-only counter ("555 University Ave - No Public Access")
                 continue
             lng, lat = g["coordinates"][:2]
             name = p.get("name") or p.get("brand") or brand

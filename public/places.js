@@ -157,8 +157,16 @@ const PlaceData = (() => {
     const d = metres(a, b);
     if (d > within) return false;
     if (d <= 60) return true;
-    const wa = nameWords(a.name), wb = nameWords(b.name);
+    const wa = placeWords(a.name), wb = placeWords(b.name);
     return !wa.length || !wb.length || wa.some((w) => wb.includes(w));
+  }
+
+  // A name's distinctive words; an acronym spelled with dots ("I.D.A.") counts as one word,
+  // so it isn't taken for a nameless entry and merged with any store nearby.
+  function placeWords(name) {
+    const w = nameWords(name);
+    if (w.length || !/^[\p{L}\d]([.\s]+[\p{L}\d])+\.?$/u.test(String(name || "").trim())) return w;
+    return [String(name).toLowerCase().replace(/[^\p{L}\d]/gu, "")];
   }
 
   const rx = (s) => (s ? new RegExp(s, "i") : null);
@@ -239,7 +247,7 @@ const PlaceData = (() => {
     // `osmName`: only OpenStreetMap places with this name (a chain's stores among all supermarkets).
     const extra = osm.filter(inBox).filter((p) => cat.osm.includes(p.cat.slice(4)) && notExcluded(p)
         && (!cat.osmName || rx(cat.osmName).test(p.name)))
-      .filter((p) => !picked.some((q) => samePlace(p, q, within)));
+      .filter((p) => !picked.some((q) => samePlace(p, q, within)) && !stores.some((s) => samePlace(p, s, 400)));
     // Closed entries are dropped last, so they still hide an OpenStreetMap copy of the place.
     return [...stores.filter(inBox), ...picked, ...extra].filter((p) => !CLOSED.test(p.name || ""))
       .map((p) => ({ name: p.name, pos: { lat: p.lat, lng: p.lng }, area: p.area || 0, kind: p.cat, address: p.address || "",

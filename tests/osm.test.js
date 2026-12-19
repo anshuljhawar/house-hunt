@@ -100,3 +100,10 @@ test("mergeShort keeps the shorter of two alike names", async () => {
   const names = (await PlaceData.find(lib, { lat: 43.95, lng: -79.05 }, 2000)).map((p) => p.name);
   assert.ok(names.includes("Ajax Public Library") && !names.includes("Ajax Public Library - Main Branch"), names.join(", "));
 });
+
+test("An acronym like I.D.A. is a name, not a nameless entry", () => {
+  const { samePlace } = PlaceData._test;
+  const at = (name, lat, lng) => ({ name, lat, lng });
+  assert.ok(!samePlace(at("I.D.A.", 44.3826, -79.70436), at("Shoppers Drug Mart", 44.3858, -79.7056), 400));
+  assert.ok(samePlace(at("Public Library", 43.6651, -79.4141), at("Toronto Public Library - Annette", 43.6655, -79.4146), 200));
+});
