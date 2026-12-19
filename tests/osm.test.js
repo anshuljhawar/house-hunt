@@ -23,6 +23,8 @@ const files = {
     ["Toronto Public Library - Palmerston", "library", 43.6651, -79.4141],  // missing from Overture: added
     ["University College Library", "library", 43.6627, -79.3951],          // left out by the category's rule
     ["Stude Community Center", "community_centre", 43.6601, -79.3902],     // a park isn't a community centre
+    ["FreshCo", "supermarket", 43.6550, -79.3850],                         // the chain's store: added
+    ["Loblaws", "supermarket", 43.6560, -79.3860],                         // another chain: not added
   ],
 };
 global.fetch = async (url) => ({ ok: url in files, status: url in files ? 200 : 404, json: async () => files[url] });
@@ -76,4 +78,10 @@ test("schools merge only at the same level, on two shared words", async () => {
   const schools = { label: "Schools", match: { cats: "^school$" }, mergeNear: 150, mergeLevels: true, mergeWords: 2 };
   const found = await PlaceData.find(schools, { lat: 43.805, lng: -79.205 }, 1500);
   assert.deepStrictEqual(found.map((p) => p.name).sort(), ["Denver North High School", "Josiah Quincy Elementary School", "Josiah Quincy Upper School", "North High School"]);
+});
+
+test("osmName: only the chain's stores among OpenStreetMap supermarkets", async () => {
+  const chain = { label: "FreshCo", match: { cats: "^supermarket$", name: "\\bfresh ?co\\b" }, osm: ["supermarket"], osmName: "\\bfresh ?co\\b" };
+  const found = await PlaceData.find(chain, home, 5000);
+  assert.deepStrictEqual(found.map((p) => p.name), ["FreshCo"]);
 });

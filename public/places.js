@@ -229,7 +229,9 @@ const PlaceData = (() => {
     }
     const notExcluded = (p) => !(cat.exclude && rx(cat.exclude).test(p.name));
     const within = cat.osmWithin || 200;
-    const extra = osm.filter(inBox).filter((p) => cat.osm.includes(p.cat.slice(4)) && notExcluded(p))
+    // `osmName`: only OpenStreetMap places with this name (a chain's stores among all supermarkets).
+    const extra = osm.filter(inBox).filter((p) => cat.osm.includes(p.cat.slice(4)) && notExcluded(p)
+        && (!cat.osmName || rx(cat.osmName).test(p.name)))
       .filter((p) => !picked.some((q) => samePlace(p, q, within)));
     // Closed entries are dropped last, so they still hide an OpenStreetMap copy of the place.
     return [...stores.filter(inBox), ...picked, ...extra].filter((p) => !CLOSED.test(p.name || ""))

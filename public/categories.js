@@ -116,7 +116,9 @@ const DEFAULT_CATEGORIES = [
     // Costco, No Frills and Fortinos from their store lists; FreshCo has none, so it comes from the open data.
     chains: ["costco", "no-frills", "fortinos"],
     exclude: "tire|gas|fuel|pharmacy|optical|liquor|car wash|photo|hearing|business cent|\\bat freshco|pane fresco|bakery",
-    match: { cats: "grocery_store|supermarket|warehouse_club_store|warehouse|superstore|discount_store|wholesale", name: "fresh ?co" },
+    match: { cats: "grocery_store|supermarket|warehouse_club_store|warehouse|superstore|discount_store|wholesale", name: "\\bfresh ?co\\b" },
+    // OpenStreetMap has the western FreshCos (former Safeways) the open data lacks.
+    osm: ["supermarket"], osmName: "\\bfresh ?co\\b", osmWithin: 400,
   },
   {
     id: "grocery-chains-us", label: "Costco, Target, Trader Joe's, Whole Foods", icon: "🧺", color: "#f032e6",
