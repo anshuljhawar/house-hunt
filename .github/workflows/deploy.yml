@@ -82,6 +82,7 @@ jobs:
           pip install duckdb
           python tools/build_places.py
           python tools/clean_malls.py
+          python tools/name_plazas.py
 
       - name: Build chain store lists (All The Places)
         if: steps.plan.outputs.rebuild == 'true'

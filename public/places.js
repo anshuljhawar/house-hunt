@@ -92,7 +92,9 @@ const PlaceData = (() => {
     const m = await loadPlazaMeta();
     const keys = cellsFor(boxAround(home, radius), m);
     const lists = await Promise.all(keys.map((k) => loadTile(`plazas/t/${k}.json`)));
-    return lists.flat().map(([name, lat, lng, area]) => ({ name, cat: "retail_area", lat, lng, area }));
+    // An unnamed plaza is called after its anchor store (tools/name_plazas.py).
+    return lists.flat().map(([name, lat, lng, area, anchor]) =>
+      ({ name: name || (anchor ? `Plaza with ${anchor}` : ""), cat: "retail_area", lat, lng, area }));
   }
 
   // Subway, light rail and train stations, in fixed cells like the plazas.

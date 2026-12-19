@@ -117,7 +117,7 @@ def load_plazas():
     out = []
     for f in glob.glob(os.path.join(DATA, "plazas", "t", "*.json")):
         with open(f, encoding="utf-8") as fh:
-            for name, lat, lng, area in json.load(fh):
+            for name, lat, lng, area, *_ in json.load(fh):   # a 5th field: anchor store (name_plazas.py)
                 out.append((name or "", lat, lng, area))
     grid = defaultdict(list)
     for p in out:

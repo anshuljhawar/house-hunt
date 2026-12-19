@@ -957,7 +957,7 @@ function infoContent(cat, r) {
   const kind = r.sizeLabel ? `${cat.label} (${r.sizeLabel})` : cat.label;
   const links = el("div", {}, el("a", { href: dirUrl, target: "_blank", rel: "noopener", textContent: "Directions" }));
   // Google's own link for its places; for the rest, a Google Maps search for the name there.
-  const details = r.link || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${r.name} ${r.pos.lat},${r.pos.lng}`)}`;
+  const details = r.link || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${r.name.replace(/^Plaza with /, "")} ${r.pos.lat},${r.pos.lng}`)}`;
   links.append(el("a", { href: details, target: "_blank", rel: "noopener", textContent: "Details" }));
   if (r.myId) {
     const remove = el("a", { href: "#", textContent: "Remove my pin" });
