@@ -165,6 +165,8 @@ def main():
                 name = f"{banner} {name.split(' | ')[-1]}"
             if banner and brand not in NAME and squash(banner) not in squash(name):
                 name = f"{banner} {name}"
+            if p.get("addr:country") == "CA":   # Walmart Canada's stores are Supercentres
+                name = name.replace("Supercenter", "Supercentre")
             row = [name, round(lat, 5), round(lng, 5), SAME_AS.get(brand, brand), address]
             stores.append((brand, row))
             counts[brand] += 1
