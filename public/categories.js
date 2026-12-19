@@ -155,7 +155,7 @@ const CATEGORY_PRESETS = [
   // OpenStreetMap's hospitals replace the open data's, which lists departments, entrances and closed hospitals.
   { label: "Hospital", icon: "🏥", osm: ["hospital"], osmOnly: true, osmWithin: 400,
     match: { cats: "^(hospital|emergency_department)$", name: "hospital|health sciences|emergency|medical cent(re|er)" },
-    exclude: "grounds$|veterinar|animal|\\b(cat|dog|pet|equine|horse)s?\\b|horror|haunted|parking|heli(port|pad)|foundation|\\bunion\\b|\\blocal \\d|co-?op\\b|housing|council|association|hospitals of|general store|gift shop|cafeteria|volunteer|residency|alerting|lottery|\\bdoll" },
+    exclude: "^emergency$|grounds$|veterinar|animal|\\b(cat|dog|pet|equine|horse)s?\\b|horror|haunted|parking|heli(port|pad)|foundation|\\bunion\\b|\\blocal \\d|co-?op\\b|housing|council|association|hospitals of|general store|gift shop|cafeteria|volunteer|residency|alerting|lottery|\\bdoll" },
   { label: "Walk-in clinic / doctor", icon: "🩺", match: { cats: "^(walk_in_clinic|doctors_office|primary_care_or_general_clinic|medical_center|public_health_clinic|pediatric_clinic)$" },
     exclude: "laser (nail|hair|skin|clinic)|esthetics?\\b|conceiveabilit|surroga|veterin|v[ée]t[ée]rinaire|massoth|massage|holisti|coaching|montures|eyewear|optical|cannabis|\\bcommunications?\\b|fibrose|luzerne|^via lab$|^sas$|pharmacy|dental|denti|medi ?spa|cosmetic|aesthetic|surrogacy|egg donation|research|hearing|laborator|\\bbldg\\b|office building|\\bnd$" },
   { label: "Pharmacy", icon: "💊", osm: ["pharmacy"], chains: ["walgreens", "shoppers-drug-mart", "pharmasave", "jean-coutu"],
@@ -213,7 +213,7 @@ const CATEGORY_PRESETS = [
     exclude: "pick-?up|drop-?off|bus stop|\\bstop\\b|\\bat\\b|shuttle|limousine|bus bay|tap royal|-[A-Z ]+ (RD|ST|AVE)\\b" },
   { label: "Train station", icon: "🚉", match: { cats: "^(train_station|light_rail_and_subway_station|metro_station)$" } },
   { label: "Police station", icon: "👮", osm: ["police"], osmOnly: true, match: { cats: "^police_station$" },
-    exclude: "code enforcement|campus safety|postal inspection|fraternal|lodge|pension|union|association|board\\b|review|commission|arbitration|chaplain|shooting range|academy|training|classroom|records|support\\b|licensing|gun registration|impound|recruit|join|reserve|former|marriage|\\binc\\b|solutions|\\b(fbi|atf|dea)\\b|bureau|drug enforcement|immigration|marshal|customs|court" },
+    exclude: "property clerk|warrants?\\b|economic crime|dog services|special victims|emergency service unit|\\bsquad\\b|^department of public safety$|code enforcement|campus safety|postal inspection|fraternal|lodge|pension|union|association|board\\b|review|commission|arbitration|chaplain|shooting range|academy|training|classroom|records|support\\b|licensing|gun registration|impound|recruit|join|reserve|former|marriage|\\binc\\b|solutions|\\b(fbi|atf|dea)\\b|bureau|drug enforcement|immigration|marshal|customs|court" },
   { label: "Fire station", icon: "🚒", osm: ["fire_station"], osmOnly: true, match: { cats: "^fire_station$" },
     exclude: "clubhouse|survive alive|air mask|office$|dispatch|training|academy|administration|inspection|public education|support service|ems division|emergency management|historic|museum|safety\\b(?! station)|narfire|\\binc\\b" },
   { label: "Gurdwara", icon: "🪯", osm: ["worship_gurdwara"], match: worship("sikh") },
