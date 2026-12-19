@@ -81,3 +81,19 @@ test("entries stacked on one spot under one name template are placeholders, not 
   const found = await PlaceData.find({ label: "Library", match: { cats: "^library$" } }, { lat: 41.88, lng: -87.63 }, 2000);
   assert.deepStrictEqual(found.map((p) => p.name).sort(), ["Chicago Public Library - Legler", "Harold Washington Library Center", "Legler Regional Library"]);
 });
+
+test("osmPins: a store both have goes where OpenStreetMap puts it, once", async () => {
+  files["data/osm/meta.json"] = { cell: 1, tiles: ["43_-80"] };
+  files["data/osm/t/43_-80.json"] = [["FreshCo", "supermarket", 43.69924, -79.82094]];
+  files["data/places/meta.json"].tiles.push("0_43_-80");
+  files["data/places/t/0_43_-80.json"] = [["FreshCo", 1, 43.69692, -79.82276, 90], ["FreshCo Chinguacousy and Sandalwood", 1, 43.6970, -79.8225, 90]];
+  const cat = { label: "FreshCo", match: { cats: "grocery_store", name: "fresh ?co" }, osm: ["supermarket"], osmName: "fresh ?co", osmWithin: 400, osmPins: true };
+  const found = await PlaceData.find(cat, { lat: 43.71092, lng: -79.81055 }, 5000);
+  assert.deepStrictEqual(found.map((p) => [p.name, p.pos.lat, p.pos.lng]), [["FreshCo Chinguacousy and Sandalwood", 43.69924, -79.82094]]);
+});
+
+test("a list store claims only its nearest copy beyond 60 m: another branch a block away stays", async () => {
+  files["data/places/t/0_41_-88.json"].push(["Chase Bank", 0, 41.8820, -87.6470, 95]);   // 330 m north: its own branch
+  const found = await PlaceData.find({ label: "Bank", chains: ["chase"], match: { cats: "bank" } }, { lat: 41.8790, lng: -87.6470 }, 3000);
+  assert.ok(found.some((p) => p.name === "Chase Bank" && p.pos.lat === 41.8820), found.map((p) => p.name).join(", "));
+});
