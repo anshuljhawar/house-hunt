@@ -91,6 +91,13 @@ function saveCategories() { store.set("categories.v4", state.categories); }
   state.categories = state.categories.map((c) => {
     const d = DEFAULT_CATEGORIES.find((x) => x.id === c.id);
     if (d) return { ...d, enabled: c.enabled };
+    // Ready-made categories follow the preset's current recipe too (a chain's store list,
+    // OpenStreetMap places), keeping their own name, icon, colour and on/off state.
+    const current = CATEGORY_PRESETS.find((p) => p.label.toLowerCase() === String(c.label).toLowerCase());
+    if (current && !c.query) {
+      const { match, exclude, chains, osm, osmWithin, osmName, osmOnly, mergeNear, mergeShort, listOnly, nameNeeds, mergeLevels, mergeWords, ...rest } = c;
+      return { ...rest, ...recipeOf(current) };
+    }
     if (c.match || c.query) return c;
     // Categories added before the switch to open data carried OpenStreetMap search
     // steps; give them the matching ready-made rules, or a word search on the name.
@@ -142,9 +149,33 @@ async function api(path, params, headers = {}) {
     // people; an outside service's failure is passed through raw, so say it plainly.
     const own = [400, 403, 429, 503].includes(res.status) && body && body.error;
     console.error(`/api/${path} returned ${res.status}`, body);
-    throw new Error(own || "the lookup service didn't answer. Try again in a minute.");
+    const err = new Error(own || "the lookup service didn't answer. Try again in a minute.");
+    err.status = res.status;
+    err.retryAfter = Number(res.headers.get("Retry-After")) || 0;
+    throw err;
   }
   return body;
+}
+
+// The fields that say which places a category picks, copied from a ready-made one.
+function recipeOf(p) {
+  const out = {};
+  for (const k of ["match", "exclude", "chains", "osm", "osmWithin", "osmName", "osmOnly", "mergeNear", "mergeShort", "listOnly", "nameNeeds", "mergeLevels", "mergeWords"]) if (p[k] !== undefined) out[k] = p[k];
+  return out;
+}
+
+// Drive lookups share a per-minute limit, so a few quick searches in a row can hit it.
+// Rather than leave the lists without drive times, wait as the Worker asks and try again.
+const ROUTE_RETRIES = 2;
+async function apiRetrying(path, params) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await api(path, params);
+    } catch (err) {
+      if (err.status !== 429 || attempt >= ROUTE_RETRIES) throw err;
+      await sleep(Math.min(err.retryAfter || 20, 60) * 1000);
+    }
+  }
 }
 
 async function geocode(address) {
@@ -186,7 +217,7 @@ async function googlePlaces(cat, home, radius) {
 async function renderSources() {
   const info = await PlaceData.info();
   $("sources").textContent = info
-    ? `Place data: Overture Maps (${info.release}), OpenStreetMap, school results, transit agencies. Updated ${info.built}.`
+    ? `Place data: Overture Maps (${info.release}), OpenStreetMap, chains' store lists (All The Places), school results, transit agencies. Updated ${info.built}. Drive times assume no traffic.`
     : "Place data is unavailable right now.";
   $("sources").classList.toggle("error", !info);
 }
@@ -216,7 +247,7 @@ function drivingRoutes(from, destinations) {
   const all = [...unique.values()];
   for (let start = 0; start < all.length; start += MAX_PER_REQUEST) {
     const missing = all.slice(start, start + MAX_PER_REQUEST);
-    const job = api("routes", {
+    const job = apiRetrying("routes", {
       from: `${from.lat.toFixed(5)},${from.lng.toFixed(5)}`,
       to: missing.map((t) => `${t.lat.toFixed(5)},${t.lng.toFixed(5)}`).join("|"),
     }).then(({ routes }) => routes.map((r) => (r ? { meters: r.meters, seconds: r.seconds, path: r.path } : null)));
@@ -241,7 +272,7 @@ function roadDistances(from, destinations) {
   const all = [...unique.values()];
   for (let start = 0; start < all.length; start += MAX_PER_TABLE) {
     const missing = all.slice(start, start + MAX_PER_TABLE);
-    const job = api("distances", {
+    const job = apiRetrying("distances", {
       from: `${from.lat.toFixed(5)},${from.lng.toFixed(5)}`,
       to: missing.map((t) => `${t.lat.toFixed(5)},${t.lng.toFixed(5)}`).join("|"),
     }).then(({ distances }) => distances);
@@ -926,7 +957,7 @@ function infoContent(cat, r) {
   const kind = r.sizeLabel ? `${cat.label} (${r.sizeLabel})` : cat.label;
   const links = el("div", {}, el("a", { href: dirUrl, target: "_blank", rel: "noopener", textContent: "Directions" }));
   // Google's own link for its places; for the rest, a Google Maps search for the name there.
-  const details = r.link || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${r.name} ${r.pos.lat},${r.pos.lng}`)}`;
+  const details = r.link || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${r.name.replace(/^Plaza with /, "")} ${r.pos.lat},${r.pos.lng}`)}`;
   links.append(el("a", { href: details, target: "_blank", rel: "noopener", textContent: "Details" }));
   if (r.myId) {
     const remove = el("a", { href: "#", textContent: "Remove my pin" });
@@ -936,7 +967,7 @@ function infoContent(cat, r) {
   const box = el("div", { className: "info" },
     el("b", { textContent: r.name }),
     el("div", { className: "meta", textContent: `${cat.icon} ${kind}${r.myId ? " · added by you" : ""}${r.source ? ` · via ${SOURCE_NAMES[r.source]}` : ""}` }),
-    el("div", { className: "drive", textContent: r.drive || r.road ? `🚗 ${formatDrive(r.drive || r.road)}` : `${formatDist(r.dist)} in a straight line` }));
+    el("div", { className: "drive", textContent: r.drive || r.road ? `🚗 ${formatDrive(r.drive || r.road)}, no traffic` : `${formatDist(r.dist)} in a straight line` }));
   const road = r.drive || r.road;
   if (cat.source === "transit" && road && road.meters <= 2500) {
     box.append(el("div", { className: "drive", textContent: `🚶 about ${Math.max(1, Math.round(road.meters / 80))} min walk` }));
@@ -1411,7 +1442,7 @@ function renderCategories() {
     if (closest && cat.enabled) {
       const line = el("div", { className: "closest", title: "Show on map" },
         el("span", { className: "closest-name", textContent: `Closest: ${closest.name}` }),
-        el("span", { className: "closest-drive", textContent: `🚗 ${formatDrive(closest.drive)}` }));
+        el("span", { className: "closest-drive", textContent: `🚗 ${formatDrive(closest.drive)}`, title: "Drive time with no traffic" }));
       line.addEventListener("click", () => { Sheet.set("peek"); state.routes[cat.id].line.fit(); closest.marker.openPopup(); });
       li.append(line);
     }
@@ -1513,7 +1544,7 @@ function addCategory(icon, label, query, preset = null) {
     enabled: true,
   };
   // A preset brings its own recipe; anything else is a free-text search.
-  if (preset && !query) Object.assign(cat, { match: preset.match, exclude: preset.exclude });
+  if (preset && !query) Object.assign(cat, recipeOf(preset));
   else cat.query = query || label;
   state.categories.push(cat);
   state.open[cat.id] = true;

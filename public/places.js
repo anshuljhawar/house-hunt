@@ -10,7 +10,8 @@
 //   cats        regex on the Overture category, e.g. "^pharmacy$"
 //   name        regex the place name must match
 //   excludeCats regex on the category that rules a place out
-// Category-level `exclude` (regex on the name) and `source` ("plazas" or "go") are
+// Category-level `exclude` (regex on the name), `nameNeeds` (see looksLikeAPerson) and
+// `source` ("plazas" or "go") are
 // handled here too. A free-text `query` matches places whose name or category
 // contains every word typed.
 
@@ -92,7 +93,9 @@ const PlaceData = (() => {
     const m = await loadPlazaMeta();
     const keys = cellsFor(boxAround(home, radius), m);
     const lists = await Promise.all(keys.map((k) => loadTile(`plazas/t/${k}.json`)));
-    return lists.flat().map(([name, lat, lng, area]) => ({ name, cat: "retail_area", lat, lng, area }));
+    // An unnamed plaza is called after its anchor store (tools/name_plazas.py).
+    return lists.flat().map(([name, lat, lng, area, anchor]) =>
+      ({ name: name || (anchor ? `Plaza with ${anchor}` : ""), cat: "retail_area", lat, lng, area }));
   }
 
   // Subway, light rail and train stations, in fixed cells like the plazas.
@@ -104,11 +107,123 @@ const PlaceData = (() => {
     return lists.flat().map(([name, lat, lng, kind, lines, agencies]) => ({ name, cat: kind, lat, lng, lines, agencies }));
   }
 
+  // Chain stores from the chains' own store locators (tools/build_chains.py), in fixed
+  // cells like the transit stations.
+  let chainMeta = null;
+  // `listOnly`: the category's `match` is only for when the chain data lacks its brands
+  // (a store list that broke this week); otherwise the list alone is used.
+  async function listsHave(brands) {
+    try {
+      const m = await (chainMeta || getJson("chains/meta.json"));
+      return brands.every((b) => (m.brands || []).includes(b));
+    } catch { return false; }
+  }
+
+  async function chainStoresNear(home, radius, brands) {
+    if (!chainMeta) {
+      chainMeta = getJson("chains/meta.json").then((m) => ({ ...m, tileSet: new Set(m.tiles) }));
+      chainMeta.catch(() => { chainMeta = null; });
+    }
+    const m = await chainMeta;
+    const box = boxAround(home, radius);
+    const row = ([name, lat, lng, brand, address]) => ({ name, cat: `chain:${brand}`, brand, lat, lng, address });
+    // Per-brand tiles where the data has them: only the category's own brands are downloaded.
+    if (m.byBrand) {
+      const lists = await Promise.all(brands.flatMap((b) => cellsFor(box, { cell: m.cell, tileSet: new Set(m.byBrand[b] || []) })
+        .map((k) => loadTile(`chains/b/${b}/${k}.json`))));
+      return lists.flat().map(row);
+    }
+    const keys = cellsFor(box, m);
+    const lists = await Promise.all(keys.map((k) => loadTile(`chains/t/${k}.json`)));
+    return lists.flat().map(row).filter((p) => brands.includes(p.brand));
+  }
+
+  // Places from OpenStreetMap (tools/build_osm_places.py), kept apart from the Overture
+  // tiles because of their licence. Missing files just mean no extra places.
+  let osmMeta = null;
+  async function osmPlacesNear(home, radius) {
+    if (!osmMeta) {
+      osmMeta = getJson("osm/meta.json").then((m) => ({ ...m, tileSet: new Set(m.tiles) }));
+      osmMeta.catch(() => { osmMeta = null; });
+    }
+    try {
+      const m = await osmMeta;
+      const lists = await Promise.all(cellsFor(boxAround(home, radius), m).map((k) => loadTile(`osm/t/${k}.json`)));
+      return lists.flat().map(([name, kind, lat, lng]) => ({ name, cat: `osm:${kind}`, lat, lng }));
+    } catch { return []; }
+  }
+
+  // Two entries for one place: close together, and very close or sharing a distinctive
+  // word of the name ("Palmerston Library" and "Toronto Public Library - Palmerston").
+  const GENERIC = new Set(("the of and at de du la le des st saint public school elementary middle high secondary junior " +
+    "senior academy library branch community centre center recreation rec sports complex arena mall shopping plaza " +
+    "station pharmacy drug store market supermarket food foods park church parish mosque masjid islamic temple mandir " +
+    "gurdwara sahib catholic baptist christian ministries inc ltd ecole publique elementaire secondaire bibliotheque biblioteca parc parque centre communautaire loisirs bank banque").split(" "));
+  const nameWords = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length >= 3 && !GENERIC.has(w));
+  // A school's level words, normalised and sorted: "Prince Arthur Jr High" -> "high junior".
+  const LEVEL = { elementary: "elementary", elementaire: "elementary", elem: "elementary", primary: "elementary", primaire: "elementary",
+    middle: "middle", intermediate: "middle", junior: "junior", jr: "junior", high: "high", secondary: "high", secondaire: "high",
+    senior: "senior", sr: "senior", upper: "upper", lower: "lower", k8: "k8" };
+  const levels = (s) => [...new Set(String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/k-8/g, "k8").split(/[^a-z0-9]+/).map((w) => LEVEL[w]).filter(Boolean))].sort().join(" ");
+  const metres = (a, b) => {
+    const r = Math.PI / 180, x = (b.lng - a.lng) * r * Math.cos(((a.lat + b.lat) / 2) * r), y = (b.lat - a.lat) * r;
+    return Math.hypot(x, y) * 6371000;
+  };
+  function samePlace(a, b, within) {
+    const d = metres(a, b);
+    if (d > within) return false;
+    if (d <= 60) return true;
+    const wa = placeWords(a.name), wb = placeWords(b.name);
+    return !wa.length || !wb.length || wa.some((w) => wb.includes(w));
+  }
+
+  // A chain's store and another entry for it: within 400 m and named for the brand ("Chase Bank"
+  // for the list's "Chicago-Greektown" Chase branch, "No Frills" for "Cynthia's NOFRILLS"), or
+  // within 60 m. A nameless entry ("Full Service Banking Centre") must be within 150 m.
+  const compact = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
+  function sameStore(p, s) {
+    const d = metres(p, s);
+    if (d > 400) return false;
+    if (d <= 60) return true;
+    const pc = compact(p.name);
+    if (!placeWords(p.name).length && pc.length < 2) return d <= 150;
+    const keys = [compact(s.brand), compact(String(s.name || "").split(/\s+/)[0])].filter((k) => k.length >= 2);
+    const brandWords = String(s.brand || "").split("-").filter((w) => w.length >= 3 && !GENERIC.has(w));
+    // ...or the entry's whole name is in the store's ("Your Independent Grocer" for
+    // "Belfiore's Your Independent Grocer Kitchener").
+    return keys.some((k) => pc.startsWith(k)) || (pc.length >= 6 && compact(s.name).includes(pc)) ||
+      placeWords(p.name).some((w) => brandWords.includes(w));
+  }
+
+  // A name's distinctive words. An acronym ("I.D.A.", "TD", "BP") counts as a word, so the
+  // entry isn't taken for a nameless one and merged with any store nearby.
+  function placeWords(name) {
+    const w = nameWords(name);
+    if (w.length) return w;
+    const n = String(name || "").trim();
+    if (/^[\p{L}\d]([.\s]+[\p{L}\d])+\.?$/u.test(n)) return [n.toLowerCase().replace(/[^\p{L}\d]/gu, "")];
+    return (n.match(/\b[A-Z]{2,}\b/g) || []).map((x) => x.toLowerCase());
+  }
+
   const rx = (s) => (s ? new RegExp(s, "i") : null);
+
+  // Entries whose name says the place has shut ("Walgreens - Closed", "7-Eleven - CLOSED").
+  const CLOSED = /[-–(\[]\s*(permanently |now )?closed\b|\bpermanently closed\b|\bclosed\s*[)\]]|^closed$|\bdefunct\b/i;
+
+  // A name that is just a person's ("Paquette Suzanne", "Shore N J & D Sumbulian"): two to
+  // four capitalised words and no word from the category's `nameNeeds` ("pharm|drug|rx...").
+  // The open data lists Quebec's pharmacists this way, at their pharmacy's address.
+  function looksLikeAPerson(name, needs) {
+    const words = String(name || "").trim().split(/\s+/).filter((w) => !/^(&|et|and)$/i.test(w));
+    return words.length >= 2 && words.length <= 4 && words.every((w) => /^\p{Lu}[\p{L}'’.-]*$/u.test(w)) && !rx(needs).test(name);
+  }
 
   // True when the place matches the category's rules (or its free-text query).
   function matches(cat, p) {
     if (cat.exclude && rx(cat.exclude).test(p.name)) return false;
+    if (cat.nameNeeds && looksLikeAPerson(p.name, cat.nameNeeds)) return false;
     if (cat.match) {
       const rules = Array.isArray(cat.match) ? cat.match : [cat.match];
       return rules.some((r) => (!r.cats || rx(r.cats).test(p.cat))
@@ -122,16 +237,88 @@ const PlaceData = (() => {
     return false;
   }
 
+  // Three or more entries on the very same spot whose names follow one template ("Ogle County
+  // Library", "Winnebago County Library", "Lee County Library" all at one downtown Chicago
+  // point) are placeholders for places elsewhere, not places there. Shops sharing a mall's
+  // address have names of their own and stay.
+  function withoutStacks(list) {
+    const spots = new Map();
+    for (const p of list) {
+      const k = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
+      spots.set(k, [...(spots.get(k) || []), p]);
+    }
+    const drop = new Set();
+    for (const group of spots.values()) {
+      const names = [...new Set(group.map((p) => String(p.name).toLowerCase().trim()))];
+      if (names.length < 3) continue;
+      const tails = names.map((n) => n.split(/\s+/).slice(-2).join(" "));
+      if (tails.every((t) => t === tails[0]) && names.every((n) => n.split(/\s+/).length >= 3)) group.forEach((p) => drop.add(p));
+    }
+    return drop.size ? list.filter((p) => !drop.has(p)) : list;
+  }
+
   // Places for one category inside the circle, as { name, pos, area, cat }.
+  // A category's `chains` (brand ids) come from the store locator files; its `match`
+  // rules, if any, add places from the open data (chains without a store list); its `osm`
+  // kinds add OpenStreetMap places that the open data doesn't have.
   async function find(cat, home, radius) {
-    const pool = cat.source === "plazas" ? await plazasNear(home, radius)
-      : cat.source === "transit" ? await stationsNear(home, radius)
-      : await placesNear(home, radius);
+    const [stores, pool, osm] = await Promise.all([
+      cat.chains ? chainStoresNear(home, radius, cat.chains) : [],
+      cat.source === "plazas" ? plazasNear(home, radius)
+        : cat.source === "transit" ? stationsNear(home, radius)
+        : cat.chains && (!cat.match || (cat.listOnly && await listsHave(cat.chains))) ? []
+        : placesNear(home, radius),
+      cat.osm ? osmPlacesNear(home, radius) : [],
+    ]);
     const dLat = radius / 111320, dLng = radius / (111320 * Math.cos(home.lat * Math.PI / 180));
-    return pool
-      .filter((p) => Math.abs(p.lat - home.lat) <= dLat && Math.abs(p.lng - home.lng) <= dLng)
+    const inBox = (p) => Math.abs(p.lat - home.lat) <= dLat && Math.abs(p.lng - home.lng) <= dLng;
+    let picked = pool.filter(inBox)
       .filter((p) => (cat.source === "plazas" ? !p.name || !cat.plazaName || rx(cat.plazaName).test(p.name) : cat.source ? true : matches(cat, p)))
-      .map((p) => ({ name: p.name, pos: { lat: p.lat, lng: p.lng }, area: p.area || 0, kind: p.cat, address: "",
+      // A store the chain's own list already has (same name word within 400 m) isn't added again.
+      .filter((p) => !stores.some((s) => sameStore(p, s)));
+    picked = withoutStacks(picked);
+    // The same place entered twice (same name, within 200 m: a point and a building or
+    // park outline) is shown once.
+    const key = (p) => String(p.name).toLowerCase().replace(/[^a-z0-9]/g, "");
+    // The copy with the larger outline is kept: its centre is the better spot for the pin.
+    picked = picked.sort((a, b) => (b.area || 0) - (a.area || 0))
+      .filter((p, i, all) => !all.slice(0, i).some((q) => key(q) === key(p) && metres(p, q) <= 200));
+    // Where two places of the category rarely share a name word (libraries, community
+    // centres, parks), entries that close together and alike are one place under two
+    // names ("Washington Park Library", "Atlanta-Fulton Public Library - Washington Park Branch").
+    // One name's distinctive words must all be in the other's: "Toronto Public Library" in
+    // "Toronto Public Library - Yorkville Branch", but not "Main Branch" in "Pickering Village Branch".
+    const contained = (a, b) => a.length > 0 && a.every((w) => b.includes(w));
+    const alike = (p, q) => {
+      if (metres(p, q) > cat.mergeNear) return false;
+      // Schools: a different level is a different school ("Josiah Quincy Upper" and
+      // "Josiah Quincy Elementary"); a level on one name only could be either.
+      if (cat.mergeLevels && levels(p.name) !== levels(q.name)) return false;
+      const a = nameWords(p.name), b = nameWords(q.name);
+      // `mergeWords`: how many words must match ("Chicago" alone mustn't join an academy to a university).
+      const enough = (x) => x.length >= (cat.mergeWords || 1);
+      return (enough(a) && contained(a, b)) || (enough(b) && contained(b, a));
+    };
+    // The entry with the more specific name is kept ("Toronto Public Library - Yorkville
+    // Branch" over "Toronto Public Library").
+    // `mergeShort`: keep the shorter name instead ("Stone Road Mall" over "Stone Road Mall-North").
+    if (cat.mergeNear) {
+      const dir = cat.mergeShort ? -1 : 1;
+      picked = picked.sort((a, b) => dir * (nameWords(b.name).length - nameWords(a.name).length))
+        .filter((p, i, all) => !all.slice(0, i).some((q) => alike(p, q)));
+    }
+    // `osmOnly`: where the OpenStreetMap tiles have the kind at all, their places replace the
+    // open data's (hospitals: the open data lists departments, entrances and closed hospitals).
+    if (cat.osmOnly && osm.some((p) => cat.osm.includes(p.cat.slice(4)))) picked = [];
+    const notExcluded = (p) => !(cat.exclude && rx(cat.exclude).test(p.name));
+    const within = cat.osmWithin || 200;
+    // `osmName`: only OpenStreetMap places with this name (a chain's stores among all supermarkets).
+    const extra = osm.filter(inBox).filter((p) => cat.osm.includes(p.cat.slice(4)) && notExcluded(p)
+        && (!cat.osmName || rx(cat.osmName).test(p.name)))
+      .filter((p) => !picked.some((q) => samePlace(p, q, within)) && !stores.some((s) => sameStore(p, s)));
+    // Closed entries are dropped last, so they still hide an OpenStreetMap copy of the place.
+    return [...stores.filter(inBox), ...picked, ...extra].filter((p) => !CLOSED.test(p.name || ""))
+      .map((p) => ({ name: p.name, pos: { lat: p.lat, lng: p.lng }, area: p.area || 0, kind: p.cat, address: p.address || "",
         ...(p.lines != null ? { lines: p.lines, agencies: p.agencies } : {}) }));
   }
 
@@ -148,7 +335,7 @@ const PlaceData = (() => {
     try { const m = await loadMeta(); return { release: m.release, built: m.built }; } catch { return null; }
   }
 
-  return { find, info, covers, _test: { matches, tilesFor, boxAround } };
+  return { find, info, covers, _test: { CLOSED, matches, tilesFor, boxAround, cellsFor, samePlace } };
 })();
 
 if (typeof module !== "undefined") module.exports = PlaceData;

@@ -34,6 +34,8 @@ jobs:
       DATA_PATHS: |
         public/data/places
         public/data/plazas
+        public/data/chains
+        public/data/osm
         public/data/plazas-odbl.json
         public/data/go-stations.json
         public/data/transit
@@ -79,6 +81,24 @@ jobs:
         run: |
           pip install duckdb
           python tools/build_places.py
+          python tools/clean_malls.py
+          python tools/name_plazas.py
+
+      - name: Build chain store lists (All The Places)
+        if: steps.plan.outputs.rebuild == 'true'
+        run: python tools/build_chains.py
+
+      # OpenStreetMap places, downloaded by the weekly osm-places workflow into the cache.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.plan.outputs.rebuild == 'true'
+        with:
+          path: .cache/osm-regions
+          key: osm-regions-none
+          restore-keys: osm-regions-
+
+      - name: Build OpenStreetMap places (fills gaps in the Overture places)
+        if: steps.plan.outputs.rebuild == 'true'
+        run: python tools/build_osm_places.py --cached-only
 
       - name: Build transit stations (agency timetables via the Mobility Database)
         if: steps.plan.outputs.rebuild == 'true'

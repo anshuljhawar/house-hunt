@@ -54,11 +54,10 @@ test("Malls, chains and Walmart ignore shops filed under them", () => {
   assert.ok(!matches(cat("malls"), place("Kore Lifestyle", "shopping_mall")));
   assert.ok(!matches(cat("malls"), place("Shareshopship", "shopping_mall")));
   assert.ok(matches(cat("malls"), place("Jersey Garden Outlet Mall", "shopping_mall")));
-  assert.ok(matches(cat("grocery-chains"), place("Fortinos Brampton Worthington", "grocery_store")));
-  assert.ok(matches(cat("grocery-chains"), place("Mike's NOFRILLS Brampton", "grocery_store")));
-  assert.ok(!matches(cat("grocery-chains"), place("Pane Fresco at Fortinos", "grocery_store")));
-  assert.ok(matches(cat("walmart"), place("Walmart Supercentre", "superstore")));
-  assert.ok(!matches(cat("walmart"), place("Walmart Pharmacy", "pharmacy")));
+  // Costco, No Frills, Fortinos and Walmart come from store lists (tests/chains.test.js); FreshCo from the open data.
+  assert.ok(matches(cat("grocery-chains"), place("FreshCo Steeles & Kennedy", "grocery_store")));
+  assert.ok(!matches(cat("grocery-chains"), place("Mike's NOFRILLS Brampton", "grocery_store")), "No Frills comes from its store list");
+  assert.ok(!matches(cat("walmart"), place("Walmart Canada", "grocery_store")), "pickup lockers never match");
 });
 
 test("Ready-made and free-text categories", () => {
@@ -99,14 +98,6 @@ test("Region: Canadian chains stay in Canada, US chains in the US, the rest ever
   assert.ok(appliesHere(cat("grocery-chains-us"), us) && !appliesHere(cat("grocery-chains-us"), ca));
   assert.ok(appliesHere(cat("transit"), us) && appliesHere(cat("schools"), ca));
   assert.ok(appliesHere(cat("grocery-chains"), regionOf("unknown place")), "unknown places get everything");
-});
-
-test("US grocery set: whole-word Target, no store-in-store counters", () => {
-  const c = cat("grocery-chains-us");
-  assert.ok(matches(c, place("Target", "department_store")));
-  assert.ok(matches(c, place("Trader Joe's", "grocery_store")));
-  assert.ok(!matches(c, place("Targeted Nutrition", "grocery_store")));
-  assert.ok(!matches(c, place("CVS Pharmacy at Target", "department_store")));
 });
 
 test("built-in categories use distinct colours from the fixed set", () => {

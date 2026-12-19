@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Build the chain store list (Walmart, Costco, Target, Trader Joe's, Whole Foods,
+No Frills, Fortinos) from each chain's own store locator, as collected by All The Places
+(https://alltheplaces.xyz, data released under CC-0).
+
+Open place data (Overture) has these chains, but also pickup lockers, photo centres,
+offices and closed stores under the same names, and is missing many Costco warehouses.
+A chain's own store list is right by definition, so these categories use it instead.
+
+Writes public/data/chains/:
+  meta.json            tile list, brands and field names
+  t/<lat>_<lng>.json   stores in each 2° cell (south-west corner): [name, lat, lng, brand, address]
+
+Run:  python3 tools/build_chains.py        (under a minute, about 8 MB of downloads)
+Downloads are kept in .cache/chains/ and reused for a day.
+"""
+
+import json
+import math
+import os
+import re
+import shutil
+import sys
+import time
+import urllib.request
+from collections import defaultdict
+
+LATEST = "https://data.alltheplaces.xyz/runs/latest.json"
+USER_AGENT = "HouseHunt/1.0 (+https://github.com/anshuljhawar/house-hunt)"
+HERE = os.path.dirname(__file__)
+OUT = os.path.join(HERE, "..", "public", "data", "chains")
+CACHE = os.path.join(HERE, "..", ".cache", "chains")
+CELL = 4   # degrees; per-brand tiles, so most brands have few stores per tile
+COUNTRIES = {"CA", "US"}
+
+BRANCH = lambda p: p.get("amenity") == "bank"   # not the ATMs
+SUPERMARKET = lambda p: p.get("shop") == "supermarket"   # not the in-store pharmacies or gas bars
+FUEL = lambda p: p.get("amenity") == "fuel"     # not the stations' convenience stores
+
+# brand id -> (spider file, which features count as a store)
+BRANDS = {
+    "walmart": ("walmart_us", lambda p: True),
+    "walmart-ca": ("walmart_ca", lambda p: True),
+    "costco": ("costco_ca_gb_us", lambda p: p.get("shop") == "wholesale"),   # not its gas stations or pharmacies
+    "target": ("target_us", lambda p: True),
+    "trader-joes": ("trader_joes_us", lambda p: p.get("shop") == "supermarket"),
+    "whole-foods": ("whole_foods", lambda p: True),
+    "no-frills": ("loblaws", lambda p: p.get("brand") == "No Frills"),
+    "fortinos": ("loblaws", lambda p: p.get("brand") == "Fortinos"),
+    # Store lists for the presets (Tim Hortons, Pharmacy, Liquor store, Supermarket).
+    "tim-hortons": ("tim_hortons", lambda p: True),
+    "lcbo": ("lcbo_ca", lambda p: True),
+    "shoppers-drug-mart": ("shoppers_drug_mart_ca", lambda p: True),
+    "pharmasave": ("pharmasave_ca", lambda p: True),
+    "walgreens": ("walgreens", lambda p: p.get("amenity") == "pharmacy" or p.get("shop") == "chemist" or not p.get("amenity")),
+    "publix": ("publix_us", lambda p: p.get("shop") == "supermarket"),
+    "safeway": ("safeway", lambda p: p.get("shop") == "supermarket"),
+    "aldi": ("aldi_sud_us", lambda p: p.get("shop") == "supermarket"),
+    # Banks (branches, not ATMs) and gas stations, for the Bank and Gas station presets.
+    "chase": ("chase_us", BRANCH), "bank-of-america": ("bank_of_america", BRANCH), "wells-fargo": ("wells_fargo_us", BRANCH),
+    "td": ("td_bank", BRANCH), "bmo": ("bmo_ca", BRANCH), "bmo-us": ("bmo_us", BRANCH), "cibc": ("cibc_ca", BRANCH),
+    "scotiabank": ("scotiabank", BRANCH), "pnc": ("pnc_bank_us", BRANCH), "us-bank": ("us_bank", BRANCH),
+    "rbc": ("royal_bank_of_canada_ca", BRANCH),
+    "shell": ("shell", FUEL), "chevron": ("chevron_us", FUEL), "exxon-mobil": ("exxon_mobil", FUEL),
+    "speedway": ("speedway_us", FUEL), "sunoco": ("sunoco_us", FUEL), "irving": ("irving_oil", FUEL), "pioneer": ("pioneer_ca", FUEL),
+    # Post offices (Canada Post's own and its outlets in stores), gyms, daycares.
+    "usps-post-office": ("usps", lambda p: True), "canada-post": ("canada_post_ca", lambda p: p.get("amenity") == "post_office"),
+    "planet-fitness": ("planet_fitness_us", lambda p: True), "goodlife": ("goodlife_fitness", lambda p: True),
+    "anytime-fitness": ("anytime_fitness", lambda p: True), "kindercare": ("kindercare_us", lambda p: True),
+    # More supermarkets: Loblaw's other banners (Zehrs, Superstore, Independent, Maxi...), Albertsons'
+    # (Jewel-Osco, Vons, Acme, Shaw's...), and regional chains. (Hy-Vee's list has no locations.)
+    "loblaw": ("loblaws", lambda p: p.get("shop") == "supermarket" and p.get("brand") not in ("No Frills", "Fortinos")),
+    "albertsons": ("albertsons", SUPERMARKET), "iga": ("iga", SUPERMARKET), "meijer": ("meijer_us", SUPERMARKET),
+    "heb": ("h_e_b_us", SUPERMARKET), "sprouts": ("sprouts_farmers_market", SUPERMARKET),
+    "save-on-foods": ("save_on_foods_ca", SUPERMARKET), "stop-and-shop": ("stop_and_shop_us", SUPERMARKET),
+    "wegmans": ("wegmans_us", SUPERMARKET), "winn-dixie": ("winn_dixie_us", SUPERMARKET), "hannaford": ("hannaford", SUPERMARKET),
+    "ingles": ("ingles", SUPERMARKET), "shoprite": ("shoprite_us", SUPERMARKET), "giant-eagle": ("giant_eagle_us", SUPERMARKET),
+    # EV charging networks (one entry per station; a network's chargers at one site are merged below).
+    "flo": ("flo_ca_us", lambda p: True), "circuit-electrique": ("electric_circuit_ca", lambda p: True),
+    "electrify-america": ("electrify_america_us", lambda p: True), "electrify-canada": ("electrify_canada_ca", lambda p: True),
+    "blink": ("blink", lambda p: True), "ionna": ("ionna_us", lambda p: True), "rivian": ("rivian_us", lambda p: True),
+    "jean-coutu": ("jean_coutu_ca", lambda p: True), "saq": ("saq_ca", lambda p: True), "total-wine": ("total_wine_and_more_us", lambda p: True),
+}
+# A store's name where the list has none or shouts it ("BELLE COTE PO").
+NAME = {"usps-post-office": lambda p: f"{(p.get('addr:city') or '').title()} Post Office".strip(),
+        "canada-post": lambda p: canada_post_name(p.get("name") or "")}
+
+
+def squash(s):
+    return re.sub(r"[^a-z0-9]", "", s.lower())
+
+
+def canada_post_name(raw):
+    """"TORONTO RPO BLOORCOURT" -> "Bloorcourt Postal Outlet"; "CREELMAN PO" -> "Creelman Post Office"."""
+    m = re.match(r"^(.*?)\s+(RPO|PO|STN)\b\s*(.*)$", raw.strip())
+    if not m:
+        return raw.title() or "Canada Post"
+    city, kind, rest = m.groups()
+    rest = re.sub(r"^(RPO|PO|STN)\s+", "", rest)   # "FIRST CANADIAN PLACE RPO RPO FIRST CAN"
+    label = {"RPO": "Postal Outlet", "PO": "Post Office", "STN": "Station"}[kind]
+    place = rest if rest and not re.fullmatch(r"[A-Z]|SUB \d+|MAIN", rest) and not city.startswith(rest) else city
+    return f"{place.title()} {label}" + (f" {rest}" if re.fullmatch(r"[A-Z]", rest or "") else "")
+# The fewest stores each brand should have; fewer means the source broke, so the build stops.
+MIN_STORES = {"walmart": 3500, "walmart-ca": 300, "costco": 700, "target": 1700, "trader-joes": 500,
+              "whole-foods": 450, "no-frills": 250, "fortinos": 15, "tim-hortons": 3000, "lcbo": 600,
+              "shoppers-drug-mart": 1000, "pharmasave": 300, "walgreens": 6000, "publix": 1000, "safeway": 700, "aldi": 1800,
+              "chase": 2500, "bank-of-america": 2500, "wells-fargo": 2800, "td": 1400, "bmo": 550, "bmo-us": 550, "cibc": 700,
+              "scotiabank": 600, "pnc": 800, "us-bank": 1400, "rbc": 800, "shell": 9000, "chevron": 6000, "exxon-mobil": 5000,
+              "speedway": 2000, "sunoco": 3800, "irving": 550, "pioneer": 140, "usps-post-office": 25000, "canada-post": 4000,
+              "planet-fitness": 600, "goodlife": 130, "anytime-fitness": 1800, "kindercare": 1000,
+              "loblaw": 500, "albertsons": 900, "iga": 350, "meijer": 200, "heb": 250, "sprouts": 350,
+              "save-on-foods": 130, "stop-and-shop": 250, "wegmans": 80, "winn-dixie": 160, "hannaford": 130, "ingles": 130,
+              "shoprite": 200, "giant-eagle": 150, "jean-coutu": 300, "flo": 4000, "circuit-electrique": 1800, "electrify-america": 700, "electrify-canada": 30,
+              "blink": 2500, "ionna": 100, "rivian": 200, "saq": 600, "total-wine": 200}
+# Brands the default categories need: too few of these stops the build.
+REQUIRED = {"walmart", "walmart-ca", "costco", "target", "trader-joes", "whole-foods", "no-frills", "fortinos"}
+# Every Walmart counts as brand "walmart" in the page; the two spiders are split only by country.
+SAME_AS = {"walmart-ca": "walmart", "bmo-us": "bmo", "electrify-canada": "electrify-america"}
+# Lists with one entry per charger: entries of one network within about 30 m are one station.
+PER_SITE = {"flo", "circuit-electrique", "electrify-america", "blink", "ionna", "rivian"}
+
+
+def fetch(url):
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=120) as res:
+        return res.read()
+
+
+def spider_file(run, spider):
+    os.makedirs(CACHE, exist_ok=True)
+    path = os.path.join(CACHE, f"{spider}.geojson")
+    if not os.path.exists(path) or time.time() - os.path.getmtime(path) > 86400:
+        data = fetch(f"{run['output_url'].rsplit('/', 1)[0]}/output/{spider}.geojson")
+        with open(path, "wb") as f:
+            f.write(data)
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def main():
+    run = json.loads(fetch(LATEST))
+    print(f"All The Places run {run['run_id']}")
+    files, stores, counts = {}, [], defaultdict(int)
+    for brand, (spider, is_store) in BRANDS.items():
+        if spider not in files:
+            try:
+                files[spider] = spider_file(run, spider)
+            except Exception as e:   # a missing list: a required brand stops the build below
+                print(f"  {spider}: {e}", file=sys.stderr)
+                files[spider] = {"features": []}
+        for f in files[spider]["features"]:
+            p = f.get("properties") or {}
+            g = f.get("geometry") or {}
+            if g.get("type") != "Point" or p.get("addr:country") not in COUNTRIES or not is_store(p):
+                continue
+            if "no public access" in json.dumps(p).lower():   # a staff-only counter ("555 University Ave - No Public Access")
+                continue
+            lng, lat = g["coordinates"][:2]
+            name = NAME[brand](p) if brand in NAME else p.get("name") or p.get("brand") or brand
+            address = ", ".join(x for x in [p.get("addr:street_address"), p.get("addr:city")] if x)
+            # A store named for its branch ("East Hill Centre", "Chicago-Greektown") gets its banner
+            # in front: "Save-On-Foods East Hill Centre", "Chase Chicago-Greektown".
+            banner = p.get("brand") or ""
+            if banner and " | " in name:   # "Bank of America Financial Center & Drive-Thru ATM | Hiram"
+                name = f"{banner} {name.split(' | ')[-1]}"
+            if banner and brand not in NAME and squash(banner) not in squash(name):
+                name = f"{banner} {name}"
+            if p.get("addr:country") == "CA":   # Walmart Canada's stores are Supercentres
+                name = name.replace("Supercenter", "Supercentre")
+            row = [name, round(lat, 5), round(lng, 5), SAME_AS.get(brand, brand), address]
+            stores.append((brand, row))
+            counts[brand] += 1
+
+    short = [b for b, n in MIN_STORES.items() if counts[b] < n]
+    # The default categories' chains must all be there; a preset's broken list is left out
+    # (its category then falls back to the open data) rather than stopping the build.
+    required = [b for b in short if b in REQUIRED]
+    if required:
+        sys.exit("too few stores, not replacing the chain data: " + ", ".join(f"{b} {counts[b]} (want {MIN_STORES[b]})" for b in required))
+    for b in short:
+        print(f"  leaving out {b}: {counts[b]} stores (want {MIN_STORES[b]})", file=sys.stderr)
+    stores = [row for brand, row in stores if brand not in short]
+    # The same store twice on one list (same brand and name, within about 50 m).
+    seen, unique = set(), []
+    for row in stores:
+        key = (row[3], "" if row[3] in PER_SITE else row[0].lower(), round(row[1] * 3000), round(row[2] * 3000))
+        if key not in seen:
+            seen.add(key)
+            unique.append(row)
+    stores = unique
+
+    shutil.rmtree(os.path.join(OUT, "t"), ignore_errors=True)   # the older all-brands tiles
+    # The same stores again, one folder per brand: a category loads only its own brands'
+    # tiles (Walmart doesn't download every Tim Hortons in Toronto).
+    by_brand = defaultdict(lambda: defaultdict(list))
+    for s in stores:
+        by_brand[s[3]][(math.floor(s[1] / CELL) * CELL, math.floor(s[2] / CELL) * CELL)].append(s)
+    shutil.rmtree(os.path.join(OUT, "b"), ignore_errors=True)
+    for brand, brand_cells in by_brand.items():
+        os.makedirs(os.path.join(OUT, "b", brand))
+        for (a, b), items in brand_cells.items():
+            with open(os.path.join(OUT, "b", brand, f"{a}_{b}.json"), "w", encoding="utf-8") as f:
+                json.dump(sorted(items), f, ensure_ascii=False, separators=(",", ":"))
+    meta = {
+        "byBrand": {brand: sorted(f"{a}_{b}" for a, b in c) for brand, c in sorted(by_brand.items())},
+        "source": f"Each chain's store locator, via All The Places (https://alltheplaces.xyz), run {run['run_id']}, CC-0",
+        "fields": ["name", "lat", "lng", "brand", "address"],
+        "brands": sorted(by_brand),
+        "built": time.strftime("%Y-%m-%d"),
+        "cell": CELL,
+        "tiles": [],
+    }
+    with open(os.path.join(OUT, "meta.json"), "w", encoding="utf-8") as f:
+        json.dump(meta, f, separators=(",", ":"))
+    print(f"chain stores: {len(stores)} in {sum(len(c) for c in by_brand.values())} brand tiles ({dict(counts)})")
+
+
+if __name__ == "__main__":
+    main()
