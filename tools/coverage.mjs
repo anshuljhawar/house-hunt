@@ -43,7 +43,9 @@ const CHECKS = [
   { label: "Church", cat: byLabel(/^church$/i), osm: (t) => t.amenity === "place_of_worship" && t.religion === "christian", within: 200 },
   { label: "Mosque", cat: byLabel(/^mosque$/i), osm: (t) => t.amenity === "place_of_worship" && t.religion === "muslim", within: 200 },
   { label: "Gurdwara", cat: byLabel(/^gurdwara$/i), osm: (t) => t.amenity === "place_of_worship" && t.religion === "sikh", within: 200 },
-  { label: "Hindu temple", cat: byLabel(/temple/i), osm: (t) => t.amenity === "place_of_worship" && t.religion === "hindu", within: 200 },
+  { label: "Synagogue", cat: byLabel(/^synagogue$/i), osm: (t) => t.amenity === "place_of_worship" && t.religion === "jewish", within: 200 },
+  { label: "Buddhist temple", cat: byLabel(/^buddhist/i), osm: (t) => t.amenity === "place_of_worship" && t.religion === "buddhist", within: 200 },
+  { label: "Hindu temple", cat: byLabel(/hindu|^temple$/i), osm: (t) => t.amenity === "place_of_worship" && t.religion === "hindu", within: 200 },
 ].filter((c) => c.cat);
 
 const metres = (a, b) => {

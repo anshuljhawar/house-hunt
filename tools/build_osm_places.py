@@ -65,6 +65,8 @@ def kind_of(t):
     a = t.get("amenity")
     if t.get("disused") or t.get("abandoned"):
         return None
+    if t.get("leisure") == "golf_course":   # members' clubs are tagged private, and are still courses
+        return "golf_course"
     # A private park or school ground is out; a veterans' hospital or police station tagged
     # private ("Jesse Brown VA Medical Center") is still one.
     if t.get("access") == "private" and a not in PUBLIC_SERVICES:
@@ -87,6 +89,10 @@ def kind_of(t):
         return "mall"
     if t.get("leisure") == "park":
         return "park"
+    if t.get("leisure") in ("playground", "dog_park"):
+        return t.get("leisure")
+    if a == "bus_station":
+        return "bus_station"
     if t.get("railway") == "station" and t.get("station") != "funicular" and t.get("usage") != "tourism":
         return "station"
     return None
@@ -122,7 +128,8 @@ def extract_url(code):
 
 
 # Raise when kind_of() keeps a new kind, so every region is downloaded again
-# (2: hospitals, universities, police, fire stations, post offices, cinemas).
+# (2: hospitals, universities, police, fire stations, post offices, cinemas,
+# golf courses, playgrounds, dog parks, bus stations).
 # Until a region has been, the build reads its older copy.
 CACHE_VERSION = 2
 

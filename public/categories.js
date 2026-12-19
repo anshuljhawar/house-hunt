@@ -70,8 +70,8 @@ const DEFAULT_CATEGORIES = [
     google: { phrase: "shopping mall", categories: "shopping_mall", name: "mall|centre|center|outlet", exclude: "terminal|station|parking" },
     // Shops and offices inside malls are often filed as "shopping_mall"; keep names that sound like one.
     match: { cats: "^shopping_mall$", name: PLAZA_WORDS },
-    osm: ["mall"], osmWithin: 500,
-    exclude: "terminal|station|parking|dental|clinic|medical|office|inc\\b|ltd\\b|business improvement|\\bbid\\b|video|jewel|garment|design (living )?cent|home and design|^td centre|silver city",
+    osm: ["mall"], osmWithin: 500, mergeNear: 300, mergeShort: true,
+    exclude: "terminal|station|parking|dental|clinic|medical|office|\\bofc\\b|customer service|management|administration|bitcoin|\\batm\\b|party city|charming charlie|pharmacy|townhouses?|apartments?|condo|\\barea$|\\bwest shops$|^cent(er|re) &|inc\\b|ltd\\b|business improvement|\\bbid\\b|video|jewel|garment|design (living )?cent|home and design|^td centre|silver city",
   },
   {
     id: "indian-grocery", label: "Indian grocery store", icon: "🥭", color: "#3cb44b",
@@ -158,7 +158,7 @@ const CATEGORY_PRESETS = [
     exclude: "grounds$|veterinar|animal|\\b(cat|dog|pet|equine|horse)s?\\b|horror|haunted|parking|heli(port|pad)|foundation|\\bunion\\b|\\blocal \\d|co-?op\\b|housing|council|association|hospitals of|general store|gift shop|cafeteria|volunteer|residency|alerting|lottery|\\bdoll" },
   { label: "Walk-in clinic / doctor", icon: "🩺", match: { cats: "^(walk_in_clinic|doctors_office|primary_care_or_general_clinic|medical_center|public_health_clinic|pediatric_clinic)$" },
     exclude: "pharmacy|dental|denti|medi ?spa|cosmetic|aesthetic|surrogacy|egg donation|research|hearing|laborator|\\bbldg\\b|office building|\\bnd$" },
-  { label: "Pharmacy", icon: "💊", osm: ["pharmacy"], match: { cats: "^(pharmacy|drugstore)$" }, exclude: "group of companies|nuclear medicine|aesthetic|insulin|wholesale|distribut|warehouse|oportun|cannabis|tokyo smoke|pharmaceutical sciences|pharmacy systems|\\bschool of pharmacy\\b" },
+  { label: "Pharmacy", icon: "💊", osm: ["pharmacy"], match: { cats: "^(pharmacy|drugstore)$" }, exclude: "\\bmd$|r\\.?ph\\b|bcop|salon|beauty|\\bpharma\\b|pharma inc|glaxo|solvay|dispensar(y|ies)\\b|health clinic$|suboxone|landscap|laborator|central fill|online pharmacy|vitamin|herbal|group of companies|nuclear medicine|aesthetic|insulin|wholesale|distribut|warehouse|oportun|cannabis|tokyo smoke|pharmaceutical sciences|pharmacy systems|\\bschool of pharmacy\\b" },
   { label: "Dentist", icon: "🦷", match: { cats: "^(dental_clinic|general_dentistry|pediatric_dentistry|cosmetic_dentistry)$" } },
   { label: "Daycare", icon: "🧸", match: { cats: "^(child_care_and_day_care|day_care_preschool|preschool)$" }, exclude: "nann(y|ies)|sitter|caregivers|resource and research|lillio|himama|software|learning care group|staffing|\\bconnection$|brush party|strong families" },
   // Overture's library category also holds firms' and agencies' in-house collections
@@ -174,10 +174,14 @@ const CATEGORY_PRESETS = [
   { label: "University / college", icon: "🎓", osm: ["university"], osmOnly: true, osmWithin: 500, match: { cats: "^college_university$" },
     exclude: "pizza|studio\\b|athletic|recreation|student (campus )?cent|department|faculty|\\bdivision\\b|office|admissions|financial aid|students'? (union|association)|alumni|\\blab(oratory)?\\b|gallery|research|cent(er|re) (for|of)|institute for|program|class of|parking|residence|\\bhall$|building|\\bbldg\\b|thesis|tutor|friends of" },
   { label: "Park", icon: "🌳", osm: ["park"], osmWithin: 400, exclude: "^courtyard\\b|parking|\\bpool$", match: { cats: "^(park|national_park|state_park|provincial_park)$" } },
-  { label: "Playground", icon: "🛝", match: { cats: "^playground$" } },
-  { label: "Dog park", icon: "🐕", match: { cats: "^dog_park$" } },
+  { label: "Playground", icon: "🛝", osm: ["playground"], osmWithin: 150, match: { cats: "^playground$" },
+    exclude: "growing bodies|big kids|sod room|\\bkids island|indoor|party|\\binc\\b" },
+  { label: "Dog park", icon: "🐕", osm: ["dog_park"], match: { cats: "^dog_park$" },
+    exclude: "walk(ing|er)|daycare|day care|dogtopia|rescue|chasing tails|doggone|aquatic|petsmart|patio|apartments?|\\btower\\b|@|sitting|groom|boarding|training" },
   { label: "Gym", icon: "🏋️", match: { cats: "^gym$" }, exclude: "work ?out room|weight room|^gym at\\b|^\\d+ .*\\b(gym|fitness)|\\b(hotel|marriott|hyatt|hilton|meridien|sheraton|westin|courtyard|holiday inn|four seasons|fairmont)\\b|apartments?\\b|residences?\\b|condo|physical therapy|physio|chiropract|\\bwear\\b|apparel|employee|dead animal|league of|invitational|\\b(inc|ltd|llc)\\.?$" },
-  { label: "Golf course", icon: "⛳", match: { cats: "^golf_course$" } },
+  // The open data's golf courses are mostly golf shops, indoor simulators and course designers.
+  { label: "Golf course", icon: "⛳", osm: ["golf_course"], osmOnly: true, osmWithin: 600, match: { cats: "^golf_course$" },
+    exclude: "indoor|simulator|coach|academy|associates|design|\\b(inc|ltd|corp|llc)\\b|tour\\b|properties|strategies|five iron|play18|ezlinks|malbon|tee box|driving range|mini|putt|resort|t e r f" },
   // The open data files live theatres, museum shows and film companies as cinemas too.
   { label: "Cinema", icon: "🎬", osm: ["cinema"], osmOnly: true, match: { cats: "^(movie_theater|drive_in_theater)$",
     name: "cinema|cine|movie|film|imax|\\bamc\\b|regal|cinemark|landmark|marcus|harkins|showplace|alamo|screen|picture|drive-?in|silver ?city|galaxy|odeon|famous|icon|theat(re|er)s?\\b" },
@@ -185,7 +189,7 @@ const CATEGORY_PRESETS = [
   { label: "Restaurant", icon: "🍽️", match: { cats: "restaurant$" } },
   { label: "Cafe", icon: "☕", match: { cats: "^(cafe|coffee_shop)$" } },
   { label: "Tim Hortons", icon: "🍩", match: { name: "tim hortons" } },
-  { label: "Supermarket", icon: "🛒", osm: ["supermarket"], exclude: "mini ?(mart|market)|\\bdeli\\b|convenience|variety|tuck shop|snack|catering|restaurant|sushi|coffee|\\bcaf[eé]\\b|grill|importers?\\b|pharmac|wholesale|distribut|\\bbar\\b|bakery|butcher|liquor", match: { cats: "^(grocery_store|supermarket)$" } },
+  { label: "Supermarket", icon: "🛒", osm: ["supermarket"], exclude: "\\bsales$|sandwich|\\bwholesaler?s?\\b|lawyers|\\b(llc|corp|corporation)\\b\\.?$|d[ée]panneur|carry ?out|bodega\\b|mushroom|cheese|honey|chocolat|caviar|waffle|burger|cakes?\\b|bakes\\b|\\bsalt\\b|cereals|bitcoin|\\batm\\b|pet suppl|creative|logos|cook'?s supply|edu group|ham and|munchies|spice shop|brewery|tortilleria|\\bnews\\b|labels?\\b|staffing|vaccin|seqirus|akkodis|episcopal|church|kroger co\\b|^\\d+ [nsew]\\.? |gourmet creations|oils? (&|and) vinegar|vom fass|\\bwines?\\b(?!.*(market|grocer))|mini ?(mart|market)|\\bdeli\\b|convenience|variety|tuck shop|snack|catering|restaurant|sushi|coffee|\\bcaf[eé]\\b|grill|importers?\\b|pharmac|wholesale|distribut|\\bbar\\b|bakery|butcher|liquor", match: { cats: "^(grocery_store|supermarket)$" } },
   { label: "Costco", icon: "📦", chains: ["costco"] },
   { label: "Liquor store (LCBO)", icon: "🍷", match: { cats: "^(liquor_store|beer_wine_spirits_store)$" },
     exclude: "\\b(ltd|inc|corp|llc)\\b\\.?|brand|delivery|drops|parking|food hall|coffee|joint|brokers|lemonade|agency|importer|winestyr|reserve$" },
@@ -194,7 +198,9 @@ const CATEGORY_PRESETS = [
   { label: "Bank", icon: "🏦", match: { cats: "^(bank|bank_or_credit_union)$" }, exclude: "wealth|advis|digital factory|video banking|raymond james|securities|holdings|mortgage|financial planner|merchant solutions|\\bcapital\\b|insurance|investment|currency exchange|money mart|payday|cash (store|advance)|brinks|stadium|tower$|bancorp|financial services group|\\batm\\b(?! ?\\))(?!.*branch)|cash at a[bt]m only|corpfinance|\\b(inc|ltd|llc)\\.?$" },
   { label: "Post office", icon: "📮", osm: ["post_office"], osmOnly: true, match: { cats: "^post_office$" },
     exclude: "pick ?up|envoy|顺丰|chit chats|ship(ping)? (&|and)|& print|parcel|ups store|\\bups\\b|fedex|dhl|purolator|collection (point|box)|mail ?box|access point|annex|vehicle maintenance|processing|distribution|souvenir|stationer|\\bold .*post office|former" },
-  { label: "Bus station", icon: "🚌", match: { cats: "^bus_station$" } },
+  // Terminals, not stops: the open data's bus stations are mostly single stops.
+  { label: "Bus station", icon: "🚌", osm: ["bus_station"], osmOnly: true, match: { cats: "^bus_station$" },
+    exclude: "bus stop|\\bstop\\b|\\bat\\b|shuttle|limousine|bus bay|tap royal|-[A-Z ]+ (RD|ST|AVE)\\b" },
   { label: "Train station", icon: "🚉", match: { cats: "^(train_station|light_rail_and_subway_station|metro_station)$" } },
   { label: "Police station", icon: "👮", osm: ["police"], osmOnly: true, match: { cats: "^police_station$" },
     exclude: "code enforcement|campus safety|postal inspection|fraternal|lodge|pension|union|association|board\\b|review|commission|arbitration|chaplain|shooting range|academy|training|classroom|records|support\\b|licensing|gun registration|impound|recruit|join|reserve|former|marriage|\\binc\\b|solutions|\\b(fbi|atf|dea)\\b|bureau|drug enforcement|immigration|marshal|customs|court" },
@@ -203,8 +209,8 @@ const CATEGORY_PRESETS = [
   { label: "Gurdwara", icon: "🪯", osm: ["worship_gurdwara"], match: worship("sikh") },
   { label: "Mosque", icon: "🕌", osm: ["worship_mosque"], match: worship("muslim") },
   { label: "Church", icon: "⛪", osm: ["worship_church"], mergeNear: 150, mergeWords: 2, exclude: "\\bradio\\b|event venue|banquet|parishioners|young adults|youth group|food (pantry|bank)|thrift|\\bmissions\\b|book ?store|day ?care|\\bschool\\b|academy|cemetery|funeral", match: { cats: "(christian|catholic|baptist|anglican|pentecostal|protestant|orthodox|lutheran|presbyterian|methodist)[a-z_]*_place_of_worship$" } },
-  { label: "Synagogue", icon: "🕍", match: worship("jewish") },
-  { label: "Buddhist temple", icon: "☸️", match: worship("buddhist") },
+  { label: "Synagogue", icon: "🕍", osm: ["worship_synagogue"], match: worship("jewish") },
+  { label: "Buddhist temple", icon: "☸️", osm: ["worship_buddhist"], match: worship("buddhist") },
 ];
 
 if (typeof module !== "undefined") module.exports = { CATEGORY_COLORS, DEFAULT_CATEGORIES, CATEGORY_PRESETS, INDIAN_NAMES, regionOf, appliesHere };

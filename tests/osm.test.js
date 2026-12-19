@@ -94,3 +94,9 @@ test("osmOnly: OpenStreetMap's places replace the open data's where it has the k
   const parks = { label: "Park", match: { cats: "^park$" }, osm: ["park"], osmOnly: true };
   assert.deepStrictEqual((await PlaceData.find(parks, home, 5000)).map((p) => p.name), ["Stude Park"]);
 });
+
+test("mergeShort keeps the shorter of two alike names", async () => {
+  const lib = { label: "Library", match: { cats: "^library$" }, mergeNear: 150, mergeShort: true };
+  const names = (await PlaceData.find(lib, { lat: 43.95, lng: -79.05 }, 2000)).map((p) => p.name);
+  assert.ok(names.includes("Ajax Public Library") && !names.includes("Ajax Public Library - Main Branch"), names.join(", "));
+});

@@ -225,8 +225,10 @@ const PlaceData = (() => {
     };
     // The entry with the more specific name is kept ("Toronto Public Library - Yorkville
     // Branch" over "Toronto Public Library").
+    // `mergeShort`: keep the shorter name instead ("Stone Road Mall" over "Stone Road Mall-North").
     if (cat.mergeNear) {
-      picked = picked.sort((a, b) => nameWords(b.name).length - nameWords(a.name).length)
+      const dir = cat.mergeShort ? -1 : 1;
+      picked = picked.sort((a, b) => dir * (nameWords(b.name).length - nameWords(a.name).length))
         .filter((p, i, all) => !all.slice(0, i).some((q) => alike(p, q)));
     }
     // `osmOnly`: where the OpenStreetMap tiles have the kind at all, their places replace the
