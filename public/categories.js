@@ -36,12 +36,14 @@ const DEFAULT_CATEGORIES = [
   {
     id: "walmart", label: "Walmart", icon: "🛒", color: "#4363d8",
     // From Walmart's own store list: the open data also has pickup lockers, offices and closed stores.
+    // Tried filling the list's few gaps from the open data: it brought back closed stores
+    // (Chicago's, downtown Houston's) and cost more precision than it gained.
     chains: ["walmart"],
   },
   {
     id: "community", label: "Community centre", icon: "🏛️", color: "#911eb4",
     osm: ["community_centre"], mergeNear: 150,
-    exclude: "\\bschool\\b|church|[ée]glise|jardins? communautaire|cares\\b|masjid|mosque|chabad|synagogue|\\btemple\\b|gurdwara|child ?care|day ?care|garderie|wealth|insurance|realty|health cent|rescue mission|john howard|parish|employment|training|\\btrail\\b|garage|parking|\\bstation\\b|market|movie|caf[ée]|energy services|kitchen|hostel|development cent|suspension|teen ?zone|^gym\\b",
+    exclude: "\\bschool\\b|church|[ée]glise|jardins? communautaire|cares\\b|masjid|mosque|chabad|synagogue|\\btemple\\b|gurdwara|child ?care|day ?care|garderie|wealth|insurance|realty|health cent|rescue mission|john howard|parish|employment|training|\\btrail\\b|garage|parking|\\bstation\\b|market|movie|caf[ée]|energy services|kitchen|hostel|development cent|suspension|teen ?zone|^gym\\b|student association|autism|wholeness|ventureclub",
     google: { phrase: "community centre", categories: "community_center|sports_complex|recreation", name: "community cent|recreation|rec cent" },
     match: [
       // Overture files odd things here ("Zulu Time Aircraft Services", "Soul Mate"); the name has to sound like one.

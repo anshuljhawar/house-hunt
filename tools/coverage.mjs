@@ -84,7 +84,7 @@ for (const check of CHECKS) {
   const perCity = [], misses = [], extras = [], dupeList = [];
   for (const city of cities) {
     const home = { lat: city.lat, lng: city.lng };
-    const country = city.lat > 42 && city.lng > -124 && !["Boston", "Seattle", "Minneapolis", "Portland", "SaltLakeCity"].includes(city.city) ? "CA" : "US";
+    const country = city.country || (city.lat > 42 && city.lng > -124 && !["Boston", "Seattle", "Minneapolis", "Portland", "SaltLakeCity"].includes(city.city) ? "CA" : "US");
     if (check.cat.where && !check.cat.where.some((w) => w.startsWith(country))) continue;
     const list = (await PlaceData.find(check.cat, home, city.radius)).map((p) => ({ name: p.name, lat: p.pos.lat, lng: p.pos.lng }));
     // What the category leaves out on purpose (university libraries, say) isn't a miss.

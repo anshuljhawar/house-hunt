@@ -196,7 +196,9 @@ const PlaceData = (() => {
     const dLat = radius / 111320, dLng = radius / (111320 * Math.cos(home.lat * Math.PI / 180));
     const inBox = (p) => Math.abs(p.lat - home.lat) <= dLat && Math.abs(p.lng - home.lng) <= dLng;
     let picked = pool.filter(inBox)
-      .filter((p) => (cat.source === "plazas" ? !p.name || !cat.plazaName || rx(cat.plazaName).test(p.name) : cat.source ? true : matches(cat, p)));
+      .filter((p) => (cat.source === "plazas" ? !p.name || !cat.plazaName || rx(cat.plazaName).test(p.name) : cat.source ? true : matches(cat, p)))
+      // A store the chain's own list already has (same name word within 400 m) isn't added again.
+      .filter((p) => !stores.some((s) => samePlace(p, s, 400)));
     // The same place entered twice (same name, within 200 m: a point and a building or
     // park outline) is shown once.
     const key = (p) => String(p.name).toLowerCase().replace(/[^a-z0-9]/g, "");

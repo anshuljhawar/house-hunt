@@ -39,7 +39,20 @@ CITIES = {
     "SanJose": (37.3382, -121.8863), "Seattle": (47.6062, -122.3321), "Portland": (45.5152, -122.6784),
     "Minneapolis": (44.9778, -93.2650), "Columbus": (39.9612, -82.9988), "Charlotte": (35.2271, -80.8431),
     "Raleigh": (35.7796, -78.6382), "SaltLakeCity": (40.7608, -111.8910),
+    # Smaller cities, where the place data is thinner.
+    "Guelph": (43.5448, -80.2482), "Kingston": (44.2312, -76.4860), "Barrie": (44.3894, -79.6903),
+    "Sherbrooke": (45.4042, -71.8929), "Moncton": (46.0878, -64.7782), "Saskatoon": (52.1332, -106.6700),
+    "RedDeer": (52.2690, -113.8116), "Kelowna": (49.8880, -119.4960), "Nanaimo": (49.1659, -123.9401),
+    "StJohns": (47.5615, -52.7126),
+    "Boise": (43.6150, -116.2023), "Fargo": (46.8772, -96.7898), "Spokane": (47.6588, -117.4260),
+    "BurlingtonVT": (44.4759, -73.2121), "Asheville": (35.5951, -82.5515), "Knoxville": (35.9606, -83.9207),
+    "Albuquerque": (35.0844, -106.6504), "LancasterPA": (40.0379, -76.3055), "Tulsa": (36.1540, -95.9928),
+    "SiouxFalls": (43.5446, -96.7311), "Bakersfield": (35.3733, -119.0187), "DesMoines": (41.5868, -93.6250),
 }
+CANADA = {"Toronto", "Scarborough", "NorthYork", "Mississauga", "Brampton", "Markham", "Hamilton", "Waterloo",
+          "Ottawa", "Montreal", "Laval", "QuebecCity", "Halifax", "Winnipeg", "Calgary", "Edmonton", "Vancouver",
+          "Surrey", "Burnaby", "Guelph", "Kingston", "Barrie", "Sherbrooke", "Moncton", "Saskatoon", "RedDeer",
+          "Kelowna", "Nanaimo", "StJohns"}
 
 QUERY = """[out:json][timeout:120];
 (
@@ -99,7 +112,8 @@ def main():
         else:
             continue
         with open(path, "w", encoding="utf-8") as f:
-            json.dump({"city": city, "lat": lat, "lng": lng, "radius": RADIUS_M, "places": places}, f, ensure_ascii=False)
+            json.dump({"city": city, "country": "CA" if city in CANADA else "US", "lat": lat, "lng": lng,
+                       "radius": RADIUS_M, "places": places}, f, ensure_ascii=False)
         print(f"{city}: {len(places)}")
         time.sleep(5)
 
