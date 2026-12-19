@@ -160,7 +160,8 @@ const CATEGORY_PRESETS = [
     exclude: "veterin|v[ée]t[ée]rinaire|massoth|massage|holisti|coaching|montures|eyewear|optical|cannabis|\\bcommunications?\\b|fibrose|luzerne|^via lab$|^sas$|pharmacy|dental|denti|medi ?spa|cosmetic|aesthetic|surrogacy|egg donation|research|hearing|laborator|\\bbldg\\b|office building|\\bnd$" },
   { label: "Pharmacy", icon: "💊", osm: ["pharmacy"], chains: ["walgreens", "shoppers-drug-mart", "pharmasave", "jean-coutu"],
     nameNeeds: "pharm|drug|rx\\b|coutu|pjc|apothe|chemist|\\bmed|health|sant[ée]|mart\\b|care\\b|clini|shopp|cvs|rexall|walgreens|walmart|costco|kroger|safeway|guardian|ida\\b|proxim|brunet|prix\\b", match: { cats: "^(pharmacy|drugstore)$" }, exclude: "laboratoire|biotech|technolog|insurance|permit|locum|remplacement|re[cç]u de vente|herbes\\b|parapharmac|\\bbuilding$|^groupe\\b|\\bltée?\\b|\\bmd$|r\\.?ph\\b|bcop|salon|beauty|^(?!.*pharmac).*(\\bpharma\\b(?! ?plus)|vitamin)|glaxo|solvay|dispensar(y|ies)\\b|health clinic$|suboxone|landscap|laborator|central fill|online pharmacy|herbal|group of companies|nuclear medicine|aesthetic|insulin|wholesale|distribut|warehouse|oportun|cannabis|tokyo smoke|pharmaceutical sciences|pharmacy systems|\\bschool of pharmacy\\b" },
-  { label: "Dentist", icon: "🦷", match: { cats: "^(dental_clinic|general_dentistry|pediatric_dentistry|cosmetic_dentistry)$" } },
+  { label: "Dentist", icon: "🦷", match: { cats: "^(dental_clinic|general_dentistry|pediatric_dentistry|cosmetic_dentistry)$" },
+    exclude: "laborator|\\blabs?\\b|laboratoire|practice (development|management|sales)|dental management|joinery|suppl(y|ies)|equipment|omnident|\\bconsult|\\bschool of\\b" },
   { label: "Daycare", icon: "🧸", chains: ["kindercare"], match: { cats: "^(child_care_and_day_care|day_care_preschool|preschool)$" }, exclude: "au pair|start a daycare|tutor|day camp|nann(y|ies)|sitter|caregivers|resource and research|lillio|himama|software|learning care group|staffing|\\bconnection$|brush party|strong families" },
   // Overture's library category also holds firms' and agencies' in-house collections
   // ("Holland & Knight"), so its entries must be named as libraries; OpenStreetMap
@@ -215,7 +216,7 @@ const CATEGORY_PRESETS = [
     exclude: "clubhouse|survive alive|air mask|office$|dispatch|training|academy|administration|inspection|public education|support service|ems division|emergency management|historic|museum|safety\\b(?! station)|narfire|\\binc\\b" },
   { label: "Gurdwara", icon: "🪯", osm: ["worship_gurdwara"], match: worship("sikh") },
   { label: "Mosque", icon: "🕌", osm: ["worship_mosque"], match: worship("muslim") },
-  { label: "Church", icon: "⛪", osm: ["worship_church"], mergeNear: 150, mergeWords: 2, exclude: "\\bradio\\b|event venue|banquet|parishioners|young adults|youth group|food (pantry|bank)|thrift|\\bmissions\\b|book ?store|day ?care|\\bschool\\b|academy|cemetery|funeral", match: { cats: "(christian|catholic|baptist|anglican|pentecostal|protestant|orthodox|lutheran|presbyterian|methodist)[a-z_]*_place_of_worship$" } },
+  { label: "Church", icon: "⛪", osm: ["worship_church"], mergeNear: 150, mergeWords: 2, exclude: "properties$|holdings$|realty|buddhist|\\bradio\\b|event venue|banquet|parishioners|young adults|youth group|food (pantry|bank)|thrift|\\bmissions\\b|book ?store|day ?care|\\bschool\\b|academy|cemetery|funeral", match: { cats: "(christian|catholic|baptist|anglican|pentecostal|protestant|orthodox|lutheran|presbyterian|methodist)[a-z_]*_place_of_worship$" } },
   { label: "Synagogue", icon: "🕍", osm: ["worship_synagogue"], match: worship("jewish") },
   { label: "Buddhist temple", icon: "☸️", osm: ["worship_buddhist"], match: worship("buddhist") },
 ];
