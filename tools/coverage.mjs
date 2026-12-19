@@ -45,6 +45,9 @@ const CHECKS = [
   { label: "Gurdwara", cat: byLabel(/^gurdwara$/i), osm: (t) => t.amenity === "place_of_worship" && t.religion === "sikh", within: 200 },
   { label: "Synagogue", cat: byLabel(/^synagogue$/i), osm: (t) => t.amenity === "place_of_worship" && t.religion === "jewish", within: 200 },
   { label: "Buddhist temple", cat: byLabel(/^buddhist/i), osm: (t) => t.amenity === "place_of_worship" && t.religion === "buddhist", within: 200 },
+  { label: "Bank", cat: byLabel(/^bank$/i), osm: (t) => t.amenity === "bank", within: 150 },
+  { label: "Gas station", cat: byLabel(/^gas station$/i), osm: (t) => t.amenity === "fuel", within: 150 },
+  { label: "Gym", cat: byLabel(/^gym$/i), osm: (t) => t.leisure === "fitness_centre", within: 150 },
   { label: "Hindu temple", cat: byLabel(/hindu|^temple$/i), osm: (t) => t.amenity === "place_of_worship" && t.religion === "hindu", within: 200 },
 ].filter((c) => c.cat);
 
@@ -62,7 +65,8 @@ const words = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀
 // distinctive word at all, e.g. "Public Library" against "Toronto Public Library - Annette").
 // For counting duplicates, words that two different places often share.
 const COMMON = new Set(("iglesia eglise parc parque college prep preparatory charter magnet evangelica evangelical pentecostal " +
-  "lutheran orthodox presbyterian methodist first assembly god christ jesus pool beach playground").split(" "));
+  "lutheran orthodox presbyterian methodist first assembly god christ jesus pool beach playground " +
+  "bank banque banking financial group services royal national canada fitness gym training").split(" "));
 const twinWords = (s) => words(s).filter((w) => !COMMON.has(w));
 function same(a, b, within) {
   const d = metres(a, b);

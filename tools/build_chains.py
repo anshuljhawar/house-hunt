@@ -18,6 +18,7 @@ Downloads are kept in .cache/chains/ and reused for a day.
 import json
 import math
 import os
+import re
 import shutil
 import sys
 import time
@@ -61,14 +62,34 @@ BRANDS = {
     "rbc": ("royal_bank_of_canada_ca", BRANCH),
     "shell": ("shell", FUEL), "chevron": ("chevron_us", FUEL), "exxon-mobil": ("exxon_mobil", FUEL),
     "speedway": ("speedway_us", FUEL), "sunoco": ("sunoco_us", FUEL), "irving": ("irving_oil", FUEL), "pioneer": ("pioneer_ca", FUEL),
+    # Post offices (Canada Post's own and its outlets in stores), gyms, daycares.
+    "usps-post-office": ("usps", lambda p: True), "canada-post": ("canada_post_ca", lambda p: p.get("amenity") == "post_office"),
+    "planet-fitness": ("planet_fitness_us", lambda p: True), "goodlife": ("goodlife_fitness", lambda p: True),
+    "anytime-fitness": ("anytime_fitness", lambda p: True), "kindercare": ("kindercare_us", lambda p: True),
 }
+# A store's name where the list has none or shouts it ("BELLE COTE PO").
+NAME = {"usps-post-office": lambda p: f"{(p.get('addr:city') or '').title()} Post Office".strip(),
+        "canada-post": lambda p: canada_post_name(p.get("name") or "")}
+
+
+def canada_post_name(raw):
+    """"TORONTO RPO BLOORCOURT" -> "Bloorcourt Postal Outlet"; "CREELMAN PO" -> "Creelman Post Office"."""
+    m = re.match(r"^(.*?)\s+(RPO|PO|STN)\b\s*(.*)$", raw.strip())
+    if not m:
+        return raw.title() or "Canada Post"
+    city, kind, rest = m.groups()
+    rest = re.sub(r"^(RPO|PO|STN)\s+", "", rest)   # "FIRST CANADIAN PLACE RPO RPO FIRST CAN"
+    label = {"RPO": "Postal Outlet", "PO": "Post Office", "STN": "Station"}[kind]
+    place = rest if rest and not re.fullmatch(r"[A-Z]|SUB \d+|MAIN", rest) and not city.startswith(rest) else city
+    return f"{place.title()} {label}" + (f" {rest}" if re.fullmatch(r"[A-Z]", rest or "") else "")
 # The fewest stores each brand should have; fewer means the source broke, so the build stops.
 MIN_STORES = {"walmart": 3500, "walmart-ca": 300, "costco": 700, "target": 1700, "trader-joes": 500,
               "whole-foods": 450, "no-frills": 250, "fortinos": 15, "tim-hortons": 3000, "lcbo": 600,
               "shoppers-drug-mart": 1000, "pharmasave": 300, "walgreens": 6000, "publix": 1000, "safeway": 700, "aldi": 1800,
               "chase": 2500, "bank-of-america": 2500, "wells-fargo": 2800, "td": 1400, "bmo": 550, "bmo-us": 550, "cibc": 700,
               "scotiabank": 600, "pnc": 800, "us-bank": 1400, "rbc": 800, "shell": 9000, "chevron": 6000, "exxon-mobil": 5000,
-              "speedway": 2000, "sunoco": 3800, "irving": 550, "pioneer": 140}
+              "speedway": 2000, "sunoco": 3800, "irving": 550, "pioneer": 140, "usps-post-office": 25000, "canada-post": 4000,
+              "planet-fitness": 600, "goodlife": 130, "anytime-fitness": 1800, "kindercare": 1000}
 # Brands the default categories need: too few of these stops the build.
 REQUIRED = {"walmart", "walmart-ca", "costco", "target", "trader-joes", "whole-foods", "no-frills", "fortinos"}
 # Every Walmart counts as brand "walmart" in the page; the two spiders are split only by country.
@@ -111,7 +132,7 @@ def main():
             if "no public access" in json.dumps(p).lower():   # a staff-only counter ("555 University Ave - No Public Access")
                 continue
             lng, lat = g["coordinates"][:2]
-            name = p.get("name") or p.get("brand") or brand
+            name = NAME[brand](p) if brand in NAME else p.get("name") or p.get("brand") or brand
             address = ", ".join(x for x in [p.get("addr:street_address"), p.get("addr:city")] if x)
             stores.append((brand, [name, round(lat, 5), round(lng, 5), SAME_AS.get(brand, brand), address]))
             counts[brand] += 1
@@ -125,6 +146,14 @@ def main():
     for b in short:
         print(f"  leaving out {b}: {counts[b]} stores (want {MIN_STORES[b]})", file=sys.stderr)
     stores = [row for brand, row in stores if brand not in short]
+    # The same store twice on one list (same brand and name, within about 50 m).
+    seen, unique = set(), []
+    for row in stores:
+        key = (row[3], row[0].lower(), round(row[1] * 2000), round(row[2] * 2000))
+        if key not in seen:
+            seen.add(key)
+            unique.append(row)
+    stores = unique
 
     shutil.rmtree(os.path.join(OUT, "t"), ignore_errors=True)   # the older all-brands tiles
     # The same stores again, one folder per brand: a category loads only its own brands'
