@@ -138,7 +138,7 @@ const PlaceData = (() => {
   const GENERIC = new Set(("the of and at de du la le des st saint public school elementary middle high secondary junior " +
     "senior academy library branch community centre center recreation rec sports complex arena mall shopping plaza " +
     "station pharmacy drug store market supermarket food foods park church parish mosque masjid islamic temple mandir " +
-    "gurdwara sahib catholic baptist christian ministries inc ltd").split(" "));
+    "gurdwara sahib catholic baptist christian ministries inc ltd bibliotheque biblioteca parc parque centre communautaire loisirs").split(" "));
   const nameWords = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length >= 3 && !GENERIC.has(w));
   const metres = (a, b) => {
@@ -197,6 +197,23 @@ const PlaceData = (() => {
     // The copy with the larger outline is kept: its centre is the better spot for the pin.
     picked = picked.sort((a, b) => (b.area || 0) - (a.area || 0))
       .filter((p, i, all) => !all.slice(0, i).some((q) => key(q) === key(p) && metres(p, q) <= 200));
+    // Where two places of the category rarely share a name word (libraries, community
+    // centres, parks), entries that close together and alike are one place under two
+    // names ("Washington Park Library", "Atlanta-Fulton Public Library - Washington Park Branch").
+    // One name's distinctive words must all be in the other's: "Toronto Public Library" in
+    // "Toronto Public Library - Yorkville Branch", but not "Main Branch" in "Pickering Village Branch".
+    const contained = (a, b) => a.length > 0 && a.every((w) => b.includes(w));
+    const alike = (p, q) => {
+      if (metres(p, q) > cat.mergeNear) return false;
+      const a = nameWords(p.name), b = nameWords(q.name);
+      return contained(a, b) || contained(b, a);
+    };
+    // The entry with the more specific name is kept ("Toronto Public Library - Yorkville
+    // Branch" over "Toronto Public Library").
+    if (cat.mergeNear) {
+      picked = picked.sort((a, b) => nameWords(b.name).length - nameWords(a.name).length)
+        .filter((p, i, all) => !all.slice(0, i).some((q) => alike(p, q)));
+    }
     const notExcluded = (p) => !(cat.exclude && rx(cat.exclude).test(p.name));
     const within = cat.osmWithin || 200;
     const extra = osm.filter(inBox).filter((p) => cat.osm.includes(p.cat.slice(4)) && notExcluded(p))

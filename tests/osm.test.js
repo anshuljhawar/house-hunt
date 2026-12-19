@@ -8,6 +8,10 @@ const files = {
   "data/places/t/0_43_-80.json": [
     ["Toronto Public Library - Lillian H. Smith", 0, 43.6577, -79.3999, 95],
     ["Stude Park", 2, 43.6600, -79.3900, 90],
+    // Far from the other test's home: one branch under two names, and its neighbour.
+    ["Ajax Public Library", 0, 43.9500, -79.0500, 90],
+    ["Ajax Public Library - Main Branch", 0, 43.9505, -79.0504, 90],
+    ["Ajax Public Library - Pickering Village Branch", 0, 43.9510, -79.0490, 90],
   ],
   "data/osm/meta.json": { cell: 2, tiles: ["42_-80"], kinds: { library: 3, community_centre: 1 } },
   "data/osm/t/42_-80.json": [
@@ -56,4 +60,10 @@ test("places named as closed are left out", () => {
   const { CLOSED } = PlaceData._test;
   for (const n of ["Walgreens - Closed", "7-Eleven - CLOSED", "Champions at Eliot School - Closed", "Hickory Farms (closed)", "YOGA Loft Permanently Closed"]) assert.ok(CLOSED.test(n), n);
   for (const n of ["Closed Loop Recycling Centre", "Eliot School", "Enclosed Garden Park"]) assert.ok(!CLOSED.test(n), n);
+});
+
+test("mergeNear: one place under two names is listed once, with the specific name", async () => {
+  const library = { label: "Library", match: { cats: "^library$" }, mergeNear: 150 };
+  const found = await PlaceData.find(library, { lat: 43.95, lng: -79.05 }, 1000);
+  assert.deepStrictEqual(found.map((p) => p.name).sort(), ["Ajax Public Library - Main Branch", "Ajax Public Library - Pickering Village Branch"]);
 });
