@@ -34,6 +34,7 @@ CELL = 4   # degrees; per-brand tiles, so most brands have few stores per tile
 COUNTRIES = {"CA", "US"}
 
 BRANCH = lambda p: p.get("amenity") == "bank"   # not the ATMs
+SUPERMARKET = lambda p: p.get("shop") == "supermarket"   # not the in-store pharmacies or gas bars
 FUEL = lambda p: p.get("amenity") == "fuel"     # not the stations' convenience stores
 
 # brand id -> (spider file, which features count as a store)
@@ -66,10 +67,22 @@ BRANDS = {
     "usps-post-office": ("usps", lambda p: True), "canada-post": ("canada_post_ca", lambda p: p.get("amenity") == "post_office"),
     "planet-fitness": ("planet_fitness_us", lambda p: True), "goodlife": ("goodlife_fitness", lambda p: True),
     "anytime-fitness": ("anytime_fitness", lambda p: True), "kindercare": ("kindercare_us", lambda p: True),
+    # More supermarkets: Loblaw's other banners (Zehrs, Superstore, Independent, Maxi...), Albertsons'
+    # (Jewel-Osco, Vons, Acme, Shaw's...), and regional chains. (Hy-Vee's list has no locations.)
+    "loblaw": ("loblaws", lambda p: p.get("shop") == "supermarket" and p.get("brand") not in ("No Frills", "Fortinos")),
+    "albertsons": ("albertsons", SUPERMARKET), "iga": ("iga", SUPERMARKET), "meijer": ("meijer_us", SUPERMARKET),
+    "heb": ("h_e_b_us", SUPERMARKET), "sprouts": ("sprouts_farmers_market", SUPERMARKET),
+    "save-on-foods": ("save_on_foods_ca", SUPERMARKET), "stop-and-shop": ("stop_and_shop_us", SUPERMARKET),
+    "wegmans": ("wegmans_us", SUPERMARKET), "winn-dixie": ("winn_dixie_us", SUPERMARKET), "hannaford": ("hannaford", SUPERMARKET),
+    "ingles": ("ingles", SUPERMARKET), "shoprite": ("shoprite_us", SUPERMARKET),
 }
 # A store's name where the list has none or shouts it ("BELLE COTE PO").
 NAME = {"usps-post-office": lambda p: f"{(p.get('addr:city') or '').title()} Post Office".strip(),
         "canada-post": lambda p: canada_post_name(p.get("name") or "")}
+
+
+def squash(s):
+    return re.sub(r"[^a-z0-9]", "", s.lower())
 
 
 def canada_post_name(raw):
@@ -89,7 +102,10 @@ MIN_STORES = {"walmart": 3500, "walmart-ca": 300, "costco": 700, "target": 1700,
               "chase": 2500, "bank-of-america": 2500, "wells-fargo": 2800, "td": 1400, "bmo": 550, "bmo-us": 550, "cibc": 700,
               "scotiabank": 600, "pnc": 800, "us-bank": 1400, "rbc": 800, "shell": 9000, "chevron": 6000, "exxon-mobil": 5000,
               "speedway": 2000, "sunoco": 3800, "irving": 550, "pioneer": 140, "usps-post-office": 25000, "canada-post": 4000,
-              "planet-fitness": 600, "goodlife": 130, "anytime-fitness": 1800, "kindercare": 1000}
+              "planet-fitness": 600, "goodlife": 130, "anytime-fitness": 1800, "kindercare": 1000,
+              "loblaw": 500, "albertsons": 900, "iga": 350, "meijer": 200, "heb": 250, "sprouts": 350,
+              "save-on-foods": 130, "stop-and-shop": 250, "wegmans": 80, "winn-dixie": 160, "hannaford": 130, "ingles": 130,
+              "shoprite": 200}
 # Brands the default categories need: too few of these stops the build.
 REQUIRED = {"walmart", "walmart-ca", "costco", "target", "trader-joes", "whole-foods", "no-frills", "fortinos"}
 # Every Walmart counts as brand "walmart" in the page; the two spiders are split only by country.
@@ -134,7 +150,15 @@ def main():
             lng, lat = g["coordinates"][:2]
             name = NAME[brand](p) if brand in NAME else p.get("name") or p.get("brand") or brand
             address = ", ".join(x for x in [p.get("addr:street_address"), p.get("addr:city")] if x)
-            stores.append((brand, [name, round(lat, 5), round(lng, 5), SAME_AS.get(brand, brand), address]))
+            # A store named for its branch ("East Hill Centre", "Chicago-Greektown") gets its banner
+            # in front: "Save-On-Foods East Hill Centre", "Chase Chicago-Greektown".
+            banner = p.get("brand") or ""
+            if banner and " | " in name:   # "Bank of America Financial Center & Drive-Thru ATM | Hiram"
+                name = f"{banner} {name.split(' | ')[-1]}"
+            if banner and brand not in NAME and squash(banner) not in squash(name):
+                name = f"{banner} {name}"
+            row = [name, round(lat, 5), round(lng, 5), SAME_AS.get(brand, brand), address]
+            stores.append((brand, row))
             counts[brand] += 1
 
     short = [b for b, n in MIN_STORES.items() if counts[b] < n]

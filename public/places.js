@@ -190,7 +190,10 @@ const PlaceData = (() => {
     if (!placeWords(p.name).length && pc.length < 2) return d <= 150;
     const keys = [compact(s.brand), compact(String(s.name || "").split(/\s+/)[0])].filter((k) => k.length >= 2);
     const brandWords = String(s.brand || "").split("-").filter((w) => w.length >= 3 && !GENERIC.has(w));
-    return keys.some((k) => pc.startsWith(k)) || placeWords(p.name).some((w) => brandWords.includes(w));
+    // ...or the entry's whole name is in the store's ("Your Independent Grocer" for
+    // "Belfiore's Your Independent Grocer Kitchener").
+    return keys.some((k) => pc.startsWith(k)) || (pc.length >= 6 && compact(s.name).includes(pc)) ||
+      placeWords(p.name).some((w) => brandWords.includes(w));
   }
 
   // A name's distinctive words. An acronym ("I.D.A.", "TD", "BP") counts as a word, so the
