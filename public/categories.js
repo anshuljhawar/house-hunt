@@ -174,18 +174,18 @@ const CATEGORY_PRESETS = [
   },
   // OpenStreetMap maps whole campuses; the open data lists every department, office and lab.
   { label: "University / college", icon: "🎓", osm: ["university"], osmOnly: true, osmWithin: 500, match: { cats: "^college_university$" },
-    exclude: "pizza|studio\\b|athletic|recreation|student (campus )?cent|department|faculty|\\bdivision\\b|office|admissions|financial aid|students'? (union|association)|alumni|\\blab(oratory)?\\b|gallery|research|cent(er|re) (for|of)|institute for|program|class of|parking|residence|\\bhall$|building|\\bbldg\\b|thesis|tutor|friends of" },
+    exclude: "^\\d+ [\\w ]+ (street|st|avenue|ave|road|rd)$|study cent(er|re)|^royal-victoria$|lighthouse labs|pizza|studio\\b|athletic|recreation|student (campus )?cent|department|faculty|\\bdivision\\b|office|admissions|financial aid|students'? (union|association)|alumni|\\blab(oratory)?\\b|gallery|research|cent(er|re) (for|of)|institute for|program|class of|parking|residence|\\bhall$|building|\\bbldg\\b|thesis|tutor|friends of" },
   // Not business parks, nor names ending in a city and state ("Park Hollow, Plano, Texas": a
   // neighbourhood, a page, or a park OpenStreetMap has under its own name).
   { label: "Park", icon: "🌳", osm: ["park"], osmWithin: 400, exclude: "\\bstatue\\b|fountain$|cemetery|cimeti[eè]re|^vancouver city$|^river north$|^chicago park$|\\binc\\.?$|stretching area|picnic area \\d|baseball diamonds|^\\d+[a-z]+$|^courtyard\\b|parking|\\bpool$|(industrial|business|commerce|corporate|executive|professional|office|technology|research|trailer|mobile home|rv) park|(,| )\\s*(alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|wisconsin|wyoming|ontario|qu[ée]bec|alberta|manitoba|saskatchewan|nova scotia|new brunswick|british columbia|tx|bc|az|fl|ca)$", match: { cats: "^(park|national_park|state_park|provincial_park)$" } },
   { label: "Playground", icon: "🛝", osm: ["playground"], osmWithin: 150, match: { cats: "^playground$" },
-    exclude: "mcdonald|playplace|jungle|we rock|zoom recreation|kid zone|dog house|masters of play|adventure alley|playground paradise|trampoline|sky zone|growing bodies|big kids|sod room|\\bkids island|indoor|party|\\binc\\b" },
+    exclude: "playhouse$|tumbletown|gorilla forest|mcdonald|playplace|jungle|we rock|zoom recreation|kid zone|dog house|masters of play|adventure alley|playground paradise|trampoline|sky zone|growing bodies|big kids|sod room|\\bkids island|indoor|party|\\binc\\b" },
   { label: "Dog park", icon: "🐕", osm: ["dog_park"], match: { cats: "^dog_park$" },
     exclude: "cityruns|puppy|zoomies|academy|kennel|hotel|spa\\b|walk(ing|er)|daycare|day care|dogtopia|rescue|chasing tails|doggone|aquatic|petsmart|patio|apartments?|\\btower\\b|@|sitting|groom|boarding|training" },
   { label: "Gym", icon: "🏋️", chains: ["planet-fitness", "goodlife", "anytime-fitness"], match: { cats: "^gym$" }, exclude: "boat ride|\\bwork$|\\brink$|training facility|private gym|lofts? at|^(?!.*(park|recreation|community|ymca|ywca)).*(gym|fitness cent(er|re)) ?@|tea building|^hyrox$|work ?out room|weight room|^gym at\\b|^\\d+ .*\\b(gym|fitness)|\\b(hotel|marriott|hyatt|hilton|meridien|sheraton|westin|courtyard|holiday inn|four seasons|fairmont)\\b|apartments?\\b|residences?\\b|condo|physical therapy|physio|chiropract|\\bwear\\b|apparel|employee|dead animal|league of|invitational|\\b(inc|ltd|llc)\\.?$" },
   // The open data's golf courses are mostly golf shops, indoor simulators and course designers.
   { label: "Golf course", icon: "⛳", osm: ["golf_course"], osmOnly: true, osmWithin: 600, match: { cats: "^golf_course$" },
-    exclude: "lounge|golf 247|golfuture|dogleg|paramount golf|swing|virtual|indoor|simulator|coach|academy|associates|design|\\b(inc|ltd|corp|llc)\\b|tour\\b|properties|strategies|five iron|play18|ezlinks|malbon|tee box|driving range|mini|putt|resort|t e r f" },
+    exclude: "golfzon|golf almighty|lounge|golf 247|golfuture|dogleg|paramount golf|swing|virtual|indoor|simulator|coach|academy|associates|design|\\b(inc|ltd|corp|llc)\\b|tour\\b|properties|strategies|five iron|play18|ezlinks|malbon|tee box|driving range|mini|putt|resort|t e r f" },
   // The open data files live theatres, museum shows and film companies as cinemas too.
   { label: "Cinema", icon: "🎬", osm: ["cinema"], osmOnly: true, match: { cats: "^(movie_theater|drive_in_theater)$",
     name: "cinema|cine|movie|film|imax|\\bamc\\b|regal|cinemark|landmark|marcus|harkins|showplace|alamo|screen|picture|drive-?in|silver ?city|galaxy|odeon|famous|icon|theat(re|er)s?\\b" },
@@ -217,9 +217,9 @@ const CATEGORY_PRESETS = [
   { label: "Fire station", icon: "🚒", osm: ["fire_station"], osmOnly: true, match: { cats: "^fire_station$" },
     exclude: "clubhouse|survive alive|air mask|office$|dispatch|training|academy|administration|inspection|public education|support service|ems division|emergency management|historic|museum|safety\\b(?! station)|narfire|\\binc\\b" },
   { label: "Gurdwara", icon: "🪯", osm: ["worship_gurdwara"], match: worship("sikh") },
-  { label: "Mosque", icon: "🕌", osm: ["worship_mosque"], match: worship("muslim") },
+  { label: "Mosque", icon: "🕌", osm: ["worship_mosque"], exclude: "institute of islamic|forum of|information cent|^fondation|community foundation", match: worship("muslim") },
   { label: "Church", icon: "⛪", osm: ["worship_church"], mergeNear: 150, mergeWords: 2, exclude: "\\bhdfc\\b|youth ministr|young adult ministr|^jeunesse\\b|properties$|holdings$|realty|buddhist|\\bradio\\b|event venue|banquet|parishioners|young adults|youth group|food (pantry|bank)|thrift|\\bmissions\\b|book ?store|day ?care|\\bschool\\b|academy|cemetery|funeral", match: { cats: "(christian|catholic|baptist|anglican|pentecostal|protestant|orthodox|lutheran|presbyterian|methodist)[a-z_]*_place_of_worship$" } },
-  { label: "Synagogue", icon: "🕍", osm: ["worship_synagogue"], match: worship("jewish") },
+  { label: "Synagogue", icon: "🕍", osm: ["worship_synagogue"], exclude: "^(?!.*(synagog|congregation|shul)).*hevra kadisha|^the coach$", match: worship("jewish") },
   { label: "Buddhist temple", icon: "☸️", osm: ["worship_buddhist"], match: worship("buddhist") },
 ];
 
