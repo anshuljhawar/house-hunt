@@ -34,6 +34,7 @@ jobs:
       DATA_PATHS: |
         public/data/places
         public/data/plazas
+        public/data/chains
         public/data/plazas-odbl.json
         public/data/go-stations.json
         public/data/transit
@@ -79,6 +80,11 @@ jobs:
         run: |
           pip install duckdb
           python tools/build_places.py
+          python tools/clean_malls.py
+
+      - name: Build chain store lists (All The Places)
+        if: steps.plan.outputs.rebuild == 'true'
+        run: python tools/build_chains.py
 
       - name: Build transit stations (agency timetables via the Mobility Database)
         if: steps.plan.outputs.rebuild == 'true'

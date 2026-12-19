@@ -1,6 +1,7 @@
 // Built-in categories and the ready-made ones offered under "Add a category".
 // Each category's `match` rules pick places by Overture category and name (see places.js).
-// `source: "plazas"` / `"transit"` use the plaza and transit station files instead.
+// `source: "plazas"` / `"transit"` use the plaza and transit station files instead, and
+// `chains` (brand ids) the chains' own store lists (tools/build_chains.py).
 // `sizeSplit` colours places by footprint (large and small plazas); `kindSplit` colours
 // them by kind (subway, light rail, train).
 // `where` (optional) limits a category to countries or provinces, e.g. ["CA"] or ["CA-ON"];
@@ -33,8 +34,8 @@ const DEFAULT_CATEGORIES = [
   },
   {
     id: "walmart", label: "Walmart", icon: "🛒", color: "#4363d8",
-    match: { cats: "superstore|department_store|discount_store|grocery_store|warehouse_club_store|supermarket", name: "walmart" },
-    exclude: "pharmacy|photo|vision|optical|auto|tire|garden|portrait|money|pickup|connection",
+    // From Walmart's own store list: the open data also has pickup lockers, offices and closed stores.
+    chains: ["walmart"],
   },
   {
     id: "community", label: "Community centre", icon: "🏛️", color: "#911eb4",
@@ -98,14 +99,15 @@ const DEFAULT_CATEGORIES = [
   {
     id: "grocery-chains", label: "Costco, FreshCo, No Frills, Fortinos", icon: "🧺", color: "#f032e6",
     where: ["CA"],
-    exclude: "tire|gas|fuel|pharmacy|optical|liquor|car wash|photo|hearing|business cent|\\bat (fortinos|no frills|freshco|costco)|pane fresco|bakery",
-    match: { cats: "grocery_store|supermarket|warehouse_club_store|warehouse|superstore|discount_store|wholesale", name: "costco|fresh ?co|no ?frills|fortinos" },
+    // Costco, No Frills and Fortinos from their store lists; FreshCo has none, so it comes from the open data.
+    chains: ["costco", "no-frills", "fortinos"],
+    exclude: "tire|gas|fuel|pharmacy|optical|liquor|car wash|photo|hearing|business cent|\\bat freshco|pane fresco|bakery",
+    match: { cats: "grocery_store|supermarket|warehouse_club_store|warehouse|superstore|discount_store|wholesale", name: "fresh ?co" },
   },
   {
     id: "grocery-chains-us", label: "Costco, Target, Trader Joe's, Whole Foods", icon: "🧺", color: "#f032e6",
     where: ["US"],
-    exclude: "tire|gas|fuel|pharmacy|optical|liquor|car wash|photo|hearing|business cent|\\bat (costco|target|whole foods)|bakery|starbucks|cvs|parking",
-    match: { cats: "grocery_store|supermarket|warehouse_club_store|warehouse|superstore|discount_store|department_store|wholesale|health_market|organic", name: "costco|\\btarget\\b|trader joe|whole foods" },
+    chains: ["costco", "target", "trader-joes", "whole-foods"],
   },
 ];
 
@@ -151,7 +153,7 @@ const CATEGORY_PRESETS = [
   { label: "Cafe", icon: "☕", match: { cats: "^(cafe|coffee_shop)$" } },
   { label: "Tim Hortons", icon: "🍩", match: { name: "tim hortons" } },
   { label: "Supermarket", icon: "🛒", match: { cats: "^(grocery_store|supermarket)$" } },
-  { label: "Costco", icon: "📦", match: { cats: "warehouse|wholesale|superstore", name: "costco" }, exclude: "tire|gas|fuel|pharmacy|optical|liquor|hearing|photo" },
+  { label: "Costco", icon: "📦", chains: ["costco"] },
   { label: "Liquor store (LCBO)", icon: "🍷", match: { cats: "^(liquor_store|beer_wine_spirits_store)$" } },
   { label: "Gas station", icon: "⛽", match: { cats: "^(gas_station|fueling_station|truck_gas_station)$" } },
   { label: "EV charging", icon: "🔌", match: { cats: "^ev_charging_station$" } },

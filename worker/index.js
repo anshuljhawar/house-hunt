@@ -112,9 +112,33 @@ async function geocode(q) {
   if (!query) return { result: null };
   const params = new URLSearchParams({ q: query, format: "jsonv2", limit: "1", addressdetails: "1", countrycodes: "ca,us" });
   const [hit] = await fetchJson(`${NOMINATIM_URL}?${params}`, { headers: identify });
-  if (!hit) return { result: null };
-  const a = hit.address || {};
-  return { result: { lat: Number(hit.lat), lng: Number(hit.lon), address: hit.display_name, city: a.city || a.town || a.village || a.municipality || "" } };
+  if (hit) {
+    const a = hit.address || {};
+    return { result: { lat: Number(hit.lat), lng: Number(hit.lon), address: hit.display_name, city: a.city || a.town || a.village || a.municipality || "" } };
+  }
+  // Nominatim wants street names as they are written locally, so "275 Notre-Dame St E,
+  // Montreal" finds nothing (it is "Rue Notre-Dame Est"). Photon is more forgiving.
+  const answer = await fetchJson(`${PHOTON_URL}?${new URLSearchParams({ q: query, limit: "5", lang: "en", bbox: COVERAGE_BBOX })}`, { headers: identify });
+  return { result: photonResult(query, answer.features || []) };
+}
+
+// The first Photon hit in Canada or the US that fits the address typed. When it starts
+// with a house number, the hit must have that number, so a near miss on the street
+// doesn't put the house somewhere else.
+function photonResult(query, features) {
+  const number = (query.match(/^\s*(\d+[a-z]?)\b/i) || [])[1];
+  for (const f of features) {
+    const p = f.properties || {};
+    if (!COUNTRIES.includes(String(p.countrycode || "").toUpperCase())) continue;
+    if (number && String(p.housenumber || "").toLowerCase() !== number.toLowerCase()) continue;
+    const [lng, lat] = f.geometry?.coordinates || [];
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    const street = [p.housenumber, p.street].filter(Boolean).join(" ");
+    const address = [p.name, street, p.district, p.city, p.state, p.postcode, p.country]
+      .filter((x, i, all) => x && all.indexOf(x) === i).join(", ");
+    return { lat, lng, address, city: p.city || p.town || p.village || "" };
+  }
+  return null;
 }
 
 // One OSRM request for every destination: the route goes house → place 1 → house →
@@ -668,4 +692,4 @@ export default {
   },
 };
 
-export { cleanEvent, deviceOf, canonicalRedirect, legsToRoutes, tableToDistances, summariseTrips, decodePolyline, verifyIdToken, searchAllowance, forgetOldSearches };
+export { photonResult, cleanEvent, deviceOf, canonicalRedirect, legsToRoutes, tableToDistances, summariseTrips, decodePolyline, verifyIdToken, searchAllowance, forgetOldSearches };

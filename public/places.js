@@ -104,6 +104,20 @@ const PlaceData = (() => {
     return lists.flat().map(([name, lat, lng, kind, lines, agencies]) => ({ name, cat: kind, lat, lng, lines, agencies }));
   }
 
+  // Chain stores from the chains' own store locators (tools/build_chains.py), in fixed
+  // cells like the transit stations.
+  let chainMeta = null;
+  async function chainStoresNear(home, radius) {
+    if (!chainMeta) {
+      chainMeta = getJson("chains/meta.json").then((m) => ({ ...m, tileSet: new Set(m.tiles) }));
+      chainMeta.catch(() => { chainMeta = null; });
+    }
+    const m = await chainMeta;
+    const keys = cellsFor(boxAround(home, radius), m);
+    const lists = await Promise.all(keys.map((k) => loadTile(`chains/t/${k}.json`)));
+    return lists.flat().map(([name, lat, lng, brand, address]) => ({ name, cat: `chain:${brand}`, brand, lat, lng, address }));
+  }
+
   const rx = (s) => (s ? new RegExp(s, "i") : null);
 
   // True when the place matches the category's rules (or its free-text query).
@@ -123,15 +137,22 @@ const PlaceData = (() => {
   }
 
   // Places for one category inside the circle, as { name, pos, area, cat }.
+  // A category's `chains` (brand ids) come from the store locator files; its `match`
+  // rules, if any, add places from the open data (chains without a store list).
   async function find(cat, home, radius) {
-    const pool = cat.source === "plazas" ? await plazasNear(home, radius)
-      : cat.source === "transit" ? await stationsNear(home, radius)
-      : await placesNear(home, radius);
+    const [stores, pool] = await Promise.all([
+      cat.chains ? chainStoresNear(home, radius).then((all) => all.filter((p) => cat.chains.includes(p.brand))) : [],
+      cat.source === "plazas" ? plazasNear(home, radius)
+        : cat.source === "transit" ? stationsNear(home, radius)
+        : cat.chains && !cat.match ? []
+        : placesNear(home, radius),
+    ]);
     const dLat = radius / 111320, dLng = radius / (111320 * Math.cos(home.lat * Math.PI / 180));
-    return pool
-      .filter((p) => Math.abs(p.lat - home.lat) <= dLat && Math.abs(p.lng - home.lng) <= dLng)
-      .filter((p) => (cat.source === "plazas" ? !p.name || !cat.plazaName || rx(cat.plazaName).test(p.name) : cat.source ? true : matches(cat, p)))
-      .map((p) => ({ name: p.name, pos: { lat: p.lat, lng: p.lng }, area: p.area || 0, kind: p.cat, address: "",
+    const inBox = (p) => Math.abs(p.lat - home.lat) <= dLat && Math.abs(p.lng - home.lng) <= dLng;
+    const picked = pool.filter(inBox)
+      .filter((p) => (cat.source === "plazas" ? !p.name || !cat.plazaName || rx(cat.plazaName).test(p.name) : cat.source ? true : matches(cat, p)));
+    return [...stores.filter(inBox), ...picked]
+      .map((p) => ({ name: p.name, pos: { lat: p.lat, lng: p.lng }, area: p.area || 0, kind: p.cat, address: p.address || "",
         ...(p.lines != null ? { lines: p.lines, agencies: p.agencies } : {}) }));
   }
 
@@ -148,7 +169,7 @@ const PlaceData = (() => {
     try { const m = await loadMeta(); return { release: m.release, built: m.built }; } catch { return null; }
   }
 
-  return { find, info, covers, _test: { matches, tilesFor, boxAround } };
+  return { find, info, covers, _test: { matches, tilesFor, boxAround, cellsFor } };
 })();
 
 if (typeof module !== "undefined") module.exports = PlaceData;

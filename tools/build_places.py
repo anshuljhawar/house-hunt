@@ -250,6 +250,9 @@ Transit stations (transit/): the transit agencies' own GTFS timetables, found
   through the Mobility Database (https://mobilitydatabase.org). Each agency and
   its licence is listed in transit/sources.json.
 
+Chain stores (chains/): each chain's own store list, collected by All The Places
+  (https://alltheplaces.xyz), CC0-1.0. Built by tools/build_chains.py.
+
 School ratings (schools/): built by tools/build_school_ratings.py from provincial
   and state test results; each source and its licence is listed in schools/meta.json
   and on the page.

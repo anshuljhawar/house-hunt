@@ -37,6 +37,7 @@ files, so a search calls no place API and finishes in about a second:
 | What | Source | Licence |
 |---|---|---|
 | Shops, temples, community centres, malls, schools… (Canada and US) | [Overture Maps](https://overturemaps.org) places | CDLA-Permissive-2.0 (Foursquare data Apache-2.0) |
+| Walmart, Costco, Target, Trader Joe's, Whole Foods, No Frills, Fortinos | Each chain's own store list, via [All The Places](https://alltheplaces.xyz) | CC0-1.0 |
 | Plazas, with their size | OpenStreetMap, via Overture's land use layer | ODbL |
 | Transit stations | Each agency's GTFS timetable, found through the [Mobility Database](https://mobilitydatabase.org) | Each agency's own (listed in `transit/sources.json`) |
 | School ratings, Ontario | Ministry of Education, School information and student demographics (EQAO results) | Open Government Licence – Ontario |
