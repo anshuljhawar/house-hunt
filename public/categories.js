@@ -69,7 +69,7 @@ const DEFAULT_CATEGORIES = [
     // Shops and offices inside malls are often filed as "shopping_mall"; keep names that sound like one.
     match: { cats: "^shopping_mall$", name: PLAZA_WORDS },
     osm: ["mall"], osmWithin: 500,
-    exclude: "terminal|station|parking|dental|clinic|medical|office|inc\\b|ltd\\b",
+    exclude: "terminal|station|parking|dental|clinic|medical|office|inc\\b|ltd\\b|business improvement|\\bbid\\b|video|jewel|garment|design (living )?cent|home and design|^td centre|silver city",
   },
   {
     id: "indian-grocery", label: "Indian grocery store", icon: "🥭", color: "#3cb44b",
