@@ -1,5 +1,10 @@
 # house-hunt
 
+[![CI](https://github.com/anshuljhawar/house-hunt/actions/workflows/ci.yml/badge.svg)](https://github.com/anshuljhawar/house-hunt/actions/workflows/ci.yml)
+[![Deploy](https://github.com/anshuljhawar/house-hunt/actions/workflows/deploy.yml/badge.svg)](https://github.com/anshuljhawar/house-hunt/actions/workflows/deploy.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/anshuljhawar/house-hunt/badge)](https://scorecard.dev/viewer/?uri=github.com/anshuljhawar/house-hunt)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Thinking about buying a house in Canada or the US? Enter its address and see
 what's nearby on a map, sorted by drive distance, with the route to the closest of each:
 
@@ -127,6 +132,18 @@ python3 tools/build_places.py
 python3 tools/build_transit.py
 ```
 
+For school ratings and zones too (optional; downloads about 1.6 GB more the first time):
+
+```bash
+pip install openpyxl shapely pyshp
+```
+
+```bash
+python3 tools/build_school_ratings.py && python3 tools/build_school_zones.py
+```
+
+Then start the site:
+
 ```bash
 npx wrangler dev --port 4317
 ```
@@ -234,6 +251,12 @@ ratings. Only boundaries published under terms that allow reuse are included:
   forbid republishing them; Waterloo Region, Calgary Catholic, Ottawa Catholic and the
   Edmonton boards publish map layers with no licence. Any of these could be added
   with the board's written permission.
+
+## Contributing
+
+Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described
+in [SECURITY.md](SECURITY.md).
 
 ## Licence
 

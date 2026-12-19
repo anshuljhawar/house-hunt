@@ -1,0 +1,31 @@
+name: Data problem
+description: A place, school rating, school zone or transit station is wrong or missing
+labels: [data]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of data?
+      options:
+        - A place is missing
+        - A place is wrong, closed or in the wrong category
+        - School rating
+        - School zone
+        - Transit station
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where?
+      description: The place's name and address, or the house address you searched.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What's wrong, and what should it be?
+      description: A link to an official source helps (the store's site, the school board's page…).
+    validations:
+      required: true

@@ -1,0 +1,16 @@
+# Weekly pull requests to update the pinned GitHub Actions (SHA + version comment)
+# and wrangler in package.json (deploy.yml reads its version from there).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly

@@ -1,0 +1,26 @@
+name: Bug
+description: Something on the site doesn't work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: address
+    attributes:
+      label: Address you searched (if any)
+      description: A nearby intersection is fine if you'd rather not share the exact address.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: e.g. Chrome 131 on Windows, Safari on iPhone
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot or console errors
+      description: Optional. Drag an image in, or paste errors from the browser console.

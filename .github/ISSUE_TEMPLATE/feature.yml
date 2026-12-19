@@ -1,0 +1,16 @@
+name: Idea or new category
+description: Suggest a feature, a new category, or a new region or data source
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: What it is and why it would help when looking at a house.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Data source (if any)
+      description: For new data, a link to it and its licence. Only sources that allow reuse can be added.
