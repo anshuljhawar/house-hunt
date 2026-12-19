@@ -31,7 +31,7 @@ const DEFAULT_CATEGORIES = [
     match: { cats: "^((elementary|high|middle|public|private|montessori|religious|charter)_)?school$" },
     osm: ["school"], osmWithin: 300,
     // School board offices, unions, early-years centres and the odd jail are filed under schools too.
-    exclude: "public schools$|school district|\\bdistrict\\b|holding cent|detention|correctional|jail|board of education|department of education|central office|school board|board office|\\bboard\\b|educators|federation|trustee|student services|learning centres?|preschool|pre-school|early years|early learning|day ?care|child care|przedszkole|tutoring|kumon|driving|nursing|aquatics|swim|ymca|spirit of math|prep cent|medix|career|college of|dance|music",
+    exclude: "public schools$|school district|\\bdistrict\\b|holding cent|detention|correctional|jail|board of education|department of education|central office|school board|board office|\\bboard\\b|educators|federation|trustee|student services|learning centres?|preschool|pre-school|early years|early learning|day ?care|child care|przedszkole|tutoring|kumon|driving|nursing|aquatics|swim|ymca|spirit of math|prep cent|medix|career|college of|dance|music|parents of|\\bpt[ao]\\b|booster|alumni|students in recovery",
   },
   {
     id: "walmart", label: "Walmart", icon: "🛒", color: "#4363d8",
@@ -150,7 +150,7 @@ const worship = (faith) => ({ cats: `^${faith}_place_of_worship$` });
 const CATEGORY_PRESETS = [
   { label: "Hospital", icon: "🏥", match: { cats: "^(hospital|emergency_department)$", name: "hospital|health sciences|emergency|medical cent(re|er)" } },
   { label: "Walk-in clinic / doctor", icon: "🩺", match: { cats: "^(walk_in_clinic|doctors_office|primary_care_or_general_clinic|medical_center|public_health_clinic|pediatric_clinic)$" } },
-  { label: "Pharmacy", icon: "💊", osm: ["pharmacy"], match: { cats: "^(pharmacy|drugstore)$" }, exclude: "group of companies|nuclear medicine|aesthetic|insulin|wholesale|distribut|warehouse" },
+  { label: "Pharmacy", icon: "💊", osm: ["pharmacy"], match: { cats: "^(pharmacy|drugstore)$" }, exclude: "group of companies|nuclear medicine|aesthetic|insulin|wholesale|distribut|warehouse|oportun|cannabis|tokyo smoke|pharmaceutical sciences|pharmacy systems|\\bschool of pharmacy\\b" },
   { label: "Dentist", icon: "🦷", match: { cats: "^(dental_clinic|general_dentistry|pediatric_dentistry|cosmetic_dentistry)$" } },
   { label: "Daycare", icon: "🧸", match: { cats: "^(child_care_and_day_care|day_care_preschool|preschool)$" } },
   // Overture's library category also holds firms' and agencies' in-house collections
@@ -163,7 +163,7 @@ const CATEGORY_PRESETS = [
     exclude: "universit|\\bcollege (library|$)|\\bcollege$|community college|\\blaw\\b|legal|lawyers|hospital|medical|health|clinical|museum|seminary|archives?\\b|institute|research|faculty|department|astronomy|zine|little (free )?library|free library|bookcase|book (box|exchange)|massey|innis|uhn\\b|\\bllp\\b|friends\\b|counsel|internal revenue|ophthalm|\\bfans\\b|engineer|company|\\bcorp|\\binc\\b|\\bltd\\b|foundation|theolog|divinity|special collections|resource (center|centre|library)|learning (center|centre|commons)|media cent|school library|high school|corrections|\\bepa\\b|state library of|government|interior library|storage annex|patient|association for|library systems?\\b|division library|legislative|reference library|society library|\\bmd library|earth resources",
   },
   { label: "University / college", icon: "🎓", match: { cats: "^college_university$" } },
-  { label: "Park", icon: "🌳", osm: ["park"], osmWithin: 400, match: { cats: "^(park|national_park|state_park|provincial_park)$" } },
+  { label: "Park", icon: "🌳", osm: ["park"], osmWithin: 400, exclude: "^courtyard\\b|parking|\\bpool$", match: { cats: "^(park|national_park|state_park|provincial_park)$" } },
   { label: "Playground", icon: "🛝", match: { cats: "^playground$" } },
   { label: "Dog park", icon: "🐕", match: { cats: "^dog_park$" } },
   { label: "Gym", icon: "🏋️", match: { cats: "^gym$" } },
@@ -172,7 +172,7 @@ const CATEGORY_PRESETS = [
   { label: "Restaurant", icon: "🍽️", match: { cats: "restaurant$" } },
   { label: "Cafe", icon: "☕", match: { cats: "^(cafe|coffee_shop)$" } },
   { label: "Tim Hortons", icon: "🍩", match: { name: "tim hortons" } },
-  { label: "Supermarket", icon: "🛒", osm: ["supermarket"], match: { cats: "^(grocery_store|supermarket)$" } },
+  { label: "Supermarket", icon: "🛒", osm: ["supermarket"], exclude: "mini ?(mart|market)|\\bdeli\\b|convenience|variety|tuck shop|snack|catering|restaurant|sushi|coffee|\\bcaf[eé]\\b|grill|importers?\\b|pharmac|wholesale|distribut|\\bbar\\b|bakery|butcher|liquor", match: { cats: "^(grocery_store|supermarket)$" } },
   { label: "Costco", icon: "📦", chains: ["costco"] },
   { label: "Liquor store (LCBO)", icon: "🍷", match: { cats: "^(liquor_store|beer_wine_spirits_store)$" } },
   { label: "Gas station", icon: "⛽", match: { cats: "^(gas_station|fueling_station|truck_gas_station)$" } },
@@ -185,7 +185,7 @@ const CATEGORY_PRESETS = [
   { label: "Fire station", icon: "🚒", match: { cats: "^fire_station$" } },
   { label: "Gurdwara", icon: "🪯", osm: ["worship_gurdwara"], match: worship("sikh") },
   { label: "Mosque", icon: "🕌", osm: ["worship_mosque"], match: worship("muslim") },
-  { label: "Church", icon: "⛪", osm: ["worship_church"], match: { cats: "(christian|catholic|baptist|anglican|pentecostal|protestant|orthodox|lutheran|presbyterian|methodist)[a-z_]*_place_of_worship$" } },
+  { label: "Church", icon: "⛪", osm: ["worship_church"], exclude: "\\bradio\\b|food (pantry|bank)|thrift|\\bmissions\\b|book ?store|day ?care|\\bschool\\b|academy|cemetery|funeral", match: { cats: "(christian|catholic|baptist|anglican|pentecostal|protestant|orthodox|lutheran|presbyterian|methodist)[a-z_]*_place_of_worship$" } },
   { label: "Synagogue", icon: "🕍", match: worship("jewish") },
   { label: "Buddhist temple", icon: "☸️", match: worship("buddhist") },
 ];

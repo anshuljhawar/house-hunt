@@ -155,6 +155,9 @@ const PlaceData = (() => {
 
   const rx = (s) => (s ? new RegExp(s, "i") : null);
 
+  // Entries whose name says the place has shut ("Walgreens - Closed", "7-Eleven - CLOSED").
+  const CLOSED = /[-–(\[]\s*(permanently |now )?closed\b|\bpermanently closed\b|\bclosed\s*[)\]]|^closed$|\bdefunct\b/i;
+
   // True when the place matches the category's rules (or its free-text query).
   function matches(cat, p) {
     if (cat.exclude && rx(cat.exclude).test(p.name)) return false;
@@ -188,14 +191,18 @@ const PlaceData = (() => {
     const inBox = (p) => Math.abs(p.lat - home.lat) <= dLat && Math.abs(p.lng - home.lng) <= dLng;
     let picked = pool.filter(inBox)
       .filter((p) => (cat.source === "plazas" ? !p.name || !cat.plazaName || rx(cat.plazaName).test(p.name) : cat.source ? true : matches(cat, p)));
-    // The same place entered twice (same name, within 60 m) is shown once.
+    // The same place entered twice (same name, within 200 m: a point and a building or
+    // park outline) is shown once.
     const key = (p) => String(p.name).toLowerCase().replace(/[^a-z0-9]/g, "");
-    picked = picked.filter((p, i) => !picked.slice(0, i).some((q) => key(q) === key(p) && metres(p, q) <= 60));
+    // The copy with the larger outline is kept: its centre is the better spot for the pin.
+    picked = picked.sort((a, b) => (b.area || 0) - (a.area || 0))
+      .filter((p, i, all) => !all.slice(0, i).some((q) => key(q) === key(p) && metres(p, q) <= 200));
     const notExcluded = (p) => !(cat.exclude && rx(cat.exclude).test(p.name));
     const within = cat.osmWithin || 200;
     const extra = osm.filter(inBox).filter((p) => cat.osm.includes(p.cat.slice(4)) && notExcluded(p))
       .filter((p) => !picked.some((q) => samePlace(p, q, within)));
-    return [...stores.filter(inBox), ...picked, ...extra]
+    // Closed entries are dropped last, so they still hide an OpenStreetMap copy of the place.
+    return [...stores.filter(inBox), ...picked, ...extra].filter((p) => !CLOSED.test(p.name || ""))
       .map((p) => ({ name: p.name, pos: { lat: p.lat, lng: p.lng }, area: p.area || 0, kind: p.cat, address: p.address || "",
         ...(p.lines != null ? { lines: p.lines, agencies: p.agencies } : {}) }));
   }
@@ -213,7 +220,7 @@ const PlaceData = (() => {
     try { const m = await loadMeta(); return { release: m.release, built: m.built }; } catch { return null; }
   }
 
-  return { find, info, covers, _test: { matches, tilesFor, boxAround, cellsFor, samePlace } };
+  return { find, info, covers, _test: { CLOSED, matches, tilesFor, boxAround, cellsFor, samePlace } };
 })();
 
 if (typeof module !== "undefined") module.exports = PlaceData;

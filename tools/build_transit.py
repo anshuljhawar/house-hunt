@@ -22,6 +22,7 @@ import json
 import math
 import os
 import re
+import unicodedata
 import sys
 import time
 import urllib.request
@@ -230,9 +231,23 @@ def stations_of(entry):
 
 
 def norm(name):
-    name = name.lower()
-    name = re.sub(r"\b(station|stn|go|subway|metro|lrt|platform|track|northbound|southbound|eastbound|westbound|nb|sb|eb|wb)\b", " ", name)
+    name = unicodedata.normalize("NFD", name.lower())
+    name = "".join(c for c in name if not unicodedata.combining(c))   # Montréal = Montreal
+    name = re.sub(r"\(free fare zone\)|\((blue|red|green|orange|brown|purple|pink|yellow)\)", " ", name)
+    name = re.sub(r"\bctr\b", "center", name)
+    name = re.sub(r"\b(station|stn|stat|stop|go|subway|metro|metromover|max|amtrak|rail|lrt|platform|track|underground|phl|and|"
+                  r"northbound|southbound|eastbound|westbound|nb|sb|eb|wb)\b", " ", name)
     return re.sub(r"[^a-z0-9]+", " ", name).strip()
+
+
+def couplet(a, b):
+    """Two platforms of one station on a pair of one-way streets: "Van Buren/1st Ave" and
+    "Van Buren/Central Ave", "PSU South/SW 5th & Jackson" and "PSU South/SW 6th & College",
+    "Central Station Capitol" and "Central Station Rusk"."""
+    if "/" in a["name"] and "/" in b["name"]:
+        return norm(a["name"].split("/")[0]) == norm(b["name"].split("/")[0]) != ""
+    wa, wb = a["key"].split(), b["key"].split()
+    return len(wa) == len(wb) >= 2 and wa[:-1] == wb[:-1]
 
 
 def metres(a, b):
@@ -251,12 +266,15 @@ def merge(stations):
         key = norm(s["name"])
         cell = (round(s["lat"] * 100), round(s["lng"] * 100))
         near = [m for dl in (-1, 0, 1) for dg in (-1, 0, 1) for m in cells[(cell[0] + dl, cell[1] + dg)]]
-        same = next((m for m in near if metres(m, s) < 400 and (m["key"] == key or (key and (key in m["key"] or m["key"] in key)))), None)
+        s["key"] = key
+        same = next((m for m in near if metres(m, s) < 400 and (m["key"] == key or (key and (key in m["key"] or m["key"] in key)))
+                     # Amtrak names stations after the city ("Montréal", "Salt Lake City").
+                     or ("train" in m["kinds"] and "train" in s["kinds"] and metres(m, s) < 300)
+                     or (metres(m, s) < 250 and m["agencies"] & s["agencies"] and couplet(m, s))), None)
         if same:
             for field in ("kinds", "lines", "agencies"):
                 same[field] |= s[field]
             continue
-        s["key"] = key
         cells[cell].append(s)
         merged.append(s)
     return merged

@@ -58,6 +58,10 @@ const words = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀
   .replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length >= 3 && !GENERIC.has(w));
 // Same place: close, and either very close or sharing a distinctive word (or one has no
 // distinctive word at all, e.g. "Public Library" against "Toronto Public Library - Annette").
+// For counting duplicates, words that two different places often share.
+const COMMON = new Set(("iglesia eglise parc parque college prep preparatory charter magnet evangelica evangelical pentecostal " +
+  "lutheran orthodox presbyterian methodist first assembly god christ jesus pool beach playground").split(" "));
+const twinWords = (s) => words(s).filter((w) => !COMMON.has(w));
 function same(a, b, within) {
   const d = metres(a, b);
   if (d > within) return false;
@@ -92,7 +96,7 @@ for (const check of CHECKS) {
     // One place listed twice (from two sources, or two spellings): close, sharing a name word.
     const mine = list.filter(inside);
     mine.forEach((p, i) => {
-      const twin = mine.slice(i + 1).find((q) => metres(p, q) <= 150 && words(p.name).some((w) => words(q.name).includes(w)));
+      const twin = mine.slice(i + 1).find((q) => metres(p, q) <= 150 && twinWords(p.name).some((w) => twinWords(q.name).includes(w)));
       if (twin) { dupes++; dupeList.push(`${city.city}: ${p.name} / ${twin.name}`); }
     });
     for (const p of list.filter(inside)) {

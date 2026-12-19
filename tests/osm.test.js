@@ -51,3 +51,9 @@ test("Same place: near and sharing a distinctive word, or very near", () => {
   assert.ok(!samePlace(at("Palmerston Library", 43.6651, -79.4141), at("Annette Library", 43.6660, -79.4150), 200));
   assert.ok(!samePlace(at("Palmerston Library", 43.6651, -79.4141), at("Palmerston Library", 43.6751, -79.4141), 200), "too far");
 });
+
+test("places named as closed are left out", () => {
+  const { CLOSED } = PlaceData._test;
+  for (const n of ["Walgreens - Closed", "7-Eleven - CLOSED", "Champions at Eliot School - Closed", "Hickory Farms (closed)", "YOGA Loft Permanently Closed"]) assert.ok(CLOSED.test(n), n);
+  for (const n of ["Closed Loop Recycling Centre", "Eliot School", "Enclosed Garden Park"]) assert.ok(!CLOSED.test(n), n);
+});
