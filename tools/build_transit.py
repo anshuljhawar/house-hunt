@@ -15,6 +15,8 @@ Run:  python3 tools/build_transit.py        (about 5–10 minutes, no API keys n
 """
 
 import csv
+import datetime
+import email.utils
 import io
 import json
 import math
@@ -145,6 +147,35 @@ def line_name(route):
     return tidy(name) if name.isupper() else name
 
 
+# Track and depot points some feeds list as stops.
+NOT_A_STOP = re.compile(r"not a public|relief point|tail track|\byard\b|facility|portal|layover|non.?revenue|test track", re.I)
+STREETCAR_SPACING_M = 600
+
+
+def streetcar_routes(routes, trip_route, trip_stops, stops):
+    """Light rail routes whose stops are close together, like a streetcar's: median gap
+    under 600 m on the route's longest trip (Toronto streetcars about 250 m, Atlanta's
+    400 m; light rail lines such as Denver's or Houston's about a kilometre)."""
+    longest = {}
+    for trip, seq in trip_stops.items():
+        rid = trip_route[trip]
+        if kind_of(routes[rid]["route_type"]) == "light rail" and len(seq) > len(longest.get(rid, [])):
+            longest[rid] = seq
+    out = set()
+    for rid, seq in longest.items():
+        pts = []
+        for _, sid in sorted(seq):
+            st = stops.get(sid)
+            try:
+                pts.append({"lat": float(st["stop_lat"]), "lng": float(st["stop_lon"])})
+            except (TypeError, KeyError, ValueError):
+                pass
+        gaps = sorted(metres(a, b) for a, b in zip(pts, pts[1:]))
+        if gaps and gaps[len(gaps) // 2] < STREETCAR_SPACING_M:
+            out.add(rid)
+    return out
+
+
 def stations_of(entry):
     """Every rail station in one feed, as dicts with name, lat, lng, kinds, lines, agencies."""
     url = entry["urls.latest"]
@@ -158,11 +189,14 @@ def stations_of(entry):
     default_agency = next(iter(agencies.values()), entry["provider"])
     trip_route = {t["trip_id"]: t["route_id"] for t in rows(feed, "trips.txt") if t["route_id"] in routes}
     stop_routes = defaultdict(set)
+    trip_stops = defaultdict(list)
     for st in rows(feed, "stop_times.txt"):
         route = trip_route.get(st["trip_id"])
         if route:
             stop_routes[st["stop_id"]].add(route)
+            trip_stops[st["trip_id"]].append((int(st.get("stop_sequence") or 0), st["stop_id"]))
     stops = {s["stop_id"]: s for s in rows(feed, "stops.txt")}
+    tram_like = streetcar_routes(routes, trip_route, trip_stops, stops)
     by_station = {}
     for stop_id, route_ids in stop_routes.items():
         stop = stops.get(stop_id)
@@ -175,8 +209,12 @@ def stations_of(entry):
         except (KeyError, ValueError):
             continue
         kinds = {kind_of(routes[rid]["route_type"]) for rid in route_ids}
-        # Streetcars stop at street corners like buses; only their real stations count.
-        if kinds == {"light rail"} and not parent and not re.search(r"\b(station|stn|lrt|terminal)\b", s["stop_name"], re.I):
+        if NOT_A_STOP.search(s["stop_name"]):
+            continue
+        # Streetcars stop every block or two, like buses; only their real stations count.
+        # Light rail stops count however they're named ("Moody Park NB" in Houston,
+        # "16th & Stout" in Denver).
+        if route_ids <= tram_like and not parent and not re.search(r"\b(station|stn|lrt|terminal)\b", s["stop_name"], re.I):
             continue
         key = s["stop_id"]
         st = by_station.setdefault(key, {"name": tidy(s["stop_name"]), "lat": lat, "lng": lng,
@@ -224,13 +262,37 @@ def merge(stations):
     return merged
 
 
+HOSTED = "files.mobilitydatabase.org"
+
+
+def recent(url, days=540):
+    """True when the file at url was last changed within `days`."""
+    try:
+        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(req, timeout=30) as res:
+            changed = email.utils.parsedate_to_datetime(res.headers["Last-Modified"])
+        return (datetime.datetime.now(datetime.timezone.utc) - changed).days <= days
+    except Exception:
+        return False
+
+
 def main():
     data, _ = fetch(CATALOG_URL)
     catalog = list(csv.DictReader(io.StringIO(data.decode("utf-8"))))
     feeds = [r for r in catalog
              if r["data_type"] == "gtfs" and r["location.country_code"] in COUNTRIES
-             and r["status"] in STATUSES and r["urls.latest"]
-             and r.get("urls.authentication_type", "0") in ("", "0")]
+             and (r["status"] in STATUSES or r["status"] == "inactive") and r["urls.latest"]
+             # The database's own copy (urls.latest) needs no key even when the agency's URL does
+             # (WMATA in Washington).
+             and (r.get("urls.authentication_type", "0") in ("", "0") or HOSTED in r["urls.latest"])]
+    # "Inactive" feeds count only while the database's copy is recent: MARTA in Atlanta is
+    # marked inactive but its copy, a few months old, still has every station.
+    # Only for agencies with no current feed, so a renamed station isn't listed twice.
+    current = {r["provider"] for r in feeds if r["status"] != "inactive"}
+    maybe = [r for r in feeds if r["status"] == "inactive" and r["provider"] not in current]
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        fresh = {r["id"] for r, ok in zip(maybe, pool.map(lambda r: recent(r["urls.latest"]), maybe)) if ok}
+    feeds = [r for r in feeds if r["status"] != "inactive" or r["id"] in fresh]
     print(f"{len(feeds)} Canada/US timetable feeds in the catalog")
 
     found, used, failed = [], [], 0

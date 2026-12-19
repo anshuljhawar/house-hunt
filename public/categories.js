@@ -29,6 +29,7 @@ const DEFAULT_CATEGORIES = [
     id: "schools", label: "Schools", icon: "🏫", color: "#f9ab00",
     ratings: true,   // add test-result ratings where they are published (see schools.js)
     match: { cats: "^((elementary|high|middle|public|private|montessori|religious|charter)_)?school$" },
+    osm: ["school"], osmWithin: 300,
     // School board offices, unions, early-years centres and the odd jail are filed under schools too.
     exclude: "public schools$|school district|\\bdistrict\\b|holding cent|detention|correctional|jail|board of education|department of education|central office|school board|board office|\\bboard\\b|educators|federation|trustee|student services|learning centres?|preschool|pre-school|early years|early learning|day ?care|child care|przedszkole|tutoring|kumon|driving|nursing|aquatics|swim|ymca|spirit of math|prep cent|medix|career|college of|dance|music",
   },
@@ -39,11 +40,19 @@ const DEFAULT_CATEGORIES = [
   },
   {
     id: "community", label: "Community centre", icon: "🏛️", color: "#911eb4",
-    exclude: "\\bschool\\b|church|cares\\b",
+    osm: ["community_centre"],
+    exclude: "\\bschool\\b|church|[ée]glise|jardins? communautaire|cares\\b|masjid|mosque|chabad|synagogue|\\btemple\\b|gurdwara|child ?care|day ?care|garderie|wealth|insurance|realty|health cent|rescue mission|john howard|parish|employment|training|\\btrail\\b",
     google: { phrase: "community centre", categories: "community_center|sports_complex|recreation", name: "community cent|recreation|rec cent" },
     match: [
-      { cats: "^community_center$" },
-      { cats: "^(sports_and_recreation|sport_or_fitness_facility|recreation_center)$", name: "community|recreation|rec(\\.|reation)? cent|ymca|leisure" },
+      // Overture files odd things here ("Zulu Time Aircraft Services", "Soul Mate"); the name has to sound like one.
+      { cats: "^community_center$", name: "communit|cent(re|er)|recreation|\\brec\\b|ymca|ywca|\\bhall\\b|club|associat|loisirs|communautaire|maison|neighbou?rhood|house|league|civic|senior|youth|cultur|arena|pavilion|lodge|legion|vfw|aquatic|leisure|gym|field ?house|multicultural|friendship|hub\\b|\\bpatro\\b|\\bctr\\b|\\bcomm\\b|\\by\\b|commonpoint|bakerripley|casa d|scadding" },
+      { cats: "^(sports_and_recreation|sport_or_fitness_facility|recreation_center)$", name: "community|recreation|rec(\\.|reation)? cent|ymca|leisure|loisirs|communautaire" },
+      // Named as one but filed elsewhere (event venue, social service, gym): "Centre communautaire
+      // Monseigneur-Marcoux", "Centre de loisirs St-Esprit", "Settegast Community Center".
+      {
+        name: "\\b(community|recreation|civic|seniors'?|leisure) (centre|center)\\b|\\b(centre|center) (communautaire|de loisirs|r[ée]cr[ée]atif|culturel et communautaire)\\b|^loisirs\\b|\\bymca\\b",
+        excludeCats: "place_of_worship|church|school|store|shop|restaurant|garden|real_estate|apartment|lawyer|medical|clinic|dentist|bank|insurance",
+      },
     ],
   },
   {
@@ -59,6 +68,7 @@ const DEFAULT_CATEGORIES = [
     google: { phrase: "shopping mall", categories: "shopping_mall", name: "mall|centre|center|outlet", exclude: "terminal|station|parking" },
     // Shops and offices inside malls are often filed as "shopping_mall"; keep names that sound like one.
     match: { cats: "^shopping_mall$", name: PLAZA_WORDS },
+    osm: ["mall"], osmWithin: 500,
     exclude: "terminal|station|parking|dental|clinic|medical|office|inc\\b|ltd\\b",
   },
   {
@@ -78,6 +88,8 @@ const DEFAULT_CATEGORIES = [
   },
   {
     id: "temple", label: "Temple", icon: "🛕", color: "#e6194b",
+    osm: ["worship_hindu", "worship_jain"],
+    exclude: "church|chapel|yeshiva|synagogue|masjid|mosque|gurdwara|\\bjesus\\b|christ\\b|buddhist",
     google: { phrase: "Hindu temple", categories: "hindu_temple|place_of_worship" },
     match: [
       { cats: "^(hindu|jain)_place_of_worship$" },
@@ -138,12 +150,20 @@ const worship = (faith) => ({ cats: `^${faith}_place_of_worship$` });
 const CATEGORY_PRESETS = [
   { label: "Hospital", icon: "🏥", match: { cats: "^(hospital|emergency_department)$", name: "hospital|health sciences|emergency|medical cent(re|er)" } },
   { label: "Walk-in clinic / doctor", icon: "🩺", match: { cats: "^(walk_in_clinic|doctors_office|primary_care_or_general_clinic|medical_center|public_health_clinic|pediatric_clinic)$" } },
-  { label: "Pharmacy", icon: "💊", match: { cats: "^pharmacy$" } },
+  { label: "Pharmacy", icon: "💊", osm: ["pharmacy"], match: { cats: "^(pharmacy|drugstore)$" }, exclude: "group of companies|nuclear medicine|aesthetic|insulin|wholesale|distribut|warehouse" },
   { label: "Dentist", icon: "🦷", match: { cats: "^(dental_clinic|general_dentistry|pediatric_dentistry|cosmetic_dentistry)$" } },
   { label: "Daycare", icon: "🧸", match: { cats: "^(child_care_and_day_care|day_care_preschool|preschool)$" } },
-  { label: "Library", icon: "📚", match: { cats: "^library$" } },
+  // Overture's library category also holds firms' and agencies' in-house collections
+  // ("Holland & Knight"), so its entries must be named as libraries; OpenStreetMap
+  // supplies the public libraries Overture lacks. Not university, law, hospital or
+  // museum collections, or book-swap boxes.
+  {
+    label: "Library", icon: "📚", osm: ["library"],
+    match: { cats: "^library$", name: "librar|biblioth[eè]que|biblioteca|\\bbranch\\b|\\bbpl\\b|\\btpl\\b|\\bepl\\b|\\bcpl\\b|idea store|learning centre" },
+    exclude: "universit|\\bcollege (library|$)|\\bcollege$|community college|\\blaw\\b|legal|lawyers|hospital|medical|health|clinical|museum|seminary|archives?\\b|institute|research|faculty|department|astronomy|zine|little (free )?library|free library|bookcase|book (box|exchange)|massey|innis|uhn\\b|\\bllp\\b|friends\\b|counsel|internal revenue|ophthalm|\\bfans\\b|engineer|company|\\bcorp|\\binc\\b|\\bltd\\b|foundation|theolog|divinity|special collections|resource (center|centre|library)|learning (center|centre|commons)|media cent|school library|high school|corrections|\\bepa\\b|state library of|government|interior library|storage annex|patient|association for|library systems?\\b|division library|legislative|reference library|society library|\\bmd library|earth resources",
+  },
   { label: "University / college", icon: "🎓", match: { cats: "^college_university$" } },
-  { label: "Park", icon: "🌳", match: { cats: "^(park|national_park|state_park|provincial_park)$" } },
+  { label: "Park", icon: "🌳", osm: ["park"], osmWithin: 400, match: { cats: "^(park|national_park|state_park|provincial_park)$" } },
   { label: "Playground", icon: "🛝", match: { cats: "^playground$" } },
   { label: "Dog park", icon: "🐕", match: { cats: "^dog_park$" } },
   { label: "Gym", icon: "🏋️", match: { cats: "^gym$" } },
@@ -152,7 +172,7 @@ const CATEGORY_PRESETS = [
   { label: "Restaurant", icon: "🍽️", match: { cats: "restaurant$" } },
   { label: "Cafe", icon: "☕", match: { cats: "^(cafe|coffee_shop)$" } },
   { label: "Tim Hortons", icon: "🍩", match: { name: "tim hortons" } },
-  { label: "Supermarket", icon: "🛒", match: { cats: "^(grocery_store|supermarket)$" } },
+  { label: "Supermarket", icon: "🛒", osm: ["supermarket"], match: { cats: "^(grocery_store|supermarket)$" } },
   { label: "Costco", icon: "📦", chains: ["costco"] },
   { label: "Liquor store (LCBO)", icon: "🍷", match: { cats: "^(liquor_store|beer_wine_spirits_store)$" } },
   { label: "Gas station", icon: "⛽", match: { cats: "^(gas_station|fueling_station|truck_gas_station)$" } },
@@ -163,9 +183,9 @@ const CATEGORY_PRESETS = [
   { label: "Train station", icon: "🚉", match: { cats: "^(train_station|light_rail_and_subway_station|metro_station)$" } },
   { label: "Police station", icon: "👮", match: { cats: "^police_station$" } },
   { label: "Fire station", icon: "🚒", match: { cats: "^fire_station$" } },
-  { label: "Gurdwara", icon: "🪯", match: worship("sikh") },
-  { label: "Mosque", icon: "🕌", match: worship("muslim") },
-  { label: "Church", icon: "⛪", match: { cats: "(christian|catholic|baptist|anglican|pentecostal|protestant|orthodox|lutheran|presbyterian|methodist)[a-z_]*_place_of_worship$" } },
+  { label: "Gurdwara", icon: "🪯", osm: ["worship_gurdwara"], match: worship("sikh") },
+  { label: "Mosque", icon: "🕌", osm: ["worship_mosque"], match: worship("muslim") },
+  { label: "Church", icon: "⛪", osm: ["worship_church"], match: { cats: "(christian|catholic|baptist|anglican|pentecostal|protestant|orthodox|lutheran|presbyterian|methodist)[a-z_]*_place_of_worship$" } },
   { label: "Synagogue", icon: "🕍", match: worship("jewish") },
   { label: "Buddhist temple", icon: "☸️", match: worship("buddhist") },
 ];

@@ -84,7 +84,7 @@ for (const brand of Object.keys(BRANDS)) {
 // ("Yorkdale Mall" downtown) is what this catches.
 const GENERIC = new Set("the mall shopping centre center shops shoppes plaza square town village place market marketplace at of and cf on in la el commons crossing park station food court".split(" "));
 const words = (s) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length >= 3 && !GENERIC.has(w));
-let mShown = 0, mOk = 0;
+let mShown = 0, mOk = 0, gN = 0, gFound = 0;
 const mRows = [];
 for (const area of truth.areas.filter((a) => a.malls)) {
   const home = { lat: area.lat, lng: area.lng };
@@ -96,8 +96,13 @@ for (const area of truth.areas.filter((a) => a.malls)) {
     const ok = google.some((g) => metres(g, p.pos) <= 1500 && w.some((x) => g.w.has(x)));
     mShown++; if (ok) mOk++; else bad.push(`${p.name} ${(metres(home, p.pos) / 1000).toFixed(1)} km`);
   }
-  mRows.push(`  ${area.name.padEnd(13)} listed ${String(found.length).padStart(2)}  verified ${found.length - bad.length}`);
+  // Google's malls within the radius that we list too.
+  const inRange = area.malls.filter(([, lat, lng]) => metres(home, { lat, lng }) <= 8000);
+  const got = inRange.filter(([name, lat, lng]) => found.some((p) => metres({ lat, lng }, p.pos) <= 1500 && words(p.name).some((x) => words(name).includes(x))));
+  gN += inRange.length; gFound += got.length;
+  mRows.push(`  ${area.name.padEnd(13)} listed ${String(found.length).padStart(2)}  verified ${found.length - bad.length}  Google's found ${got.length}/${inRange.length}`);
+  if (showWrong) for (const [name] of inRange.filter((g) => !got.includes(g))) mRows.push(`      missing: ${name}`);
   if (showWrong) for (const b of bad) mRows.push(`      ? ${b}`);
 }
-console.log(`malls: verified ${Math.round((100 * mOk) / mShown)}% (${mOk}/${mShown})`);
+console.log(`malls: verified ${Math.round((100 * mOk) / mShown)}% (${mOk}/${mShown}), Google's found ${Math.round((100 * gFound) / gN)}% (${gFound}/${gN})`);
 console.log(mRows.join("\n"));

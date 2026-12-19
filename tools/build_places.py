@@ -250,6 +250,10 @@ Transit stations (transit/): the transit agencies' own GTFS timetables, found
   through the Mobility Database (https://mobilitydatabase.org). Each agency and
   its licence is listed in transit/sources.json.
 
+Extra places (osm/): (c) OpenStreetMap contributors, via Geofabrik extracts.
+  Available under the Open Database License (ODbL-1.0). Built by
+  tools/build_osm_places.py.
+
 Chain stores (chains/): each chain's own store list, collected by All The Places
   (https://alltheplaces.xyz), CC0-1.0. Built by tools/build_chains.py.
 

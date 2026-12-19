@@ -35,6 +35,7 @@ jobs:
         public/data/places
         public/data/plazas
         public/data/chains
+        public/data/osm
         public/data/plazas-odbl.json
         public/data/go-stations.json
         public/data/transit
@@ -85,6 +86,18 @@ jobs:
       - name: Build chain store lists (All The Places)
         if: steps.plan.outputs.rebuild == 'true'
         run: python tools/build_chains.py
+
+      # OpenStreetMap places, downloaded by the weekly osm-places workflow into the cache.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: steps.plan.outputs.rebuild == 'true'
+        with:
+          path: .cache/osm-regions
+          key: osm-regions-none
+          restore-keys: osm-regions-
+
+      - name: Build OpenStreetMap places (fills gaps in the Overture places)
+        if: steps.plan.outputs.rebuild == 'true'
+        run: python tools/build_osm_places.py --cached-only
 
       - name: Build transit stations (agency timetables via the Mobility Database)
         if: steps.plan.outputs.rebuild == 'true'

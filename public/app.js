@@ -91,9 +91,13 @@ function saveCategories() { store.set("categories.v4", state.categories); }
   state.categories = state.categories.map((c) => {
     const d = DEFAULT_CATEGORIES.find((x) => x.id === c.id);
     if (d) return { ...d, enabled: c.enabled };
-    // Ready-made categories that now use a chain's store list (e.g. Costco) switch to it.
-    const chainPreset = CATEGORY_PRESETS.find((p) => p.chains && p.label.toLowerCase() === String(c.label).toLowerCase());
-    if (chainPreset && !c.query) { const { match, exclude, ...rest } = c; return { ...rest, chains: chainPreset.chains }; }
+    // Ready-made categories follow the preset's current recipe too (a chain's store list,
+    // OpenStreetMap places), keeping their own name, icon, colour and on/off state.
+    const current = CATEGORY_PRESETS.find((p) => p.label.toLowerCase() === String(c.label).toLowerCase());
+    if (current && !c.query) {
+      const { match, exclude, chains, osm, osmWithin, ...rest } = c;
+      return { ...rest, ...recipeOf(current) };
+    }
     if (c.match || c.query) return c;
     // Categories added before the switch to open data carried OpenStreetMap search
     // steps; give them the matching ready-made rules, or a word search on the name.
@@ -151,6 +155,13 @@ async function api(path, params, headers = {}) {
     throw err;
   }
   return body;
+}
+
+// The fields that say which places a category picks, copied from a ready-made one.
+function recipeOf(p) {
+  const out = {};
+  for (const k of ["match", "exclude", "chains", "osm", "osmWithin"]) if (p[k] !== undefined) out[k] = p[k];
+  return out;
 }
 
 // Drive lookups share a per-minute limit, so a few quick searches in a row can hit it.
@@ -1533,7 +1544,7 @@ function addCategory(icon, label, query, preset = null) {
     enabled: true,
   };
   // A preset brings its own recipe; anything else is a free-text search.
-  if (preset && !query) Object.assign(cat, { match: preset.match, exclude: preset.exclude, chains: preset.chains });
+  if (preset && !query) Object.assign(cat, recipeOf(preset));
   else cat.query = query || label;
   state.categories.push(cat);
   state.open[cat.id] = true;

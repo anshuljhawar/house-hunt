@@ -118,6 +118,41 @@ const PlaceData = (() => {
     return lists.flat().map(([name, lat, lng, brand, address]) => ({ name, cat: `chain:${brand}`, brand, lat, lng, address }));
   }
 
+  // Places from OpenStreetMap (tools/build_osm_places.py), kept apart from the Overture
+  // tiles because of their licence. Missing files just mean no extra places.
+  let osmMeta = null;
+  async function osmPlacesNear(home, radius) {
+    if (!osmMeta) {
+      osmMeta = getJson("osm/meta.json").then((m) => ({ ...m, tileSet: new Set(m.tiles) }));
+      osmMeta.catch(() => { osmMeta = null; });
+    }
+    try {
+      const m = await osmMeta;
+      const lists = await Promise.all(cellsFor(boxAround(home, radius), m).map((k) => loadTile(`osm/t/${k}.json`)));
+      return lists.flat().map(([name, kind, lat, lng]) => ({ name, cat: `osm:${kind}`, lat, lng }));
+    } catch { return []; }
+  }
+
+  // Two entries for one place: close together, and very close or sharing a distinctive
+  // word of the name ("Palmerston Library" and "Toronto Public Library - Palmerston").
+  const GENERIC = new Set(("the of and at de du la le des st saint public school elementary middle high secondary junior " +
+    "senior academy library branch community centre center recreation rec sports complex arena mall shopping plaza " +
+    "station pharmacy drug store market supermarket food foods park church parish mosque masjid islamic temple mandir " +
+    "gurdwara sahib catholic baptist christian ministries inc ltd").split(" "));
+  const nameWords = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length >= 3 && !GENERIC.has(w));
+  const metres = (a, b) => {
+    const r = Math.PI / 180, x = (b.lng - a.lng) * r * Math.cos(((a.lat + b.lat) / 2) * r), y = (b.lat - a.lat) * r;
+    return Math.hypot(x, y) * 6371000;
+  };
+  function samePlace(a, b, within) {
+    const d = metres(a, b);
+    if (d > within) return false;
+    if (d <= 60) return true;
+    const wa = nameWords(a.name), wb = nameWords(b.name);
+    return !wa.length || !wb.length || wa.some((w) => wb.includes(w));
+  }
+
   const rx = (s) => (s ? new RegExp(s, "i") : null);
 
   // True when the place matches the category's rules (or its free-text query).
@@ -138,20 +173,29 @@ const PlaceData = (() => {
 
   // Places for one category inside the circle, as { name, pos, area, cat }.
   // A category's `chains` (brand ids) come from the store locator files; its `match`
-  // rules, if any, add places from the open data (chains without a store list).
+  // rules, if any, add places from the open data (chains without a store list); its `osm`
+  // kinds add OpenStreetMap places that the open data doesn't have.
   async function find(cat, home, radius) {
-    const [stores, pool] = await Promise.all([
+    const [stores, pool, osm] = await Promise.all([
       cat.chains ? chainStoresNear(home, radius).then((all) => all.filter((p) => cat.chains.includes(p.brand))) : [],
       cat.source === "plazas" ? plazasNear(home, radius)
         : cat.source === "transit" ? stationsNear(home, radius)
         : cat.chains && !cat.match ? []
         : placesNear(home, radius),
+      cat.osm ? osmPlacesNear(home, radius) : [],
     ]);
     const dLat = radius / 111320, dLng = radius / (111320 * Math.cos(home.lat * Math.PI / 180));
     const inBox = (p) => Math.abs(p.lat - home.lat) <= dLat && Math.abs(p.lng - home.lng) <= dLng;
-    const picked = pool.filter(inBox)
+    let picked = pool.filter(inBox)
       .filter((p) => (cat.source === "plazas" ? !p.name || !cat.plazaName || rx(cat.plazaName).test(p.name) : cat.source ? true : matches(cat, p)));
-    return [...stores.filter(inBox), ...picked]
+    // The same place entered twice (same name, within 60 m) is shown once.
+    const key = (p) => String(p.name).toLowerCase().replace(/[^a-z0-9]/g, "");
+    picked = picked.filter((p, i) => !picked.slice(0, i).some((q) => key(q) === key(p) && metres(p, q) <= 60));
+    const notExcluded = (p) => !(cat.exclude && rx(cat.exclude).test(p.name));
+    const within = cat.osmWithin || 200;
+    const extra = osm.filter(inBox).filter((p) => cat.osm.includes(p.cat.slice(4)) && notExcluded(p))
+      .filter((p) => !picked.some((q) => samePlace(p, q, within)));
+    return [...stores.filter(inBox), ...picked, ...extra]
       .map((p) => ({ name: p.name, pos: { lat: p.lat, lng: p.lng }, area: p.area || 0, kind: p.cat, address: p.address || "",
         ...(p.lines != null ? { lines: p.lines, agencies: p.agencies } : {}) }));
   }
@@ -169,7 +213,7 @@ const PlaceData = (() => {
     try { const m = await loadMeta(); return { release: m.release, built: m.built }; } catch { return null; }
   }
 
-  return { find, info, covers, _test: { matches, tilesFor, boxAround, cellsFor } };
+  return { find, info, covers, _test: { matches, tilesFor, boxAround, cellsFor, samePlace } };
 })();
 
 if (typeof module !== "undefined") module.exports = PlaceData;
