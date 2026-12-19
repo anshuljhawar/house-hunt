@@ -69,7 +69,10 @@ function same(a, b, within) {
   if (d > within) return false;
   if (d <= 60) return true;
   const wa = words(a.name), wb = words(b.name);
-  return !wa.length || !wb.length || wa.some((w) => wb.includes(w));
+  if (!wa.length || !wb.length || wa.some((w) => wb.includes(w))) return true;
+  // One name run together in the other ("NOFRILLS" and "No Frills").
+  const ca = String(a.name).toLowerCase().replace(/[^a-z0-9]/g, ""), cb = String(b.name).toLowerCase().replace(/[^a-z0-9]/g, "");
+  return ca.length >= 5 && cb.length >= 5 && (ca.includes(cb) || cb.includes(ca) || wa.some((w) => cb.includes(w)) || wb.some((w) => ca.includes(w)));
 }
 
 const LIMIT = process.argv.includes("--all") ? Infinity : 150;

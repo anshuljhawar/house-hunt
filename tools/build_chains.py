@@ -32,6 +32,9 @@ CACHE = os.path.join(HERE, "..", ".cache", "chains")
 CELL = 4   # degrees; per-brand tiles, so most brands have few stores per tile
 COUNTRIES = {"CA", "US"}
 
+BRANCH = lambda p: p.get("amenity") == "bank"   # not the ATMs
+FUEL = lambda p: p.get("amenity") == "fuel"     # not the stations' convenience stores
+
 # brand id -> (spider file, which features count as a store)
 BRANDS = {
     "walmart": ("walmart_us", lambda p: True),
@@ -51,13 +54,23 @@ BRANDS = {
     "publix": ("publix_us", lambda p: p.get("shop") == "supermarket"),
     "safeway": ("safeway", lambda p: p.get("shop") == "supermarket"),
     "aldi": ("aldi_sud_us", lambda p: p.get("shop") == "supermarket"),
+    # Banks (branches, not ATMs) and gas stations, for the Bank and Gas station presets.
+    "chase": ("chase_us", BRANCH), "bank-of-america": ("bank_of_america", BRANCH), "wells-fargo": ("wells_fargo_us", BRANCH),
+    "td": ("td_bank", BRANCH), "bmo": ("bmo_ca", BRANCH), "bmo-us": ("bmo_us", BRANCH), "cibc": ("cibc_ca", BRANCH),
+    "scotiabank": ("scotiabank", BRANCH), "pnc": ("pnc_bank_us", BRANCH), "us-bank": ("us_bank", BRANCH),
+    "rbc": ("royal_bank_of_canada_ca", BRANCH),
+    "shell": ("shell", FUEL), "chevron": ("chevron_us", FUEL), "exxon-mobil": ("exxon_mobil", FUEL),
+    "speedway": ("speedway_us", FUEL), "sunoco": ("sunoco_us", FUEL), "irving": ("irving_oil", FUEL), "pioneer": ("pioneer_ca", FUEL),
 }
 # The fewest stores each brand should have; fewer means the source broke, so the build stops.
 MIN_STORES = {"walmart": 3500, "walmart-ca": 300, "costco": 700, "target": 1700, "trader-joes": 500,
               "whole-foods": 450, "no-frills": 250, "fortinos": 15, "tim-hortons": 3000, "lcbo": 600,
-              "shoppers-drug-mart": 1000, "pharmasave": 300, "walgreens": 6000, "publix": 1000, "safeway": 700, "aldi": 1800}
+              "shoppers-drug-mart": 1000, "pharmasave": 300, "walgreens": 6000, "publix": 1000, "safeway": 700, "aldi": 1800,
+              "chase": 2500, "bank-of-america": 2500, "wells-fargo": 2800, "td": 1400, "bmo": 550, "bmo-us": 550, "cibc": 700,
+              "scotiabank": 600, "pnc": 800, "us-bank": 1400, "rbc": 800, "shell": 9000, "chevron": 6000, "exxon-mobil": 5000,
+              "speedway": 2000, "sunoco": 3800, "irving": 550, "pioneer": 140}
 # Every Walmart counts as brand "walmart" in the page; the two spiders are split only by country.
-SAME_AS = {"walmart-ca": "walmart"}
+SAME_AS = {"walmart-ca": "walmart", "bmo-us": "bmo"}
 
 
 def fetch(url):

@@ -148,7 +148,7 @@ const PlaceData = (() => {
   const GENERIC = new Set(("the of and at de du la le des st saint public school elementary middle high secondary junior " +
     "senior academy library branch community centre center recreation rec sports complex arena mall shopping plaza " +
     "station pharmacy drug store market supermarket food foods park church parish mosque masjid islamic temple mandir " +
-    "gurdwara sahib catholic baptist christian ministries inc ltd ecole publique elementaire secondaire bibliotheque biblioteca parc parque centre communautaire loisirs").split(" "));
+    "gurdwara sahib catholic baptist christian ministries inc ltd ecole publique elementaire secondaire bibliotheque biblioteca parc parque centre communautaire loisirs bank banque").split(" "));
   const nameWords = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length >= 3 && !GENERIC.has(w));
   // A school's level words, normalised and sorted: "Prince Arthur Jr High" -> "high junior".
@@ -169,12 +169,29 @@ const PlaceData = (() => {
     return !wa.length || !wb.length || wa.some((w) => wb.includes(w));
   }
 
-  // A name's distinctive words; an acronym spelled with dots ("I.D.A.") counts as one word,
-  // so it isn't taken for a nameless entry and merged with any store nearby.
+  // A chain's store and another entry for it: within 400 m and named for the brand ("Chase Bank"
+  // for the list's "Chicago-Greektown" Chase branch, "No Frills" for "Cynthia's NOFRILLS"), or
+  // within 60 m. A nameless entry ("Full Service Banking Centre") must be within 150 m.
+  const compact = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
+  function sameStore(p, s) {
+    const d = metres(p, s);
+    if (d > 400) return false;
+    if (d <= 60) return true;
+    const pc = compact(p.name);
+    if (!placeWords(p.name).length && pc.length < 2) return d <= 150;
+    const keys = [compact(s.brand), compact(String(s.name || "").split(/\s+/)[0])].filter((k) => k.length >= 2);
+    const brandWords = String(s.brand || "").split("-").filter((w) => w.length >= 3 && !GENERIC.has(w));
+    return keys.some((k) => pc.startsWith(k)) || placeWords(p.name).some((w) => brandWords.includes(w));
+  }
+
+  // A name's distinctive words. An acronym ("I.D.A.", "TD", "BP") counts as a word, so the
+  // entry isn't taken for a nameless one and merged with any store nearby.
   function placeWords(name) {
     const w = nameWords(name);
-    if (w.length || !/^[\p{L}\d]([.\s]+[\p{L}\d])+\.?$/u.test(String(name || "").trim())) return w;
-    return [String(name).toLowerCase().replace(/[^\p{L}\d]/gu, "")];
+    if (w.length) return w;
+    const n = String(name || "").trim();
+    if (/^[\p{L}\d]([.\s]+[\p{L}\d])+\.?$/u.test(n)) return [n.toLowerCase().replace(/[^\p{L}\d]/gu, "")];
+    return (n.match(/\b[A-Z]{2,}\b/g) || []).map((x) => x.toLowerCase());
   }
 
   const rx = (s) => (s ? new RegExp(s, "i") : null);
@@ -216,7 +233,7 @@ const PlaceData = (() => {
     let picked = pool.filter(inBox)
       .filter((p) => (cat.source === "plazas" ? !p.name || !cat.plazaName || rx(cat.plazaName).test(p.name) : cat.source ? true : matches(cat, p)))
       // A store the chain's own list already has (same name word within 400 m) isn't added again.
-      .filter((p) => !stores.some((s) => samePlace(p, s, 400)));
+      .filter((p) => !stores.some((s) => sameStore(p, s)));
     // The same place entered twice (same name, within 200 m: a point and a building or
     // park outline) is shown once.
     const key = (p) => String(p.name).toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -255,7 +272,7 @@ const PlaceData = (() => {
     // `osmName`: only OpenStreetMap places with this name (a chain's stores among all supermarkets).
     const extra = osm.filter(inBox).filter((p) => cat.osm.includes(p.cat.slice(4)) && notExcluded(p)
         && (!cat.osmName || rx(cat.osmName).test(p.name)))
-      .filter((p) => !picked.some((q) => samePlace(p, q, within)) && !stores.some((s) => samePlace(p, s, 400)));
+      .filter((p) => !picked.some((q) => samePlace(p, q, within)) && !stores.some((s) => sameStore(p, s)));
     // Closed entries are dropped last, so they still hide an OpenStreetMap copy of the place.
     return [...stores.filter(inBox), ...picked, ...extra].filter((p) => !CLOSED.test(p.name || ""))
       .map((p) => ({ name: p.name, pos: { lat: p.lat, lng: p.lng }, area: p.area || 0, kind: p.cat, address: p.address || "",
