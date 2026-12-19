@@ -95,7 +95,7 @@ function saveCategories() { store.set("categories.v4", state.categories); }
     // OpenStreetMap places), keeping their own name, icon, colour and on/off state.
     const current = CATEGORY_PRESETS.find((p) => p.label.toLowerCase() === String(c.label).toLowerCase());
     if (current && !c.query) {
-      const { match, exclude, chains, osm, osmWithin, osmName, osmOnly, mergeNear, mergeShort, listOnly, mergeLevels, mergeWords, ...rest } = c;
+      const { match, exclude, chains, osm, osmWithin, osmName, osmOnly, mergeNear, mergeShort, listOnly, nameNeeds, mergeLevels, mergeWords, ...rest } = c;
       return { ...rest, ...recipeOf(current) };
     }
     if (c.match || c.query) return c;
@@ -160,7 +160,7 @@ async function api(path, params, headers = {}) {
 // The fields that say which places a category picks, copied from a ready-made one.
 function recipeOf(p) {
   const out = {};
-  for (const k of ["match", "exclude", "chains", "osm", "osmWithin", "osmName", "osmOnly", "mergeNear", "mergeShort", "listOnly", "mergeLevels", "mergeWords"]) if (p[k] !== undefined) out[k] = p[k];
+  for (const k of ["match", "exclude", "chains", "osm", "osmWithin", "osmName", "osmOnly", "mergeNear", "mergeShort", "listOnly", "nameNeeds", "mergeLevels", "mergeWords"]) if (p[k] !== undefined) out[k] = p[k];
   return out;
 }
 

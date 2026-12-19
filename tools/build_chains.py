@@ -74,7 +74,8 @@ BRANDS = {
     "heb": ("h_e_b_us", SUPERMARKET), "sprouts": ("sprouts_farmers_market", SUPERMARKET),
     "save-on-foods": ("save_on_foods_ca", SUPERMARKET), "stop-and-shop": ("stop_and_shop_us", SUPERMARKET),
     "wegmans": ("wegmans_us", SUPERMARKET), "winn-dixie": ("winn_dixie_us", SUPERMARKET), "hannaford": ("hannaford", SUPERMARKET),
-    "ingles": ("ingles", SUPERMARKET), "shoprite": ("shoprite_us", SUPERMARKET),
+    "ingles": ("ingles", SUPERMARKET), "shoprite": ("shoprite_us", SUPERMARKET), "giant-eagle": ("giant_eagle_us", SUPERMARKET),
+    "jean-coutu": ("jean_coutu_ca", lambda p: True), "saq": ("saq_ca", lambda p: True), "total-wine": ("total_wine_and_more_us", lambda p: True),
 }
 # A store's name where the list has none or shouts it ("BELLE COTE PO").
 NAME = {"usps-post-office": lambda p: f"{(p.get('addr:city') or '').title()} Post Office".strip(),
@@ -105,7 +106,7 @@ MIN_STORES = {"walmart": 3500, "walmart-ca": 300, "costco": 700, "target": 1700,
               "planet-fitness": 600, "goodlife": 130, "anytime-fitness": 1800, "kindercare": 1000,
               "loblaw": 500, "albertsons": 900, "iga": 350, "meijer": 200, "heb": 250, "sprouts": 350,
               "save-on-foods": 130, "stop-and-shop": 250, "wegmans": 80, "winn-dixie": 160, "hannaford": 130, "ingles": 130,
-              "shoprite": 200}
+              "shoprite": 200, "giant-eagle": 150, "jean-coutu": 300, "saq": 600, "total-wine": 200}
 # Brands the default categories need: too few of these stops the build.
 REQUIRED = {"walmart", "walmart-ca", "costco", "target", "trader-joes", "whole-foods", "no-frills", "fortinos"}
 # Every Walmart counts as brand "walmart" in the page; the two spiders are split only by country.

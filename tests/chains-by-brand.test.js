@@ -52,3 +52,16 @@ test("listOnly: the open data stands in only when the chain data lacks the brand
   const sobeys = { label: "Sobeys", chains: ["sobeys"], listOnly: true, match: { name: "lakeside" } };
   assert.deepStrictEqual((await PlaceData.find(sobeys, { lat: 41.879, lng: -87.647 }, 2000)).map((p) => p.name), ["Lakeside Bank"]);
 });
+
+test("nameNeeds: a pharmacist's own name isn't a pharmacy; a pharmacy's name is", async () => {
+  files["data/places/t/0_41_-88.json"].push(
+    ["Paquette Suzanne", 3, 41.8801, -87.6301, 90],
+    ["Bay Drugs", 3, 41.8803, -87.6303, 90],
+    ["Proxim", 3, 41.8805, -87.6305, 90],
+    ["Holly Hills Pharmacy", 3, 41.8807, -87.6307, 90],
+  );
+  files["data/places/meta.json"].cats.push("pharmacy");
+  const cat = { label: "Pharmacy", match: { cats: "^pharmacy$" }, nameNeeds: "pharm|drug|proxim" };
+  const found = await PlaceData.find(cat, { lat: 41.88, lng: -87.63 }, 1000);
+  assert.deepStrictEqual(found.map((p) => p.name).sort(), ["Bay Drugs", "Holly Hills Pharmacy", "Proxim"]);
+});

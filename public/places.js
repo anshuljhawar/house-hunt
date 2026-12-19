@@ -10,7 +10,8 @@
 //   cats        regex on the Overture category, e.g. "^pharmacy$"
 //   name        regex the place name must match
 //   excludeCats regex on the category that rules a place out
-// Category-level `exclude` (regex on the name) and `source` ("plazas" or "go") are
+// Category-level `exclude` (regex on the name), `nameNeeds` (see looksLikeAPerson) and
+// `source` ("plazas" or "go") are
 // handled here too. A free-text `query` matches places whose name or category
 // contains every word typed.
 
@@ -211,9 +212,18 @@ const PlaceData = (() => {
   // Entries whose name says the place has shut ("Walgreens - Closed", "7-Eleven - CLOSED").
   const CLOSED = /[-–(\[]\s*(permanently |now )?closed\b|\bpermanently closed\b|\bclosed\s*[)\]]|^closed$|\bdefunct\b/i;
 
+  // A name that is just a person's ("Paquette Suzanne", "Shore N J & D Sumbulian"): two to
+  // four capitalised words and no word from the category's `nameNeeds` ("pharm|drug|rx...").
+  // The open data lists Quebec's pharmacists this way, at their pharmacy's address.
+  function looksLikeAPerson(name, needs) {
+    const words = String(name || "").trim().split(/\s+/).filter((w) => !/^(&|et|and)$/i.test(w));
+    return words.length >= 2 && words.length <= 4 && words.every((w) => /^\p{Lu}[\p{L}'’.-]*$/u.test(w)) && !rx(needs).test(name);
+  }
+
   // True when the place matches the category's rules (or its free-text query).
   function matches(cat, p) {
     if (cat.exclude && rx(cat.exclude).test(p.name)) return false;
+    if (cat.nameNeeds && looksLikeAPerson(p.name, cat.nameNeeds)) return false;
     if (cat.match) {
       const rules = Array.isArray(cat.match) ? cat.match : [cat.match];
       return rules.some((r) => (!r.cats || rx(r.cats).test(p.cat))
