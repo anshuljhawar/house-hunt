@@ -109,6 +109,15 @@ const PlaceData = (() => {
   // Chain stores from the chains' own store locators (tools/build_chains.py), in fixed
   // cells like the transit stations.
   let chainMeta = null;
+  // `listOnly`: the category's `match` is only for when the chain data lacks its brands
+  // (a store list that broke this week); otherwise the list alone is used.
+  async function listsHave(brands) {
+    try {
+      const m = await (chainMeta || getJson("chains/meta.json"));
+      return brands.every((b) => (m.brands || []).includes(b));
+    } catch { return false; }
+  }
+
   async function chainStoresNear(home, radius, brands) {
     if (!chainMeta) {
       chainMeta = getJson("chains/meta.json").then((m) => ({ ...m, tileSet: new Set(m.tiles) }));
@@ -224,7 +233,7 @@ const PlaceData = (() => {
       cat.chains ? chainStoresNear(home, radius, cat.chains) : [],
       cat.source === "plazas" ? plazasNear(home, radius)
         : cat.source === "transit" ? stationsNear(home, radius)
-        : cat.chains && !cat.match ? []
+        : cat.chains && (!cat.match || (cat.listOnly && await listsHave(cat.chains))) ? []
         : placesNear(home, radius),
       cat.osm ? osmPlacesNear(home, radius) : [],
     ]);

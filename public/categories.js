@@ -188,8 +188,8 @@ const CATEGORY_PRESETS = [
     exclude: "production|studios?\\b|digital media|films$|company|cineflix|cinemasolve|playhouse|dance|museum|3-?d (shark|dino)|t-rex|sky theat|grill|talent|corporation|\\b(llc|inc|ltd)\\b|room$|library|business cent|cultural|stage|movie information|famous players|rainbow cinema|festival|society|school|church|dreams|division" },
   { label: "Restaurant", icon: "🍽️", match: { cats: "restaurant$" } },
   { label: "Cafe", icon: "☕", match: { cats: "^(cafe|coffee_shop)$" } },
-  // From Tim Hortons' own store list (All The Places).
-  { label: "Tim Hortons", icon: "🍩", chains: ["tim-hortons"] },
+  // From Tim Hortons' own store list (All The Places); the open data only if that list is missing.
+  { label: "Tim Hortons", icon: "🍩", chains: ["tim-hortons"], listOnly: true, match: { name: "tim hortons" } },
   { label: "Supermarket", icon: "🛒", osm: ["supermarket"], chains: ["publix", "safeway", "aldi", "no-frills", "fortinos", "whole-foods", "trader-joes"], exclude: "\\bsales$|sandwich|\\bwholesaler?s?\\b|lawyers|\\b(llc|corp|corporation)\\b\\.?$|d[ée]panneur|carry ?out|bodega\\b|mushroom|cheese|honey|chocolat|caviar|waffle|burger|cakes?\\b|bakes\\b|\\bsalt\\b|cereals|bitcoin|\\batm\\b|pet suppl|creative|logos|cook'?s supply|edu group|ham and|munchies|spice shop|brewery|tortilleria|\\bnews\\b|labels?\\b|staffing|vaccin|seqirus|akkodis|episcopal|church|kroger co\\b|^\\d+ [nsew]\\.? |gourmet creations|oils? (&|and) vinegar|vom fass|\\bwines?\\b(?!.*(market|grocer))|mini ?(mart|market)|\\bdeli\\b|convenience|variety|tuck shop|snack|catering|restaurant|sushi|coffee|\\bcaf[eé]\\b|grill|importers?\\b|pharmac|wholesale|distribut|\\bbar\\b|bakery|butcher|liquor", match: { cats: "^(grocery_store|supermarket)$" } },
   { label: "Costco", icon: "📦", chains: ["costco"] },
   { label: "Liquor store (LCBO)", icon: "🍷", chains: ["lcbo"], match: { cats: "^(liquor_store|beer_wine_spirits_store)$" },

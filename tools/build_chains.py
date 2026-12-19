@@ -69,6 +69,8 @@ MIN_STORES = {"walmart": 3500, "walmart-ca": 300, "costco": 700, "target": 1700,
               "chase": 2500, "bank-of-america": 2500, "wells-fargo": 2800, "td": 1400, "bmo": 550, "bmo-us": 550, "cibc": 700,
               "scotiabank": 600, "pnc": 800, "us-bank": 1400, "rbc": 800, "shell": 9000, "chevron": 6000, "exxon-mobil": 5000,
               "speedway": 2000, "sunoco": 3800, "irving": 550, "pioneer": 140}
+# Brands the default categories need: too few of these stops the build.
+REQUIRED = {"walmart", "walmart-ca", "costco", "target", "trader-joes", "whole-foods", "no-frills", "fortinos"}
 # Every Walmart counts as brand "walmart" in the page; the two spiders are split only by country.
 SAME_AS = {"walmart-ca": "walmart", "bmo-us": "bmo"}
 
@@ -96,7 +98,11 @@ def main():
     files, stores, counts = {}, [], defaultdict(int)
     for brand, (spider, is_store) in BRANDS.items():
         if spider not in files:
-            files[spider] = spider_file(run, spider)
+            try:
+                files[spider] = spider_file(run, spider)
+            except Exception as e:   # a missing list: a required brand stops the build below
+                print(f"  {spider}: {e}", file=sys.stderr)
+                files[spider] = {"features": []}
         for f in files[spider]["features"]:
             p = f.get("properties") or {}
             g = f.get("geometry") or {}
@@ -107,12 +113,18 @@ def main():
             lng, lat = g["coordinates"][:2]
             name = p.get("name") or p.get("brand") or brand
             address = ", ".join(x for x in [p.get("addr:street_address"), p.get("addr:city")] if x)
-            stores.append([name, round(lat, 5), round(lng, 5), SAME_AS.get(brand, brand), address])
+            stores.append((brand, [name, round(lat, 5), round(lng, 5), SAME_AS.get(brand, brand), address]))
             counts[brand] += 1
 
-    short = [f"{b} {counts[b]} (want {n})" for b, n in MIN_STORES.items() if counts[b] < n]
-    if short:
-        sys.exit("too few stores, not replacing the chain data: " + ", ".join(short))
+    short = [b for b, n in MIN_STORES.items() if counts[b] < n]
+    # The default categories' chains must all be there; a preset's broken list is left out
+    # (its category then falls back to the open data) rather than stopping the build.
+    required = [b for b in short if b in REQUIRED]
+    if required:
+        sys.exit("too few stores, not replacing the chain data: " + ", ".join(f"{b} {counts[b]} (want {MIN_STORES[b]})" for b in required))
+    for b in short:
+        print(f"  leaving out {b}: {counts[b]} stores (want {MIN_STORES[b]})", file=sys.stderr)
+    stores = [row for brand, row in stores if brand not in short]
 
     shutil.rmtree(os.path.join(OUT, "t"), ignore_errors=True)   # the older all-brands tiles
     # The same stores again, one folder per brand: a category loads only its own brands'
@@ -130,7 +142,7 @@ def main():
         "byBrand": {brand: sorted(f"{a}_{b}" for a, b in c) for brand, c in sorted(by_brand.items())},
         "source": f"Each chain's store locator, via All The Places (https://alltheplaces.xyz), run {run['run_id']}, CC-0",
         "fields": ["name", "lat", "lng", "brand", "address"],
-        "brands": sorted(set(SAME_AS.get(b, b) for b in BRANDS)),
+        "brands": sorted(by_brand),
         "built": time.strftime("%Y-%m-%d"),
         "cell": CELL,
         "tiles": [],
