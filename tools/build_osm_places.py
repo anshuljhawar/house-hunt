@@ -93,6 +93,8 @@ def kind_of(t):
         return t.get("leisure")
     if a == "bus_station":
         return "bus_station"
+    if a == "charging_station" and t.get("motorcar") != "no" and t.get("access") not in ("customers", "permissive_customers"):
+        return "charging_station"   # car chargers open to the public (not e-bike docks or a hotel's guests')
     if t.get("railway") == "station" and t.get("station") != "funicular" and t.get("usage") != "tourism":
         return "station"
     return None
@@ -131,7 +133,7 @@ def extract_url(code):
 # (2: hospitals, universities, police, fire stations, post offices, cinemas,
 # golf courses, playgrounds, dog parks, bus stations).
 # Until a region has been, the build reads its older copy.
-CACHE_VERSION = 2
+CACHE_VERSION = 3   # 3: charging stations
 
 
 def cache_path(code):
@@ -158,6 +160,8 @@ def places_in(pbf):
             continue   # each closed way and multipolygon also comes back as an area, handled below
         t = {k: v for k, v in o.tags}
         name = t.get("name", "").strip()
+        if not name and t.get("amenity") == "charging_station":   # most are unnamed: "ChargePoint", "Tesla Supercharger"
+            name = (t.get("brand") or t.get("network") or t.get("operator") or "EV charging").strip()
         kind = name and kind_of(t)
         if not kind or (o.is_node() and bare_import(t)):
             continue

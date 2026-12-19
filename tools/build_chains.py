@@ -75,6 +75,10 @@ BRANDS = {
     "save-on-foods": ("save_on_foods_ca", SUPERMARKET), "stop-and-shop": ("stop_and_shop_us", SUPERMARKET),
     "wegmans": ("wegmans_us", SUPERMARKET), "winn-dixie": ("winn_dixie_us", SUPERMARKET), "hannaford": ("hannaford", SUPERMARKET),
     "ingles": ("ingles", SUPERMARKET), "shoprite": ("shoprite_us", SUPERMARKET), "giant-eagle": ("giant_eagle_us", SUPERMARKET),
+    # EV charging networks (one entry per station; a network's chargers at one site are merged below).
+    "flo": ("flo_ca_us", lambda p: True), "circuit-electrique": ("electric_circuit_ca", lambda p: True),
+    "electrify-america": ("electrify_america_us", lambda p: True), "electrify-canada": ("electrify_canada_ca", lambda p: True),
+    "blink": ("blink", lambda p: True), "ionna": ("ionna_us", lambda p: True), "rivian": ("rivian_us", lambda p: True),
     "jean-coutu": ("jean_coutu_ca", lambda p: True), "saq": ("saq_ca", lambda p: True), "total-wine": ("total_wine_and_more_us", lambda p: True),
 }
 # A store's name where the list has none or shouts it ("BELLE COTE PO").
@@ -106,11 +110,14 @@ MIN_STORES = {"walmart": 3500, "walmart-ca": 300, "costco": 700, "target": 1700,
               "planet-fitness": 600, "goodlife": 130, "anytime-fitness": 1800, "kindercare": 1000,
               "loblaw": 500, "albertsons": 900, "iga": 350, "meijer": 200, "heb": 250, "sprouts": 350,
               "save-on-foods": 130, "stop-and-shop": 250, "wegmans": 80, "winn-dixie": 160, "hannaford": 130, "ingles": 130,
-              "shoprite": 200, "giant-eagle": 150, "jean-coutu": 300, "saq": 600, "total-wine": 200}
+              "shoprite": 200, "giant-eagle": 150, "jean-coutu": 300, "flo": 4000, "circuit-electrique": 1800, "electrify-america": 700, "electrify-canada": 30,
+              "blink": 2500, "ionna": 100, "rivian": 200, "saq": 600, "total-wine": 200}
 # Brands the default categories need: too few of these stops the build.
 REQUIRED = {"walmart", "walmart-ca", "costco", "target", "trader-joes", "whole-foods", "no-frills", "fortinos"}
 # Every Walmart counts as brand "walmart" in the page; the two spiders are split only by country.
-SAME_AS = {"walmart-ca": "walmart", "bmo-us": "bmo"}
+SAME_AS = {"walmart-ca": "walmart", "bmo-us": "bmo", "electrify-canada": "electrify-america"}
+# Lists with one entry per charger: entries of one network within about 30 m are one station.
+PER_SITE = {"flo", "circuit-electrique", "electrify-america", "blink", "ionna", "rivian"}
 
 
 def fetch(url):
@@ -174,7 +181,7 @@ def main():
     # The same store twice on one list (same brand and name, within about 50 m).
     seen, unique = set(), []
     for row in stores:
-        key = (row[3], row[0].lower(), round(row[1] * 2000), round(row[2] * 2000))
+        key = (row[3], "" if row[3] in PER_SITE else row[0].lower(), round(row[1] * 3000), round(row[2] * 3000))
         if key not in seen:
             seen.add(key)
             unique.append(row)
