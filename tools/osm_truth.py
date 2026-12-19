@@ -5,7 +5,8 @@ OpenStreetMap isn't one of Overture's place sources (Meta, Microsoft, Foursquare
 Places), so where the two agree a place is very likely real, and where OpenStreetMap has a
 place the data lacks, that's a likely gap. tools/coverage.mjs does the comparison.
 
-Run:  python3 tools/osm_truth.py          (writes .cache/osm/<city>.json, reused for 30 days)
+Run:  python3 tools/osm_truth.py          (writes .cache/osm/<city>.json, reused for 30 days;
+      add city names to fetch only those, --force to fetch them again)
 
 Uses the public Overpass API, one query per city with pauses in between, as its usage
 policy asks. Data (c) OpenStreetMap contributors, ODbL.
@@ -74,6 +75,10 @@ KEEP_TAGS = ("name", "amenity", "leisure", "shop", "railway", "public_transport"
              "light_rail", "train", "religion", "access", "school", "isced:level", "disused", "operator")
 
 
+sys.path.insert(0, os.path.dirname(__file__))
+from build_osm_places import bare_import  # noqa: E402
+
+
 def fetch(lat, lng):
     body = urllib.parse.urlencode({"data": QUERY.format(r=RADIUS_M, lat=lat, lng=lng)}).encode()
     req = urllib.request.Request(OVERPASS, data=body, headers={"User-Agent": "house-hunt-accuracy-check"})
@@ -85,6 +90,8 @@ def fetch(lat, lng):
         if "lat" not in c:
             continue
         tags = e.get("tags", {})
+        if bare_import(tags):   # a 2008 GNIS point no one has touched since: often long closed,
+            continue            # and left out of the place layer too
         out.append({"lat": round(c["lat"], 6), "lng": round(c["lon"], 6),
                     "tags": {k: v for k, v in tags.items() if k in KEEP_TAGS}})
     return out
@@ -133,7 +140,7 @@ def main():
         if only and city not in only:
             continue
         path = os.path.join(OUT, f"{city}.json")
-        if os.path.exists(path) and time.time() - os.path.getmtime(path) < 30 * 86400:
+        if os.path.exists(path) and time.time() - os.path.getmtime(path) < 30 * 86400 and "--force" not in sys.argv:
             continue
         for attempt in range(3):
             try:
