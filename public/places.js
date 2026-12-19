@@ -138,9 +138,15 @@ const PlaceData = (() => {
   const GENERIC = new Set(("the of and at de du la le des st saint public school elementary middle high secondary junior " +
     "senior academy library branch community centre center recreation rec sports complex arena mall shopping plaza " +
     "station pharmacy drug store market supermarket food foods park church parish mosque masjid islamic temple mandir " +
-    "gurdwara sahib catholic baptist christian ministries inc ltd bibliotheque biblioteca parc parque centre communautaire loisirs").split(" "));
+    "gurdwara sahib catholic baptist christian ministries inc ltd ecole publique elementaire secondaire bibliotheque biblioteca parc parque centre communautaire loisirs").split(" "));
   const nameWords = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length >= 3 && !GENERIC.has(w));
+  // A school's level words, normalised and sorted: "Prince Arthur Jr High" -> "high junior".
+  const LEVEL = { elementary: "elementary", elementaire: "elementary", elem: "elementary", primary: "elementary", primaire: "elementary",
+    middle: "middle", intermediate: "middle", junior: "junior", jr: "junior", high: "high", secondary: "high", secondaire: "high",
+    senior: "senior", sr: "senior", upper: "upper", lower: "lower", k8: "k8" };
+  const levels = (s) => [...new Set(String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/k-8/g, "k8").split(/[^a-z0-9]+/).map((w) => LEVEL[w]).filter(Boolean))].sort().join(" ");
   const metres = (a, b) => {
     const r = Math.PI / 180, x = (b.lng - a.lng) * r * Math.cos(((a.lat + b.lat) / 2) * r), y = (b.lat - a.lat) * r;
     return Math.hypot(x, y) * 6371000;
@@ -205,8 +211,13 @@ const PlaceData = (() => {
     const contained = (a, b) => a.length > 0 && a.every((w) => b.includes(w));
     const alike = (p, q) => {
       if (metres(p, q) > cat.mergeNear) return false;
+      // Schools: a different level is a different school ("Josiah Quincy Upper" and
+      // "Josiah Quincy Elementary"); a level on one name only could be either.
+      if (cat.mergeLevels && levels(p.name) !== levels(q.name)) return false;
       const a = nameWords(p.name), b = nameWords(q.name);
-      return contained(a, b) || contained(b, a);
+      // Schools need two shared words: "Chicago" alone mustn't join an academy to a university.
+      const enough = (x) => x.length >= (cat.mergeLevels ? 2 : 1);
+      return (enough(a) && contained(a, b)) || (enough(b) && contained(b, a));
     };
     // The entry with the more specific name is kept ("Toronto Public Library - Yorkville
     // Branch" over "Toronto Public Library").

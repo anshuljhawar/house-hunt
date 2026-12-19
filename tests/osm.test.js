@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 
 const files = {
-  "data/places/meta.json": { maxLevel: 0, tiles: ["0_43_-80"], cats: ["library", "community_center", "park"] },
+  "data/places/meta.json": { maxLevel: 0, tiles: ["0_43_-80"], cats: ["library", "school", "park"] },
   "data/places/t/0_43_-80.json": [
     ["Toronto Public Library - Lillian H. Smith", 0, 43.6577, -79.3999, 95],
     ["Stude Park", 2, 43.6600, -79.3900, 90],
@@ -12,6 +12,10 @@ const files = {
     ["Ajax Public Library", 0, 43.9500, -79.0500, 90],
     ["Ajax Public Library - Main Branch", 0, 43.9505, -79.0504, 90],
     ["Ajax Public Library - Pickering Village Branch", 0, 43.9510, -79.0490, 90],
+    ["Josiah Quincy Upper School", 1, 43.8000, -79.2000, 90],
+    ["Josiah Quincy Elementary School", 1, 43.8004, -79.2004, 90],
+    ["North High School", 1, 43.8100, -79.2100, 90],
+    ["Denver North High School", 1, 43.8104, -79.2104, 90],
   ],
   "data/osm/meta.json": { cell: 2, tiles: ["42_-80"], kinds: { library: 3, community_centre: 1 } },
   "data/osm/t/42_-80.json": [
@@ -66,4 +70,10 @@ test("mergeNear: one place under two names is listed once, with the specific nam
   const library = { label: "Library", match: { cats: "^library$" }, mergeNear: 150 };
   const found = await PlaceData.find(library, { lat: 43.95, lng: -79.05 }, 1000);
   assert.deepStrictEqual(found.map((p) => p.name).sort(), ["Ajax Public Library - Main Branch", "Ajax Public Library - Pickering Village Branch"]);
+});
+
+test("schools merge only at the same level, on two shared words", async () => {
+  const schools = { label: "Schools", match: { cats: "^school$" }, mergeNear: 150, mergeLevels: true };
+  const found = await PlaceData.find(schools, { lat: 43.805, lng: -79.205 }, 1500);
+  assert.deepStrictEqual(found.map((p) => p.name).sort(), ["Denver North High School", "Josiah Quincy Elementary School", "Josiah Quincy Upper School", "North High School"]);
 });
