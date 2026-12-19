@@ -75,7 +75,7 @@ const DEFAULT_CATEGORIES = [
   },
   {
     id: "indian-grocery", label: "Indian grocery store", icon: "🥭", color: "#3cb44b",
-    exclude: "west indian|caribbean|african|restaurant|sweets|tandoor|cuisine|kitchen|grill",
+    exclude: "west indian|\\bw indian|caribbean|africa|restaurant|sweets|tandoor|cuisine|kitchen|grill|curry$|vape|mediterranean|minimarket|deli (&|and) grocery|delivery|\\b(corp|corporation)$",
     google: {
       phrase: "Indian grocery store",
       categories: "grocery|supermarket|food_store|market|convenience_store|wholesaler",
