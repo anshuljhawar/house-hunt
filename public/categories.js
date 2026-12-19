@@ -1,6 +1,7 @@
 // Built-in categories and the ready-made ones offered under "Add a category".
 // Each category's `match` rules pick places by Overture category and name (see places.js).
-// `source: "plazas"` / `"transit"` use the plaza and transit station files instead.
+// `source: "plazas"` / `"transit"` use the plaza and transit station files instead, and
+// `chains` (brand ids) the chains' own store lists (tools/build_chains.py).
 // `sizeSplit` colours places by footprint (large and small plazas); `kindSplit` colours
 // them by kind (subway, light rail, train).
 // `where` (optional) limits a category to countries or provinces, e.g. ["CA"] or ["CA-ON"];
@@ -28,21 +29,32 @@ const DEFAULT_CATEGORIES = [
     id: "schools", label: "Schools", icon: "🏫", color: "#f9ab00",
     ratings: true,   // add test-result ratings where they are published (see schools.js)
     match: { cats: "^((elementary|high|middle|public|private|montessori|religious|charter)_)?school$" },
+    osm: ["school"], osmWithin: 300, mergeNear: 150, mergeLevels: true, mergeWords: 2,
     // School board offices, unions, early-years centres and the odd jail are filed under schools too.
-    exclude: "public schools$|school district|\\bdistrict\\b|holding cent|detention|correctional|jail|board of education|department of education|central office|school board|board office|\\bboard\\b|educators|federation|trustee|student services|learning centres?|preschool|pre-school|early years|early learning|day ?care|child care|przedszkole|tutoring|kumon|driving|nursing|aquatics|swim|ymca|spirit of math|prep cent|medix|career|college of|dance|music",
+    exclude: "public schools$|school district|\\bdistrict\\b|holding cent|detention|correctional|jail|board of education|department of education|central office|school board|board office|\\bboard\\b|educators|federation|trustee|student services|learning centres?|preschool|pre-school|early years|early learning|day ?care|child care|przedszkole|tutoring|kumon|driving|nursing|aquatics|swim|ymca|spirit of math|prep cent|medix|career|college of|dance|music|parents of|\\bpt[ao]\\b|booster|alumni|students in recovery|school of (business|law|international|public (policy|health|affairs)|nursing|medicine|management|engineering|social work|dentistry|pharmacy|journalism|architecture|graduate)|commission scolaire|traffic school|admissions|outreach program|art of problem solving|aops",
   },
   {
     id: "walmart", label: "Walmart", icon: "🛒", color: "#4363d8",
-    match: { cats: "superstore|department_store|discount_store|grocery_store|warehouse_club_store|supermarket", name: "walmart" },
-    exclude: "pharmacy|photo|vision|optical|auto|tire|garden|portrait|money|pickup|connection",
+    // From Walmart's own store list: the open data also has pickup lockers, offices and closed stores.
+    // Tried filling the list's few gaps from the open data: it brought back closed stores
+    // (Chicago's, downtown Houston's) and cost more precision than it gained.
+    chains: ["walmart"],
   },
   {
     id: "community", label: "Community centre", icon: "🏛️", color: "#911eb4",
-    exclude: "\\bschool\\b|church|cares\\b",
+    osm: ["community_centre"], mergeNear: 150,
+    exclude: "\\bschool\\b|church|[ée]glise|jardins? communautaire|cares\\b|masjid|mosque|chabad|synagogue|\\btemple\\b|gurdwara|child ?care|day ?care|garderie|wealth|insurance|realty|health cent|rescue mission|john howard|parish|employment|training|\\btrail\\b|garage|parking|\\bstation\\b|market|movie|caf[ée]|energy services|kitchen|hostel|development cent|suspension|teen ?zone|^gym\\b|student association|autism|wholeness|ventureclub",
     google: { phrase: "community centre", categories: "community_center|sports_complex|recreation", name: "community cent|recreation|rec cent" },
     match: [
-      { cats: "^community_center$" },
-      { cats: "^(sports_and_recreation|sport_or_fitness_facility|recreation_center)$", name: "community|recreation|rec(\\.|reation)? cent|ymca|leisure" },
+      // Overture files odd things here ("Zulu Time Aircraft Services", "Soul Mate"); the name has to sound like one.
+      { cats: "^community_center$", name: "communit|cent(re|er)|recreation|\\brec\\b|ymca|ywca|\\bhall\\b|club|associat|loisirs|communautaire|maison|neighbou?rhood|house|league|civic|senior|youth|cultur|arena|pavilion|lodge|legion|vfw|aquatic|leisure|gym|field ?house|multicultural|friendship|hub\\b|\\bpatro\\b|\\bctr\\b|\\bcomm\\b|\\by\\b|commonpoint|bakerripley|casa d|scadding" },
+      { cats: "^(sports_and_recreation|sport_or_fitness_facility|recreation_center)$", name: "community|recreation|rec(\\.|reation)? cent|ymca|leisure|loisirs|communautaire" },
+      // Named as one but filed elsewhere (event venue, social service, gym): "Centre communautaire
+      // Monseigneur-Marcoux", "Centre de loisirs St-Esprit", "Settegast Community Center".
+      {
+        name: "\\b(community|recreation|civic|seniors'?|leisure) (centre|center)\\b|\\b(centre|center) (communautaire|de loisirs|r[ée]cr[ée]atif|culturel et communautaire)\\b|^loisirs\\b|\\bymca\\b",
+        excludeCats: "place_of_worship|church|school|store|shop|restaurant|garden|real_estate|apartment|lawyer|medical|clinic|dentist|bank|insurance",
+      },
     ],
   },
   {
@@ -58,7 +70,8 @@ const DEFAULT_CATEGORIES = [
     google: { phrase: "shopping mall", categories: "shopping_mall", name: "mall|centre|center|outlet", exclude: "terminal|station|parking" },
     // Shops and offices inside malls are often filed as "shopping_mall"; keep names that sound like one.
     match: { cats: "^shopping_mall$", name: PLAZA_WORDS },
-    exclude: "terminal|station|parking|dental|clinic|medical|office|inc\\b|ltd\\b",
+    osm: ["mall"], osmWithin: 500,
+    exclude: "terminal|station|parking|dental|clinic|medical|office|inc\\b|ltd\\b|business improvement|\\bbid\\b|video|jewel|garment|design (living )?cent|home and design|^td centre|silver city",
   },
   {
     id: "indian-grocery", label: "Indian grocery store", icon: "🥭", color: "#3cb44b",
@@ -77,6 +90,8 @@ const DEFAULT_CATEGORIES = [
   },
   {
     id: "temple", label: "Temple", icon: "🛕", color: "#e6194b",
+    osm: ["worship_hindu", "worship_jain"],
+    exclude: "church|chapel|yeshiva|synagogue|masjid|mosque|gurdwara|\\bjesus\\b|christ\\b|buddhist",
     google: { phrase: "Hindu temple", categories: "hindu_temple|place_of_worship" },
     match: [
       { cats: "^(hindu|jain)_place_of_worship$" },
@@ -98,14 +113,15 @@ const DEFAULT_CATEGORIES = [
   {
     id: "grocery-chains", label: "Costco, FreshCo, No Frills, Fortinos", icon: "🧺", color: "#f032e6",
     where: ["CA"],
-    exclude: "tire|gas|fuel|pharmacy|optical|liquor|car wash|photo|hearing|business cent|\\bat (fortinos|no frills|freshco|costco)|pane fresco|bakery",
-    match: { cats: "grocery_store|supermarket|warehouse_club_store|warehouse|superstore|discount_store|wholesale", name: "costco|fresh ?co|no ?frills|fortinos" },
+    // Costco, No Frills and Fortinos from their store lists; FreshCo has none, so it comes from the open data.
+    chains: ["costco", "no-frills", "fortinos"],
+    exclude: "tire|gas|fuel|pharmacy|optical|liquor|car wash|photo|hearing|business cent|\\bat freshco|pane fresco|bakery",
+    match: { cats: "grocery_store|supermarket|warehouse_club_store|warehouse|superstore|discount_store|wholesale", name: "fresh ?co" },
   },
   {
     id: "grocery-chains-us", label: "Costco, Target, Trader Joe's, Whole Foods", icon: "🧺", color: "#f032e6",
     where: ["US"],
-    exclude: "tire|gas|fuel|pharmacy|optical|liquor|car wash|photo|hearing|business cent|\\bat (costco|target|whole foods)|bakery|starbucks|cvs|parking",
-    match: { cats: "grocery_store|supermarket|warehouse_club_store|warehouse|superstore|discount_store|department_store|wholesale|health_market|organic", name: "costco|\\btarget\\b|trader joe|whole foods" },
+    chains: ["costco", "target", "trader-joes", "whole-foods"],
   },
 ];
 
@@ -136,12 +152,20 @@ const worship = (faith) => ({ cats: `^${faith}_place_of_worship$` });
 const CATEGORY_PRESETS = [
   { label: "Hospital", icon: "🏥", match: { cats: "^(hospital|emergency_department)$", name: "hospital|health sciences|emergency|medical cent(re|er)" } },
   { label: "Walk-in clinic / doctor", icon: "🩺", match: { cats: "^(walk_in_clinic|doctors_office|primary_care_or_general_clinic|medical_center|public_health_clinic|pediatric_clinic)$" } },
-  { label: "Pharmacy", icon: "💊", match: { cats: "^pharmacy$" } },
+  { label: "Pharmacy", icon: "💊", osm: ["pharmacy"], match: { cats: "^(pharmacy|drugstore)$" }, exclude: "group of companies|nuclear medicine|aesthetic|insulin|wholesale|distribut|warehouse|oportun|cannabis|tokyo smoke|pharmaceutical sciences|pharmacy systems|\\bschool of pharmacy\\b" },
   { label: "Dentist", icon: "🦷", match: { cats: "^(dental_clinic|general_dentistry|pediatric_dentistry|cosmetic_dentistry)$" } },
   { label: "Daycare", icon: "🧸", match: { cats: "^(child_care_and_day_care|day_care_preschool|preschool)$" } },
-  { label: "Library", icon: "📚", match: { cats: "^library$" } },
+  // Overture's library category also holds firms' and agencies' in-house collections
+  // ("Holland & Knight"), so its entries must be named as libraries; OpenStreetMap
+  // supplies the public libraries Overture lacks. Not university, law, hospital or
+  // museum collections, or book-swap boxes.
+  {
+    label: "Library", icon: "📚", osm: ["library"], mergeNear: 150,
+    match: { cats: "^library$", name: "librar|biblioth[eè]que|biblioteca|\\bbranch\\b|\\bbpl\\b|\\btpl\\b|\\bepl\\b|\\bcpl\\b|idea store|learning centre" },
+    exclude: "universit|\\bcollege (library|$)|\\bcollege$|community college|\\blaw\\b|legal|lawyers|hospital|medical|health|clinical|museum|seminary|archives?\\b|institute|research|faculty|department|astronomy|zine|little (free )?library|free library|bookcase|book (box|exchange)|massey|innis|uhn\\b|\\bllp\\b|friends\\b|counsel|internal revenue|ophthalm|\\bfans\\b|engineer|company|\\bcorp|\\binc\\b|\\bltd\\b|foundation|theolog|divinity|special collections|resource (center|centre|library)|learning (center|centre|commons)|media cent|school library|high school|corrections|\\bepa\\b|state library of|government|interior library|storage annex|patient|association for|library systems?\\b|division library|legislative|reference library|society library|\\bmd library|earth resources",
+  },
   { label: "University / college", icon: "🎓", match: { cats: "^college_university$" } },
-  { label: "Park", icon: "🌳", match: { cats: "^(park|national_park|state_park|provincial_park)$" } },
+  { label: "Park", icon: "🌳", osm: ["park"], osmWithin: 400, exclude: "^courtyard\\b|parking|\\bpool$", match: { cats: "^(park|national_park|state_park|provincial_park)$" } },
   { label: "Playground", icon: "🛝", match: { cats: "^playground$" } },
   { label: "Dog park", icon: "🐕", match: { cats: "^dog_park$" } },
   { label: "Gym", icon: "🏋️", match: { cats: "^gym$" } },
@@ -150,8 +174,8 @@ const CATEGORY_PRESETS = [
   { label: "Restaurant", icon: "🍽️", match: { cats: "restaurant$" } },
   { label: "Cafe", icon: "☕", match: { cats: "^(cafe|coffee_shop)$" } },
   { label: "Tim Hortons", icon: "🍩", match: { name: "tim hortons" } },
-  { label: "Supermarket", icon: "🛒", match: { cats: "^(grocery_store|supermarket)$" } },
-  { label: "Costco", icon: "📦", match: { cats: "warehouse|wholesale|superstore", name: "costco" }, exclude: "tire|gas|fuel|pharmacy|optical|liquor|hearing|photo" },
+  { label: "Supermarket", icon: "🛒", osm: ["supermarket"], exclude: "mini ?(mart|market)|\\bdeli\\b|convenience|variety|tuck shop|snack|catering|restaurant|sushi|coffee|\\bcaf[eé]\\b|grill|importers?\\b|pharmac|wholesale|distribut|\\bbar\\b|bakery|butcher|liquor", match: { cats: "^(grocery_store|supermarket)$" } },
+  { label: "Costco", icon: "📦", chains: ["costco"] },
   { label: "Liquor store (LCBO)", icon: "🍷", match: { cats: "^(liquor_store|beer_wine_spirits_store)$" } },
   { label: "Gas station", icon: "⛽", match: { cats: "^(gas_station|fueling_station|truck_gas_station)$" } },
   { label: "EV charging", icon: "🔌", match: { cats: "^ev_charging_station$" } },
@@ -161,9 +185,9 @@ const CATEGORY_PRESETS = [
   { label: "Train station", icon: "🚉", match: { cats: "^(train_station|light_rail_and_subway_station|metro_station)$" } },
   { label: "Police station", icon: "👮", match: { cats: "^police_station$" } },
   { label: "Fire station", icon: "🚒", match: { cats: "^fire_station$" } },
-  { label: "Gurdwara", icon: "🪯", match: worship("sikh") },
-  { label: "Mosque", icon: "🕌", match: worship("muslim") },
-  { label: "Church", icon: "⛪", match: { cats: "(christian|catholic|baptist|anglican|pentecostal|protestant|orthodox|lutheran|presbyterian|methodist)[a-z_]*_place_of_worship$" } },
+  { label: "Gurdwara", icon: "🪯", osm: ["worship_gurdwara"], match: worship("sikh") },
+  { label: "Mosque", icon: "🕌", osm: ["worship_mosque"], match: worship("muslim") },
+  { label: "Church", icon: "⛪", osm: ["worship_church"], mergeNear: 150, mergeWords: 2, exclude: "\\bradio\\b|parishioners|young adults|youth group|food (pantry|bank)|thrift|\\bmissions\\b|book ?store|day ?care|\\bschool\\b|academy|cemetery|funeral", match: { cats: "(christian|catholic|baptist|anglican|pentecostal|protestant|orthodox|lutheran|presbyterian|methodist)[a-z_]*_place_of_worship$" } },
   { label: "Synagogue", icon: "🕍", match: worship("jewish") },
   { label: "Buddhist temple", icon: "☸️", match: worship("buddhist") },
 ];

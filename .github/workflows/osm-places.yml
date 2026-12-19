@@ -1,0 +1,49 @@
+# Reads OpenStreetMap places (community centres, libraries, schools, places of worship…)
+# from Geofabrik's extract of each state and province into GitHub's cache. Too slow for the
+# deploy (about an hour the first time, 20 minutes after), so it runs on its own every
+# Sunday, before Monday's data rebuild; the deploy only reads the cache
+# (tools/build_osm_places.py --cached-only).
+name: Download OpenStreetMap places
+
+on:
+  schedule:
+    - cron: "0 5 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: osm-places
+  cancel-in-progress: false
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Restore the regions read before
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/osm-regions
+          key: osm-regions-${{ github.run_id }}
+          restore-keys: osm-regions-
+
+      # Missing regions, plus the 16 oldest, so every region is renewed about monthly.
+      - name: Download
+        run: |
+          pip install osmium==4.4.0   # FileProcessor API used by the script
+          python tools/build_osm_places.py --fetch-only --refresh=16
+
+      - name: Keep the regions for the deploy
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/osm-regions
+          key: osm-regions-${{ github.run_id }}

@@ -57,3 +57,16 @@ test("other addresses of the site redirect to the main one, keeping path and que
   assert.strictEqual(go("http://localhost:4317/"), null);
   assert.strictEqual(canonicalRedirect(new URL("https://www.househunt.pro/"), ""), null); // switched off
 });
+
+test("Photon fallback keeps the house number typed and Canada/US only", async () => {
+  const { photonResult } = await import("../worker/index.js");
+  const hall = { geometry: { coordinates: [-73.554, 45.5088] }, properties: { countrycode: "CA", name: "Hôtel de Ville de Montréal", housenumber: "275", street: "Rue Notre-Dame Est", city: "Montréal", state: "Québec", postcode: "H2Y 1G8", country: "Canada" } };
+  const wrongNumber = { ...hall, properties: { ...hall.properties, housenumber: "1275" } };
+  const mexico = { ...hall, properties: { ...hall.properties, countrycode: "MX" } };
+  const r = photonResult("275 Notre-Dame St E, Montreal, QC", [mexico, wrongNumber, hall]);
+  assert.strictEqual(r.lat, 45.5088);
+  assert.strictEqual(r.city, "Montréal");
+  assert.match(r.address, /^Hôtel de Ville de Montréal, 275 Rue Notre-Dame Est, Montréal/);
+  assert.strictEqual(photonResult("275 Notre-Dame St E", [wrongNumber, mexico]), null);
+  assert.strictEqual(photonResult("Montreal", [hall]).lng, -73.554);
+});
