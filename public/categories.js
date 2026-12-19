@@ -29,7 +29,7 @@ const DEFAULT_CATEGORIES = [
     id: "schools", label: "Schools", icon: "🏫", color: "#f9ab00",
     ratings: true,   // add test-result ratings where they are published (see schools.js)
     match: { cats: "^((elementary|high|middle|public|private|montessori|religious|charter)_)?school$" },
-    osm: ["school"], osmWithin: 300, mergeNear: 150, mergeLevels: true,
+    osm: ["school"], osmWithin: 300, mergeNear: 150, mergeLevels: true, mergeWords: 2,
     // School board offices, unions, early-years centres and the odd jail are filed under schools too.
     exclude: "public schools$|school district|\\bdistrict\\b|holding cent|detention|correctional|jail|board of education|department of education|central office|school board|board office|\\bboard\\b|educators|federation|trustee|student services|learning centres?|preschool|pre-school|early years|early learning|day ?care|child care|przedszkole|tutoring|kumon|driving|nursing|aquatics|swim|ymca|spirit of math|prep cent|medix|career|college of|dance|music|parents of|\\bpt[ao]\\b|booster|alumni|students in recovery|school of (business|law|international|public (policy|health|affairs)|nursing|medicine|management|engineering|social work|dentistry|pharmacy|journalism|architecture|graduate)|commission scolaire|traffic school|admissions|outreach program|art of problem solving|aops",
   },
@@ -185,7 +185,7 @@ const CATEGORY_PRESETS = [
   { label: "Fire station", icon: "🚒", match: { cats: "^fire_station$" } },
   { label: "Gurdwara", icon: "🪯", osm: ["worship_gurdwara"], match: worship("sikh") },
   { label: "Mosque", icon: "🕌", osm: ["worship_mosque"], match: worship("muslim") },
-  { label: "Church", icon: "⛪", osm: ["worship_church"], exclude: "\\bradio\\b|food (pantry|bank)|thrift|\\bmissions\\b|book ?store|day ?care|\\bschool\\b|academy|cemetery|funeral", match: { cats: "(christian|catholic|baptist|anglican|pentecostal|protestant|orthodox|lutheran|presbyterian|methodist)[a-z_]*_place_of_worship$" } },
+  { label: "Church", icon: "⛪", osm: ["worship_church"], mergeNear: 150, mergeWords: 2, exclude: "\\bradio\\b|parishioners|young adults|youth group|food (pantry|bank)|thrift|\\bmissions\\b|book ?store|day ?care|\\bschool\\b|academy|cemetery|funeral", match: { cats: "(christian|catholic|baptist|anglican|pentecostal|protestant|orthodox|lutheran|presbyterian|methodist)[a-z_]*_place_of_worship$" } },
   { label: "Synagogue", icon: "🕍", match: worship("jewish") },
   { label: "Buddhist temple", icon: "☸️", match: worship("buddhist") },
 ];

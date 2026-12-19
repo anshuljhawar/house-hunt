@@ -215,8 +215,8 @@ const PlaceData = (() => {
       // "Josiah Quincy Elementary"); a level on one name only could be either.
       if (cat.mergeLevels && levels(p.name) !== levels(q.name)) return false;
       const a = nameWords(p.name), b = nameWords(q.name);
-      // Schools need two shared words: "Chicago" alone mustn't join an academy to a university.
-      const enough = (x) => x.length >= (cat.mergeLevels ? 2 : 1);
+      // `mergeWords`: how many words must match ("Chicago" alone mustn't join an academy to a university).
+      const enough = (x) => x.length >= (cat.mergeWords || 1);
       return (enough(a) && contained(a, b)) || (enough(b) && contained(b, a));
     };
     // The entry with the more specific name is kept ("Toronto Public Library - Yorkville

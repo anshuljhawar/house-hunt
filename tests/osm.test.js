@@ -73,7 +73,7 @@ test("mergeNear: one place under two names is listed once, with the specific nam
 });
 
 test("schools merge only at the same level, on two shared words", async () => {
-  const schools = { label: "Schools", match: { cats: "^school$" }, mergeNear: 150, mergeLevels: true };
+  const schools = { label: "Schools", match: { cats: "^school$" }, mergeNear: 150, mergeLevels: true, mergeWords: 2 };
   const found = await PlaceData.find(schools, { lat: 43.805, lng: -79.205 }, 1500);
   assert.deepStrictEqual(found.map((p) => p.name).sort(), ["Denver North High School", "Josiah Quincy Elementary School", "Josiah Quincy Upper School", "North High School"]);
 });
