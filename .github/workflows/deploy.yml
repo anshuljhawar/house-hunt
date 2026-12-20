@@ -139,6 +139,13 @@ jobs:
           path: ${{ env.DATA_PATHS }}
           key: built-data-v1-${{ hashFiles('tools/*.py') }}-${{ github.run_id }}
 
+      # After the data is cached, so a fix to the rules alone doesn't need a rebuild. When this
+      # fails the site stays as it is. A change that's meant: node tools/release_check.mjs --update
+      - name: Check that no place list got clearly worse
+        run: |
+          node tools/release_check.mjs
+          node tools/accuracy.mjs --check
+
       - name: Deploy to Cloudflare
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
         # The exact version from package.json, so Dependabot updates it and a new release can't slip in.

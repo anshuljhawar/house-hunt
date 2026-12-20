@@ -2,6 +2,7 @@
 //
 //   node tools/accuracy.mjs            summary per area and overall
 //   node tools/accuracy.mjs --wrong    also list each place shown that isn't a real store
+//   node tools/accuracy.mjs --check    fail when a score is below its floor (the deploy runs this)
 //
 // The real locations are in tests/fixtures/chain-stores-truth.json (from Google Maps,
 // see its "source"). For every area it looks at what a search there would list within
@@ -54,6 +55,10 @@ const country = (a) => (a.lat > 42 && a.lng > -124 && !["Seattle", "Boston"].inc
 
 const showWrong = process.argv.includes("--wrong");
 const totals = {};
+// Floors a little under the December 2026 scores (97-99%, malls 60%), so a store opening or
+// closing doesn't block a deploy but a lost source does.
+const low = [];
+const check = (what, score, floor) => { if (!(score >= floor)) low.push(`${what} ${Math.round(100 * score)}%, below ${Math.round(100 * floor)}%`); };
 for (const brand of Object.keys(BRANDS)) {
   let shown = 0, right = 0, real = 0, found = 0, nearestOk = 0;
   const rows = [];
@@ -74,6 +79,9 @@ for (const brand of Object.keys(BRANDS)) {
   }
   const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : "n/a");
   totals[brand] = { precision: pct(right, shown), recall: pct(found, real), nearest: `${nearestOk}/${truth.areas.length}` };
+  check(`${brand} precision`, right / shown, 0.93);
+  check(`${brand} recall`, found / real, 0.92);
+  check(`${brand} nearest`, nearestOk / truth.areas.length, 0.9);
   console.log(`${brand}: precision ${totals[brand].precision} (${right}/${shown})  recall ${totals[brand].recall} (${found}/${real})  nearest right ${totals[brand].nearest}`);
   console.log(rows.join("\n"));
 }
@@ -106,3 +114,5 @@ for (const area of truth.areas.filter((a) => a.malls)) {
 }
 console.log(`malls: verified ${Math.round((100 * mOk) / mShown)}% (${mOk}/${mShown}), Google's found ${Math.round((100 * gFound) / gN)}% (${gFound}/${gN})`);
 console.log(mRows.join("\n"));
+check("malls found", gFound / gN, 0.52);
+if (process.argv.includes("--check") && low.length) { console.error(`\nNot fit to release:\n  ${low.join("\n  ")}`); process.exit(1); }
