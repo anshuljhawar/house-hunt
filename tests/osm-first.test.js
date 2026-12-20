@@ -26,3 +26,15 @@ test("open-data fire stations fill only the gaps in OpenStreetMap's", async () =
   const names = (await PlaceData.find(cat, home, 5000)).map((p) => p.name).sort();
   assert.deepStrictEqual(names, ["Plano Fire Station 3", "Plano Fire-Rescue Station 1"]);
 });
+
+test("police stations use osmFirst and drop offices and labs", () => {
+  const PlaceData = require("../public/places.js");
+  const police = CATEGORY_PRESETS.find((c) => c.label === "Police station");
+  assert.ok(police.osmFirst && !police.osmOnly);
+  const ok = (name) => PlaceData._test.matches(police, { name, cat: "police_station" }) && !new RegExp(police.exclude, "i").test(name);
+  assert.ok(ok("Chicago Police Department 12th District"));
+  assert.ok(ok("Collin County Constable Precinct 3"));
+  assert.ok(!ok("Denver Crime Laboratory"));
+  assert.ok(!ok("CK Law Firm"));
+  assert.ok(!ok("Sayres And Associates"));
+});
