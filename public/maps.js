@@ -17,6 +17,7 @@
 //   onView(fn)   calls fn after every zoom or pan;  zoom() -> current zoom level
 //   onZoom(fn)   calls fn as soon as the zoom level changes (Google's onView waits for its tiles)
 //   fitPoints(positions), zoomTo(pos, zoom), showStart() (back to Canada and the US)
+//   zoomIn(positions)  like fitPoints, but at most ZOOM_IN_MAX levels closer, so the map glides
 //   panTo(pos), closePopup(), kind
 
 const MapKit = (() => {
@@ -79,6 +80,12 @@ const MapKit = (() => {
       setTimeout(() => { if (id !== job) return; job++; setPos(to); if (done) done(); }, GLIDE_MS + 30);
     };
   }
+
+  // Clicking a bubble zooms in on its pins. Two pins can be almost on the same spot, and
+  // fitting the map to them would jump five or more levels at once, which looks like
+  // a jolt. So one click goes at most this many levels closer, and never past FIT_MAX.
+  const ZOOM_IN_MAX = 3;
+  const FIT_MAX = 18;
 
   // Leaflet: CSS on the pin's own element. Returns show(on) for a Leaflet layer.
   function leafletFader(layer, map) {
@@ -170,7 +177,8 @@ const MapKit = (() => {
       onView: (fn) => map.on("zoomend moveend", fn),
       onZoom: (fn) => map.on("zoomend", fn),
       zoom: () => map.getZoom(),
-      fitPoints: (points) => map.fitBounds(L.latLngBounds(points).pad(0.25), { maxZoom: 18 }),
+      fitPoints: (points) => map.fitBounds(L.latLngBounds(points).pad(0.25), { maxZoom: FIT_MAX }),
+      zoomIn: (points) => map.fitBounds(L.latLngBounds(points).pad(0.25), { maxZoom: Math.min(FIT_MAX, map.getZoom() + ZOOM_IN_MAX) }),
       zoomTo: (pos, zoom) => map.setView(pos, Math.max(zoom, map.getZoom())),
       showStart: () => map.setView([START.lat, START.lng], START.zoom),
       panTo: (pos) => map.panTo(pos),
@@ -394,7 +402,25 @@ const MapKit = (() => {
         const bounds = new g.LatLngBounds();
         points.forEach((p) => bounds.extend(p));
         map.fitBounds(bounds, 80);
-        g.event.addListenerOnce(map, "idle", () => { if (map.getZoom() > 18) map.setZoom(18); });
+        g.event.addListenerOnce(map, "idle", () => { if (map.getZoom() > FIT_MAX) map.setZoom(FIT_MAX); });
+      },
+      // fitBounds has no zoom limit here, so the limit is set by the area: never smaller
+      // than what the map would show (inside the padding) at the closest zoom allowed.
+      zoomIn(points) {
+        const PAD = 80;
+        const bounds = new g.LatLngBounds();
+        points.forEach((p) => bounds.extend(p));
+        const view = map.getBounds();
+        if (view) {
+          const levels = Math.max(0, Math.min(ZOOM_IN_MAX, FIT_MAX - map.getZoom()));
+          const share = 0.98 / 2 ** levels;   // a little under, so rounding doesn't cost a level
+          const span = view.toSpan(), c = bounds.getCenter();
+          const lat = span.lat() * share * Math.max(0.1, 1 - 2 * PAD / el.clientHeight) / 2;
+          const lng = span.lng() * share * Math.max(0.1, 1 - 2 * PAD / el.clientWidth) / 2;
+          bounds.extend({ lat: c.lat() - lat, lng: c.lng() - lng });
+          bounds.extend({ lat: c.lat() + lat, lng: c.lng() + lng });
+        }
+        map.fitBounds(bounds, PAD);
       },
       zoomTo(pos, zoom) { map.setCenter(pos); if (map.getZoom() < zoom) map.setZoom(zoom); },
       showStart() { map.setCenter({ lat: START.lat, lng: START.lng }); map.setZoom(START.zoom); },
