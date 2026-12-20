@@ -62,7 +62,8 @@ MIN_PLAZA_M2 = 15000  # unnamed retail areas smaller than this are left out
 KEEP_GROUPS = ("shopping", "health_care", "food_and_drink", "travel_and_transportation",
                "cultural_and_historic", "sports_and_recreation", "community_and_government",
                "education", "arts_and_entertainment", "geographic_entities")
-KEEP_CATEGORIES = ("bank", "bank_or_credit_union", "child_care_and_day_care", "day_care_preschool", "post_office")
+KEEP_CATEGORIES = ("bank", "bank_or_credit_union", "child_care_and_day_care", "day_care_preschool", "post_office",
+                   "veterinarian", "animal_hospital", "emergency_pet_hospital")
 
 
 def fetch(url):

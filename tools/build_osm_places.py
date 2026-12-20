@@ -160,7 +160,7 @@ def extract_url(code):
 # golf courses, playgrounds, dog parks, bus stations).
 # Until a region has been, the build reads its older copy.
 CACHE_VERSION = 6   # 3: charging stations; 4: banks, gas stations, gyms; 5: clinics, doctors, dentists, childcare, edit dates;
-#                     6: playgrounds and dog parks without a name; pools, ice rinks, vets (not used yet)
+#                     6: playgrounds and dog parks without a name; vets; pools and ice rinks (not used yet)
 
 
 # Businesses that close or move while their OpenStreetMap entry stays. Their rows in the cache
@@ -169,9 +169,10 @@ CACHE_VERSION = 6   # 3: charging stations; 4: banks, gas stations, gyms; 5: cli
 # OpenStreetMap had and that were edited since mid-2024, Google Maps showed 13 of 13 banks and
 # 12 of 16 daycares at the spot; of those not touched since 2021, 3 of 7 (December 2026).
 # Clinics and doctors are mostly specialists; the clinic list keeps those named like a clinic.
-# HELD ones stay out: too many gyms are gone even so (4 of 7 there), and few dentists are missing.
-RECENT = {"bank", "childcare", "clinic", "doctors"}
-HELD = {"fitness_centre", "dentist", "pool", "ice_rink", "veterinary"}
+# HELD ones stay out: too many gyms are gone even so (4 of 7 there), few dentists are missing, and
+# most recreation centres' pools and rinks have no name (Brampton: 2 of Google's 27 pools).
+RECENT = {"bank", "childcare", "clinic", "doctors", "veterinary"}
+HELD = {"fitness_centre", "dentist", "pool", "ice_rink"}
 RECENT_DAYS = 730
 
 
