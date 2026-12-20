@@ -36,6 +36,7 @@ jobs:
         public/data/plazas
         public/data/chains
         public/data/osm
+        public/data/registers
         public/data/plazas-odbl.json
         public/data/go-stations.json
         public/data/transit
@@ -100,6 +101,11 @@ jobs:
       - name: Build OpenStreetMap places (fills gaps in the Overture places)
         if: steps.plan.outputs.rebuild == 'true'
         run: python tools/build_osm_places.py --cached-only
+
+      # After the Overture places: a licence whose address isn't found is looked up there by name.
+      - name: Build licensed daycares (provincial registers)
+        if: steps.plan.outputs.rebuild == 'true'
+        run: python tools/build_registers.py
 
       - name: Build transit stations (agency timetables via the Mobility Database)
         if: steps.plan.outputs.rebuild == 'true'

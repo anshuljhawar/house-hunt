@@ -28,7 +28,9 @@ jobs:
 
       # Includes tests/tool-pages.test.mjs, which fails if the /tools/ pages are out of date.
       - name: Run tests
-        run: node --test tests/*.test.*
+        run: |
+          node --test tests/*.test.*
+          python3 tests/test_registers.py
 
       # The data main last built (a pull request can read main's cache), to see what a rule
       # change does to the lists before it's merged. Paths as in deploy.yml.
@@ -41,6 +43,7 @@ jobs:
             public/data/plazas
             public/data/chains
             public/data/osm
+            public/data/registers
             public/data/plazas-odbl.json
             public/data/go-stations.json
             public/data/transit
