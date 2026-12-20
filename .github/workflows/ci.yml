@@ -31,6 +31,7 @@ jobs:
         run: |
           node --test tests/*.test.*
           python3 tests/test_registers.py
+          python3 tests/test_osm_names.py
 
       # The data main last built (a pull request can read main's cache), to see what a rule
       # change does to the lists before it's merged. Paths as in deploy.yml.
