@@ -188,7 +188,43 @@ export async function extract(root) {
 
   const built = readJson("data/places/meta.json").built || null;
   const onYear = (sMeta.sources.ON || {}).year || "";
-  return { dataBuilt: built, onYear, schools, boards, zones, nearby, commute, go };
+  return { dataBuilt: built, onYear, schools, boards, zones, nearby, commute, go, houseAge: extractHouseAge(root) };
+}
+
+// Cities for the house age page: homes within 5 km of each downtown, from the finest hexagons.
+export const AGE_CITIES = [
+  ["Toronto", 43.6532, -79.3832], ["Mississauga", 43.589, -79.644], ["Brampton", 43.7315, -79.7624], ["Markham", 43.8561, -79.337],
+  ["Vaughan", 43.8372, -79.5083], ["Oakville", 43.4675, -79.6877], ["Milton", 43.5183, -79.8774], ["Hamilton", 43.2557, -79.8711],
+  ["Ottawa", 45.4215, -75.6972], ["Kitchener", 43.4516, -80.4925], ["London", 42.9849, -81.2453], ["Windsor", 42.3149, -83.0364],
+  ["Barrie", 44.3894, -79.6903], ["Oshawa", 43.8971, -78.8658], ["Guelph", 43.5448, -80.2482], ["Kingston", 44.2312, -76.486],
+];
+// The static figure: the Toronto area in the middle-sized hexagons.
+const AGE_FIG_BOX = { south: 43.36, north: 44.02, west: -80.08, east: -78.98 };
+
+export function extractHouseAge(root) {
+  const dir = join(root, "public/data/house-age");
+  if (!existsSync(join(dir, "meta.json"))) throw new Error("public/data/house-age is missing: run python3 tools/build_house_age.py");
+  const require = createRequire(import.meta.url);
+  const H = require(join(root, "public/tools/house-age.js"));
+  const meta = JSON.parse(readFileSync(join(dir, "meta.json"), "utf8"));
+  const level = (i) => JSON.parse(readFileSync(join(dir, meta.levels[i].file), "utf8"));
+  const fine = level(meta.levels.length - 1);
+  const cells = fine.cells.map(([q, r, ...n]) => {
+    const [lat, lng] = H.toLatLng(...H.hexCentre(q, r, fine.size));
+    return { lat, lng, n };
+  });
+  const cities = AGE_CITIES.map(([name, lat, lng]) => {
+    const n = new Array(H.PERIODS.length).fill(0);
+    for (const c of cells) if (km({ lat, lng }, c) <= 5) c.n.forEach((v, k) => { n[k] += v; });
+    return { name, lat, lng, counts: n };
+  });
+  const mid = level(1);
+  const figCells = [];
+  for (const [q, r, ...n] of mid.cells) {
+    const [lat, lng] = H.toLatLng(...H.hexCentre(q, r, mid.size));
+    if (lat >= AGE_FIG_BOX.south && lat <= AGE_FIG_BOX.north && lng >= AGE_FIG_BOX.west && lng <= AGE_FIG_BOX.east) figCells.push([q, r, H.medianYear(n)]);
+  }
+  return { census: meta.census, levels: meta.levels.map((l) => l.km), ontario: meta.ontario, cities, fig: { size: mid.size, box: AGE_FIG_BOX, cells: figCells } };
 }
 
 // Ontario's biggest school boards, as the ministry file names them.

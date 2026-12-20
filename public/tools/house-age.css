@@ -1,0 +1,82 @@
+/* House age map (/tools/house-age-map/): a full-screen hexagon map under the top bar, with the
+   title, city buttons and details panel floating on it, and the article below. */
+
+/* The map fills the screen under the 61px top bar, leaving a strip of the article showing. */
+.fullmap { position: relative; padding-bottom: 44px; border-bottom: 1px solid var(--rule); background: var(--paper); }
+.age-stage { position: relative; height: calc(100vh - 61px - 44px); height: calc(100svh - 61px - 44px); min-height: 420px; }
+.age-map { position: absolute; inset: 0; background: #eef0ec; overflow: hidden; }
+.age-map > .fig { width: 100%; height: 100%; border-radius: 0; }
+.age-map.leaflet-container { font: 13px/1.4 var(--sans); }
+.age-tiles { filter: grayscale(1) contrast(.85) brightness(1.06); }
+
+.age-label { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none;
+  color: var(--ink); text-shadow: 0 0 3px rgba(255, 253, 248, .9); }
+.age-label span { display: contents; }
+.age-label b { font: 700 13px/1 var(--mono); }
+.age-label small { font: 10px/1.2 var(--mono); opacity: .8; }
+.age-label.compact b { font-size: 11px; }
+.age-label.compact small { display: none; }
+.age-label.on-dark { color: #fff; text-shadow: 0 0 3px rgba(30, 10, 20, .8); }
+
+/* Floating cards */
+.age-card { position: absolute; z-index: 800; background: rgba(255, 253, 248, .96); border: 1px solid var(--rule); border-radius: 14px;
+  box-shadow: 0 12px 28px -16px rgba(22, 35, 29, .5); }
+.age-head { top: 14px; left: 14px; max-width: min(460px, calc(100% - 340px)); padding: 12px 14px; }
+.age-head h1 { font: 700 21px/1.15 var(--serif); letter-spacing: -.01em; margin: 0 0 10px; }
+.age-head h1 em { font-style: italic; font-weight: 400; color: var(--ink-2); }
+.age-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.age-cities { display: contents; }
+.age-cities button, .age-locate { font: 600 12px/1 var(--sans); padding: 6px 10px; border-radius: 999px; border: 1px solid var(--rule);
+  background: var(--card); color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.age-cities button:hover, .age-locate:hover { border-color: var(--ink); color: var(--ink); }
+.age-locate { border-style: dashed; }
+
+.age-panel { top: 14px; right: 14px; width: 290px; max-height: calc(100% - 28px); overflow: auto; padding: 12px 14px; font-size: 13px; }
+.age-panel p { margin: 0; }
+.ap-what { font: 600 11px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+.ap-legend { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px dashed var(--rule); }
+.age-ramp { list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 0; margin: 6px 0 0; }
+.age-ramp i { display: block; height: 10px; }
+.age-ramp li:first-child i { border-radius: 5px 0 0 5px; }
+.age-ramp li:last-child i { border-radius: 0 5px 5px 0; }
+.age-ramp span { display: block; font: 10.5px/1.2 var(--mono); color: var(--ink-2); margin-top: 3px; text-align: center; white-space: nowrap; }
+.ap-year { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 6px 0 2px !important; }
+.ap-year i { width: 12px; height: 12px; border-radius: 3px; align-self: center; }
+.ap-year b { font: 700 26px/1.1 var(--serif); }
+.ap-year span { flex-basis: 100%; color: var(--ink-2); }
+.ap-homes { color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ap-toggle { display: none; font: 600 12px/1 var(--sans); padding: 5px 9px; border-radius: 999px; border: 1px solid var(--rule); background: var(--card); color: var(--ink-2); cursor: pointer; }
+.ap-less { display: none; }
+.ap-bars { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font: 11.5px/1.2 var(--mono); }
+.ap-bars th { text-align: left; font-weight: 400; color: var(--ink-2); padding: 2px 6px 2px 0; white-space: nowrap; }
+.ap-bars td { padding: 2px 0; }
+.ap-bars td.num { text-align: right; width: 3em; color: var(--ink); }
+.ap-bar { display: block; height: 7px; border-radius: 4px; background: var(--grid); overflow: hidden; min-width: 50px; }
+.ap-bar i { display: block; height: 100%; border-radius: 4px; background: var(--ink-2); }
+.ap-hint { color: var(--muted); font-size: 12px; margin-top: 6px !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* The strip under the map that leads to the article. */
+.age-more { position: absolute; left: 50%; bottom: -44px; transform: translateX(-50%); height: 44px; display: flex; align-items: center; gap: 6px;
+  font: 600 13px/1 var(--sans); color: var(--ink-2); text-decoration: none; white-space: nowrap; }
+.age-more:hover { color: var(--ink); }
+.hero-solo .wrap { grid-template-columns: minmax(0, 1fr); }
+.hero-solo .hero-text { max-width: 780px; }
+.hero-solo .caption { margin: 0 0 24px; }
+
+@media (max-width: 860px) {
+  .age-head { left: 8px; right: 8px; top: 8px; max-width: none; padding: 10px 10px 8px; }
+  .age-head h1 { font-size: 16px; margin-bottom: 8px; }
+  .age-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -10px; padding: 0 10px 2px; }
+  .age-tools::-webkit-scrollbar { display: none; }
+  .age-panel { top: auto; bottom: 26px; left: 8px; right: 56px; width: auto; max-height: 55%; padding: 10px 12px; }
+  .age-map .leaflet-control-attribution { font-size: 10px; white-space: nowrap; max-width: 100vw; overflow: hidden; text-overflow: ellipsis; }
+  .ap-legend { padding-bottom: 8px; margin-bottom: 8px; }
+  .ap-year { margin: 2px 0 0 !important; }
+  .ap-year b { font-size: 22px; }
+  .ap-year span { flex-basis: auto; }
+  .ap-toggle { display: inline-block; }
+  .age-panel:not(.open) .ap-bars, .age-panel:not(.open) .ap-hint { display: none; }
+  .age-panel.open .ap-more { display: none; }
+  .age-panel.open .ap-less { display: inline; }
+}

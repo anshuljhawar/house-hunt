@@ -16,17 +16,18 @@ The primary map lookup for exploring neighbourhoods, commutes, and nearby servic
 
 ## House Hunting Tools
 
-All 6 free house hunting tools for checking commute times, transit lines, neighbourhoods, and checklists, starting with the tools hub.
+All 7 free house hunting tools for checking commute times, transit lines, neighbourhoods, and checklists, starting with the tools hub.
 
 - [Free house hunting tools for Canada and the US](https://househunt.pro/tools): Directory of free tools for checking school zones, commute times, transit stations, and nearby amenities.
 - [What's near this address? Neighbourhood map](https://househunt.pro/tools/whats-nearby): See schools, grocery stores, transit, parks, malls, and places of worship near any address sorted by drive time.
 - [Commute time calculator: drive and transit](https://househunt.pro/tools/commute-time): Compare drive and public transit travel times side by side from any house to work or school in Canada and the US.
 - [GO train map: all GO stations, line by line](https://househunt.pro/tools/go-train-map): Map of every GO and UP Express station line by line from Union, showing schools and shops near each station.
+- [House age map: how old are Ontario's homes?](https://househunt.pro/tools/house-age-map): Hexagon map of Ontario from the 2021 census showing the median year homes were built in every neighbourhood.
 - [House hunting checklist: 23 things to check](https://househunt.pro/tools/house-hunting-checklist): Printable checklist covering neighbourhood checks, home inspection, paperwork, and finances for Canada and the US.
 
 ## School Ratings and Zones
 
-Dedicated tools from the 6 house hunting tools focused on school attendance boundaries and academic scores.
+Dedicated tools from the 7 house hunting tools focused on school attendance boundaries and academic scores.
 
 - [School zone lookup: find a house's zoned schools](https://househunt.pro/tools/school-zone-lookup): Find the elementary, middle, and high schools an address is zoned for with mapped boundaries and school scores.
 - [Ontario school rankings and ratings by address](https://househunt.pro/tools/school-ratings): View Ontario EQAO results by board on a map along with school ratings for BC, Alberta, and the US.
