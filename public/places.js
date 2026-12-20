@@ -270,6 +270,29 @@ const PlaceData = (() => {
     return false;
   }
 
+  // Places of a `tenants` rule's category whose name lacks the rule's words, but which others
+  // are named after: "Sephora Arundel Mills" and "Code Ninjas Arundel Mills" beside "Arundel
+  // Mills". A town's or district's name ("Falcon") is on businesses kilometres around instead.
+  function namedByTenants(cat, pool) {
+    const rules = (Array.isArray(cat.match) ? cat.match : [cat.match]).filter((r) => r && r.tenants);
+    if (!rules.length) return [];
+    const plain = (s) => ` ${String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'’]/g, "").replace(/[^a-z0-9]+/g, " ").trim()} `;
+    return pool.filter((p) => {
+      if (!rules.some((r) => rx(r.cats).test(p.cat)) || matches(cat, p) || (cat.exclude && rx(cat.exclude).test(p.name))) return false;
+      const name = plain(p.name);
+      if (name.length < 7) return false;
+      const near = new Set(), others = [];
+      for (const q of pool) {
+        const d = metres(p, q);
+        if (d > 1000 && d < 8000) others.push(q);
+        if (d > 350) continue;
+        const n = plain(q.name);
+        if (n.includes(name) && !n.startsWith(name)) near.add(n);
+      }
+      return near.size >= 2 && others.filter((q) => plain(q.name).includes(name)).length * 2 <= near.size;
+    });
+  }
+
   // Three or more entries on the very same spot whose names follow one template ("Ogle County
   // Library", "Winnebago County Library", "Lee County Library" all at one downtown Chicago
   // point) are placeholders for places elsewhere, not places there. Shops sharing a mall's
@@ -307,6 +330,7 @@ const PlaceData = (() => {
     const inBox = (p) => Math.abs(p.lat - home.lat) <= dLat && Math.abs(p.lng - home.lng) <= dLng;
     let picked = pool.filter(inBox)
       .filter((p) => (cat.source === "plazas" ? !p.name || !cat.plazaName || rx(cat.plazaName).test(p.name) : cat.source ? true : matches(cat, p)))
+    if (cat.match) picked = picked.concat(namedByTenants(cat, pool).filter(inBox));
     // A store the chain's own list already has (same name word within 400 m) isn't added again.
     picked = withoutCopies(picked, stores);
     picked = withoutStacks(picked);
