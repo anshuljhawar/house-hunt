@@ -16,3 +16,9 @@ test("a lost source, a flood, duplicates, an empty or missing category all fail"
   assert.match(problems(base, { ...base, Gurdwara: { listed: 0, dupes: 0 } })[0], /lists nothing/);
   assert.match(problems(base, { Park: base.Park })[0], /gone/);
 });
+
+test("a change still rolling out may show the old or the new count, nothing else", () => {
+  const rolling = { Playground: { listed: 2000, dupes: 0, before: { listed: 570, dupes: 0 } } };
+  for (const listed of [570, 2000]) assert.deepStrictEqual(problems(rolling, { Playground: { listed, dupes: 0 } }), []);
+  for (const listed of [0, 300, 1000, 4000]) assert.strictEqual(problems(rolling, { Playground: { listed, dupes: 0 } }).length, 1, String(listed));
+});

@@ -3,6 +3,9 @@
 //
 //   node tools/release_check.mjs            compare with tests/fixtures/category-counts.json
 //   node tools/release_check.mjs --update   accept today's counts as the new baseline
+//   node tools/release_check.mjs --update --rolling   same, but for categories that changed a lot
+//       also keep the old count as "before", and accept either: for new data that isn't in the
+//       deploy's cache yet. Run --update again once it's live.
 //
 // Counts what each category lists within 5 km of 12 fixed city centres, with the page's own
 // code and the data files in public/data. It says nothing about whether the places are right;
@@ -19,8 +22,16 @@ const FEWER = 0.8, MORE = 1.35;   // a data refresh moves a category a few perce
 const SMALL = 10;                 // below this many, only reaching zero counts
 const MORE_DUPES = 0.04;          // rise in the share listed twice
 
-// What's wrong with `now` against `base`, both { label: { listed, dupes } }.
+// What's wrong with `now` against `base`, both { label: { listed, dupes } }. A base entry may
+// have a `before`, the counts from before a change that's still rolling out; either will do.
 export function problems(base, now) {
+  return Object.entries(base).flatMap(([label, b]) => {
+    const bad = compare({ [label]: b }, now);
+    return bad.length && b.before && !compare({ [label]: b.before }, now).length ? [] : bad;
+  });
+}
+
+function compare(base, now) {
   const out = [];
   for (const [label, b] of Object.entries(base)) {
     const n = now[label];
@@ -68,6 +79,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const file = path.join(root, "tests/fixtures/category-counts.json");
   const now = await count(root);
   if (process.argv.includes("--update")) {
+    if (process.argv.includes("--rolling")) {
+      for (const [label, { before, ...b }] of Object.entries(JSON.parse(fs.readFileSync(file, "utf8"))))
+        if (now[label] && (compare({ [label]: b }, now).length || compare({ [label]: now[label] }, { [label]: b }).length)) now[label].before = b;
+    }
     fs.writeFileSync(file, `{\n${Object.entries(now).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n")}\n}\n`);
     console.log(`Baseline written: ${Object.keys(now).length} categories.`);
   } else {
