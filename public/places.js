@@ -197,6 +197,21 @@ const PlaceData = (() => {
       placeWords(p.name).some((w) => brandWords.includes(w));
   }
 
+  // Two names for one place: a shared distinctive word ("Mister Pharmacist Pharmacy" and
+  // "MisterPharmacist" run together count too), or nameless/acronym-only names that agree.
+  function sameName(a, b) {
+    const ca = compact(a), cb = compact(b);
+    if (ca && cb && (ca.includes(cb) || cb.includes(ca))) return true;
+    const wa = placeWords(a), wb = placeWords(b);
+    return wa.length > 0 && wa.some((w) => wb.includes(w));
+  }
+  // One name's distinctive words all in the other's.
+  function oneInOther(a, b) {
+    const wa = nameWords(a), wb = nameWords(b);
+    const ca = compact(a), cb = compact(b);
+    return ca.includes(cb) || cb.includes(ca) || (wa.length > 0 && wa.every((w) => wb.includes(w))) || (wb.length > 0 && wb.every((w) => wa.includes(w)));
+  }
+
   // The entries that are copies of a list store. Within 60 m any entry of the brand is; farther
   // out (up to 400 m) each store claims only its nearest one, since downtown a bank's or a
   // drugstore's branches can be a block apart and the list may lack one of them.
@@ -336,18 +351,23 @@ const PlaceData = (() => {
     // `osmPins`: a place both have goes where OpenStreetMap puts it (the open data can be a few
     // hundred metres off: a FreshCo pinned across the road and down the block).
     if (cat.osmPins && osmCands.length) {
-      // Two open-data entries for one OpenStreetMap store become one, under the fuller name.
-      const taken = new Map();
+      // Only an entry named like the OpenStreetMap place moves (a shared name word, or one
+      // name inside the other): a differently named place next door is a neighbour, not a copy.
+      // Two open-data entries for one OpenStreetMap place become one, under the fuller name,
+      // when one name is the other's ("Chalo FreshCo" and "Chalo FreshCo Bramalea and Sandalwood").
+      const named = (p, q) => metres(p, q) <= within && sameName(p.name, q.name);
+      const taken = new Map(), dropped = new Set();
       for (const p of picked) {
         let best = null, bestD = Infinity;
-        for (const q of osmCands) { const d = metres(p, q); if (d < bestD && samePlace(p, q, within)) { best = q; bestD = d; } }
+        for (const q of osmCands) { const d = metres(p, q); if (d < bestD && named(p, q)) { best = q; bestD = d; } }
         if (!best) continue;
         const prev = taken.get(best);
-        if (!prev || nameWords(p.name).length > nameWords(prev.name).length) taken.set(best, p);
+        if (!prev) { taken.set(best, p); continue; }
+        if (!oneInOther(prev.name, p.name) || (cat.mergeLevels && levels(prev.name) !== levels(p.name))) continue;
+        if (nameWords(p.name).length > nameWords(prev.name).length) { dropped.add(prev); taken.set(best, p); } else dropped.add(p);
       }
       const keep = new Map([...taken].map(([q, p]) => [p, q]));
-      const moved = new Set(taken.values());
-      picked = picked.filter((p) => moved.has(p) || !osmCands.some((q) => taken.has(q) && samePlace(p, q, within) && taken.get(q) !== p))
+      picked = picked.filter((p) => !dropped.has(p))
         .map((p) => (keep.has(p) ? { ...p, lat: keep.get(p).lat, lng: keep.get(p).lng } : p));
     }
     let extra = osmCands.filter((p) => !picked.some((q) => samePlace(p, q, within)));

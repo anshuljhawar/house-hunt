@@ -39,8 +39,6 @@ const DEFAULT_CATEGORIES = [
     // Tried filling the list's few gaps from the open data: it brought back closed stores
     // (Chicago's, downtown Houston's) and cost more precision than it gained.
     chains: ["walmart"],
-    // Walmarts are kilometres apart: with none in the circle, the list names the nearest one.
-    nearestWithin: 25000,
   },
   {
     id: "community", label: "Community centre", icon: "🏛️", color: "#911eb4",
