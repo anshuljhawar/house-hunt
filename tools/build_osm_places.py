@@ -53,6 +53,10 @@ REGIONS = [f"US-{s}" for s in US] + [f"CA-{p}" for p in CA]
 KEYS = ("amenity", "shop", "leisure", "railway")
 SPORTS_NAME = re.compile(r"community|recreation|\brec\b|ymca|leisure|aquatic|civic|arena", re.I)
 
+# Filed as fitness centres, but not what someone looking for a gym wants.
+STUDIO = re.compile(r"yoga|pilates|\bbarre?\b|lagree|megaformer|solidcore|karat|martial|ji?u.?jitsu|taekwondo|danc|cycl|\bspin"
+                    r"|climb|boulder|escalade|stretch|therap|wellness", re.I)
+
 RELIGIONS = {"christian": "church", "muslim": "mosque", "sikh": "gurdwara", "hindu": "hindu", "jewish": "synagogue",
              "buddhist": "buddhist", "jain": "jain"}
 
@@ -75,8 +79,15 @@ def kind_of(t):
         return "university" if a == "college" else a
     if a == "community_centre" or (t.get("leisure") == "sports_centre" and SPORTS_NAME.search(t.get("name", ""))):
         return "community_centre"
-    if a == "library":
-        return "library"
+    if a in ("library", "bank", "fuel"):
+        return a
+    # A hotel's, office's or building's own gym isn't one to join.
+    if t.get("leisure") == "fitness_centre" and t.get("access") not in ("customers", "residents", "no", "permit"):
+        return None if STUDIO.search(f"{t.get('sport', '')} {t.get('name', '')}") else "fitness_centre"
+    if a in ("childcare", "kindergarten"):
+        return "childcare"
+    if a in ("clinic", "doctors", "dentist"):
+        return a
     if a == "school":
         return "school"
     if a == "pharmacy":
@@ -133,7 +144,14 @@ def extract_url(code):
 # (2: hospitals, universities, police, fire stations, post offices, cinemas,
 # golf courses, playgrounds, dog parks, bus stations).
 # Until a region has been, the build reads its older copy.
-CACHE_VERSION = 3   # 3: charging stations
+CACHE_VERSION = 5   # 3: charging stations; 4: banks, gas stations, gyms; 5: clinics, doctors, dentists, childcare, edit dates
+
+
+# Read into the cache but left out of the tiles: of 8 banks and 8 gyms only OpenStreetMap had,
+# Google Maps showed 4 and 3 still there (December 2026; gas stations: 8 of 8).
+# The rest are there to be measured. Their rows in the cache carry a fifth field: the day the
+# place was last edited or checked.
+HELD = {"bank", "fitness_centre", "childcare", "clinic", "doctors", "dentist"}
 
 
 def cache_path(code):
@@ -149,6 +167,9 @@ def readable(code):
     return None
 
 
+CHECKED = ("check_date", "survey:date", "check_date:opening_hours")
+
+
 def places_in(pbf):
     """[name, kind, lat, lng] for each named place of a kind we keep: points as they are,
     buildings and park outlines at the middle of their outer edge."""
@@ -162,6 +183,8 @@ def places_in(pbf):
         name = t.get("name", "").strip()
         if not name and t.get("amenity") == "charging_station":   # most are unnamed: "ChargePoint", "Tesla Supercharger"
             name = (t.get("brand") or t.get("network") or t.get("operator") or "EV charging").strip()
+        if not name and t.get("amenity") == "fuel":   # many have only a brand: "Shell", "Petro-Canada"
+            name = (t.get("brand") or t.get("operator") or "").strip()
         kind = name and kind_of(t)
         if not kind or (o.is_node() and bare_import(t)):
             continue
@@ -174,7 +197,10 @@ def places_in(pbf):
             if not pts:
                 continue
             lat, lng = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
-        rows.append([name, kind, round(lat, 5), round(lng, 5)])
+        row = [name, kind, round(lat, 5), round(lng, 5)]
+        if kind in HELD:
+            row.append(max([o.timestamp.strftime("%Y-%m-%d")] + [t[k][:10] for k in CHECKED if re.match(r"20\d\d-", t.get(k, ""))]))
+        rows.append(row)
     return rows
 
 
@@ -270,7 +296,7 @@ def main():
     rows = []
     for code in codes:
         with open(readable(code), encoding="utf-8") as f:
-            rows += json.load(f)
+            rows += [r for r in json.load(f) if r[1] not in HELD]
     rows = dedupe(rows)
     if len(codes) == len(REGIONS) and len(rows) < 400000:   # a full run has about 560,000; far fewer means it broke
         raise SystemExit(f"only {len(rows)} places; not writing")
