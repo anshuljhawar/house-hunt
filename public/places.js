@@ -378,6 +378,14 @@ const PlaceData = (() => {
         ...(p.lines != null ? { lines: p.lines, agencies: p.agencies } : {}) }));
   }
 
+  // After looking past the circle: the places inside it, or with none, only the nearest one,
+  // marked `outside`. The list is sorted or not; each place has its `dist` in metres.
+  function insideOrNearest(list, inCircle) {
+    const inside = list.filter((p) => p.dist <= inCircle);
+    if (inside.length || !list.length) return inside;
+    return [{ ...list.reduce((a, b) => (b.dist < a.dist ? b : a)), outside: true }];
+  }
+
   // Whether the data covers this spot (Canada and the US): true, false, or null if unknown.
   async function covers(home) {
     try {
@@ -391,7 +399,7 @@ const PlaceData = (() => {
     try { const m = await loadMeta(); return { release: m.release, built: m.built }; } catch { return null; }
   }
 
-  return { find, info, covers, _test: { CLOSED, matches, tilesFor, boxAround, cellsFor, samePlace } };
+  return { find, info, covers, insideOrNearest, _test: { CLOSED, matches, tilesFor, boxAround, cellsFor, samePlace } };
 })();
 
 if (typeof module !== "undefined") module.exports = PlaceData;
