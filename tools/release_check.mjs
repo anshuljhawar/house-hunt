@@ -82,6 +82,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (process.argv.includes("--rolling")) {
       for (const [label, { before, ...b }] of Object.entries(JSON.parse(fs.readFileSync(file, "utf8"))))
         if (now[label] && (compare({ [label]: b }, now).length || compare({ [label]: now[label] }, { [label]: b }).length)) now[label].before = b;
+        else if (now[label] && before) now[label].before = before;   // still rolling out
     }
     fs.writeFileSync(file, `{\n${Object.entries(now).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n")}\n}\n`);
     console.log(`Baseline written: ${Object.keys(now).length} categories.`);
