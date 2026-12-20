@@ -75,8 +75,11 @@ def kind_of(t):
         return "university" if a == "college" else a
     if a == "community_centre" or (t.get("leisure") == "sports_centre" and SPORTS_NAME.search(t.get("name", ""))):
         return "community_centre"
-    if a == "library":
-        return "library"
+    if a in ("library", "bank", "fuel"):
+        return a
+    # A hotel's, office's or building's own gym isn't one to join.
+    if t.get("leisure") == "fitness_centre" and t.get("access") not in ("customers", "residents", "no", "permit"):
+        return "fitness_centre"
     if a == "school":
         return "school"
     if a == "pharmacy":
@@ -133,7 +136,12 @@ def extract_url(code):
 # (2: hospitals, universities, police, fire stations, post offices, cinemas,
 # golf courses, playgrounds, dog parks, bus stations).
 # Until a region has been, the build reads its older copy.
-CACHE_VERSION = 3   # 3: charging stations
+CACHE_VERSION = 4   # 3: charging stations; 4: banks, gas stations, gyms
+
+
+# Read into the cache but left out of the tiles: of 8 banks and 8 gyms only OpenStreetMap had,
+# Google Maps showed 4 and 3 still there (December 2026; gas stations: 8 of 8).
+HELD = {"bank", "fitness_centre"}
 
 
 def cache_path(code):
@@ -162,6 +170,8 @@ def places_in(pbf):
         name = t.get("name", "").strip()
         if not name and t.get("amenity") == "charging_station":   # most are unnamed: "ChargePoint", "Tesla Supercharger"
             name = (t.get("brand") or t.get("network") or t.get("operator") or "EV charging").strip()
+        if not name and t.get("amenity") == "fuel":   # many have only a brand: "Shell", "Petro-Canada"
+            name = (t.get("brand") or t.get("operator") or "").strip()
         kind = name and kind_of(t)
         if not kind or (o.is_node() and bare_import(t)):
             continue
@@ -270,7 +280,7 @@ def main():
     rows = []
     for code in codes:
         with open(readable(code), encoding="utf-8") as f:
-            rows += json.load(f)
+            rows += [r for r in json.load(f) if r[1] not in HELD]
     rows = dedupe(rows)
     if len(codes) == len(REGIONS) and len(rows) < 400000:   # a full run has about 560,000; far fewer means it broke
         raise SystemExit(f"only {len(rows)} places; not writing")

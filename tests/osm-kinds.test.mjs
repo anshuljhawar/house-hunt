@@ -19,3 +19,10 @@ test("public services are kept even when tagged private; private parks and schoo
     { amenity: "hospital", disused: "yes" },
   ]), ["hospital", "police", "university", "cinema", null, null, null]);
 });
+
+test("banks, gas stations and gyms are kept; a building's or private gym is not", () => {
+  assert.deepStrictEqual(kinds([
+    { amenity: "bank" }, { amenity: "fuel" }, { leisure: "fitness_centre" },
+    { leisure: "fitness_centre", access: "residents" }, { leisure: "fitness_centre", access: "private" },
+  ]), ["bank", "fuel", "fitness_centre", null, null]);
+});
