@@ -142,7 +142,10 @@ function appliesHere(cat, region) {
 
 // Ready-made categories offered as you type in "Add a category". Each fills in the icon
 // and uses precise rules instead of a loose word search.
-const worship = (faith) => ({ cats: `^${faith}_place_of_worship$` });
+// A faith's places of worship. The open data files many as just a religious organization, or
+// under Christianity (24,000 churches, a third of the mosques); those go by their name.
+const worship = (faith, name) => [{ cats: `^${faith}_place_of_worship$` },
+  { cats: "^(religious_organization|place_of_worship|christian_place_of_worship|social_or_community_service|community_center|social_and_human_service)$", name }];
 const CATEGORY_PRESETS = [
   // OpenStreetMap's hospitals replace the open data's, which lists departments, entrances and closed hospitals.
   { label: "Hospital", icon: "🏥", osm: ["hospital"], osmOnly: true, osmWithin: 400,
@@ -209,7 +212,8 @@ const CATEGORY_PRESETS = [
   { label: "Supermarket", icon: "🛒", osm: ["supermarket"], chains: ["publix", "safeway", "aldi", "no-frills", "fortinos", "whole-foods", "trader-joes", "loblaw", "albertsons", "iga", "meijer",
     "heb", "sprouts", "save-on-foods", "stop-and-shop", "wegmans", "winn-dixie", "hannaford", "ingles", "shoprite", "giant-eagle"], exclude: "damaged freight|coffee|juice bar|fuel|storage cent|storehouse|frito|beef jerky|pension|pick-?up$|\\bsugar\\b|meatball|factory|packag|lettuce|\\beatery\\b|clothing|foundation|association|impex|poultry|carnicer[ií]a|meat shops?|^(?!.*(market|grocer|food|supermarket|mart\\b|fresh|produce|halal|kosher|fruit|store|[ée]picerie|march[ée]|alimentation|bazaa?r|trading|\\bco\\b)).*\\b(inc|ltd|llc|corp|enterprises)\\b\\.?$|kombucha|\\bnuts$|import export|[ée]pices$|\\boli(ve|ves)\\b|tomate|d[öo]ner|\\bjus\\b|juice|boucherie|butcher|fruits au travail|\\blimited$|^entreprises\\b|capital inc|chop suey|\\bsales$|sandwich|\\bwholesaler?s?\\b|lawyers|\\b(llc|corp|corporation)\\b\\.?$|d[ée]panneur|carry ?out|bodega\\b|mushroom|cheese|honey|chocolat|caviar|waffle|burger|cakes?\\b|bakes\\b|\\bsalt\\b|cereals|bitcoin|\\batm\\b|pet suppl|creative|logos|cook'?s supply|edu group|ham and|munchies|spice shop|brewery|tortilleria|\\bnews\\b|labels?\\b|staffing|vaccin|seqirus|akkodis|episcopal|church|kroger co\\b|^\\d+ [nsew]\\.? |gourmet creations|oils? (&|and) vinegar|vom fass|\\bwines?\\b(?!.*(market|grocer))|mini ?(mart|market)|\\bdeli\\b|convenience|variety|tuck shop|snack|catering|restaurant|sushi|coffee|\\bcaf[eé]\\b|grill|importers?\\b|pharmac|wholesale|distribut|\\bbar\\b|bakery|butcher|liquor", match: { cats: "^(grocery_store|supermarket)$", name: GROCERY_NAME } },
   { label: "Costco", icon: "📦", chains: ["costco"], nearestWithin: 40000 },
-  { label: "Liquor store (LCBO)", icon: "🍷", chains: ["lcbo", "saq", "total-wine"], match: { cats: "^(liquor_store|beer_wine_spirits_store)$" },
+  { label: "Liquor store (LCBO)", icon: "🍷", chains: ["lcbo", "saq", "total-wine"], match: [{ cats: "^(liquor_store|beer_wine_spirits_store)$" },
+      { cats: "^(convenience_store|grocery_store|food_and_beverage_store|specialty_foods_store)$", name: "\\bliquors?\\b|(wine|beer)s? (&|and|n|\\+) (spirits|wines?|beer)" }],
     exclude: "associ[ée]s|make wine|wine ?making|champagne pommery|wine svc|basket$|importat|\\bagence\\b|\\b(ltd|inc|corp|llc)\\b\\.?|brand|delivery|drops|parking|food hall|coffee|joint|brokers|lemonade|agency|importer|winestyr|reserve$" },
   { label: "Gas station", icon: "⛽", chains: ["shell", "chevron", "exxon-mobil", "speedway", "sunoco", "irving", "pioneer"], osm: ["fuel"], match: { cats: "^(gas_station|fueling_station|truck_gas_station)$" }, exclude: "for sale|head office|cardlock|fuel island|fuel site|fueling network|pacific pride|^ryder\\b|trucking|\\bdistribut|^(?!.*\\bgas\\b).*(lave.?auto|car ?wash)|d[ée]panneur|groupe p[ée]trolier|^corporation\\b|esso canada$|\\bauto$|\\b(corp|corporation|inc|ltd|llc|group|company)\\b\\.?$|engineering|warehous|logistics|management|property|airbnb|motorcycle|scooter|engine div|propane|petroleum (corp|marketing)|clean energy|101gas" },
   { label: "EV charging", icon: "🔌", osm: ["charging_station"], osmWithin: 60, chains: ["flo", "circuit-electrique", "electrify-america", "blink", "ionna", "rivian"], match: { cats: "^ev_charging_station$" } },
@@ -236,15 +240,17 @@ const CATEGORY_PRESETS = [
       { cats: "place_of_worship|religious_organization", name: "mandir|hindu|iskcon|hare krishna|swaminarayan|baps|vedic|devasthanam|venkateswara|balaji|ganesh|shiva|siva|krishna|murugan|durga|sai baba|vishnu|hanuman|\\b(sri|shri)\\b", excludeCats: NOT_CHRISTIAN_ETC + "|sikh" },
     ],
   },
-  { label: "Gurdwara", icon: "🪯", osm: ["worship_gurdwara"], match: worship("sikh") },
+  { label: "Gurdwara", icon: "🪯", osm: ["worship_gurdwara"], match: worship("sikh", "gur(u)?dwara|sikh (temple|society|cent(re|er)|sabha|sangat|association|religious society)|singh sabha|nanaksar|khalsa (darbar|diwan)|dasmesh darbar"),
+    exclude: "academy|\\bschool\\b|parade|federation|humanity|seva food|collection|dharma$|missionary|museum$|institute" },
   { label: "Mosque", icon: "🕌", osm: ["worship_mosque"], exclude: "institute of islamic|information cent|^fondation|community foundation|\\bschool\\b|academy|cemetery|funeral|student|\\bmsa\\b|media|relief|charit|aid\\b|hands\\b|social services|council|thrift|restaurant|halal|market",
-    match: [worship("muslim"),
-      // A third of the mosques are filed as just a religious organization, or a Christian one.
-      { cats: "place_of_worship|religious_organization|social_or_community_service|community_center|social_and_human_service", name: "masjid|mosqu[ée]e?\\b|musall?a\\b|\\bjam(i?a|e|ia)\\b.*(islam|muslim|imam)|jamat ?khana|imam ?b(argah|ara)|islamic (cent|society|association|community)|(centre|association|soci[ée]t[ée]) (culturel(le)? |communautaire )?(islami|musulman)|muslim (cent|community|association|society)|hussaini(a|yya)?\\b" },
-    ] },
-  { label: "Church", icon: "⛪", osm: ["worship_church"], mergeNear: 150, mergeWords: 2, exclude: "dance ministry|gift (market|shop)|^connections at|religious education|\\bdiocese\\b|daughters of|wesley foundation|canterbury association|\\bhdfc\\b|youth ministr|young adult ministr|^jeunesse\\b|properties$|holdings$|realty|buddhist|\\bradio\\b|event venue|banquet|parishioners|young adults|youth group|food (pantry|bank)|thrift|\\bmissions\\b|book ?store|day ?care|\\bschool\\b|academy|cemetery|funeral", match: { cats: "(christian|catholic|baptist|anglican|pentecostal|protestant|orthodox|lutheran|presbyterian|methodist)[a-z_]*_place_of_worship$" } },
-  { label: "Synagogue", icon: "🕍", osm: ["worship_synagogue"], exclude: "^(?!.*(synagog|congregation|shul)).*hevra kadisha|^the coach$", match: worship("jewish") },
-  { label: "Buddhist temple", icon: "☸️", osm: ["worship_buddhist"], match: worship("buddhist") },
+    match: worship("muslim", "masjid|mosqu[ée]e?\\b|musall?a\\b|\\bjam(i?a|e|ia)\\b.*(islam|muslim|imam)|jamat ?khana|imam ?b(argah|ara)|islamic (cent|society|association|community)|(centre|association|soci[ée]t[ée]) (culturel(le)? |communautaire )?(islami|musulman)|muslim (cent|community|association|society)|hussaini(a|yya)?\\b") },
+  { label: "Church", icon: "⛪", osm: ["worship_church"], mergeNear: 150, mergeWords: 2, exclude: "memorial page|celebrate recovery|jurisdiction|\\bsynod\\b|\\bconference\\b|head ?quarters|\\boffice (of|for)\\b|(national|district|regional) office|synagogue|gurdwara|church (supply|furniture|insurance|growth|planting|planters)|wedding|dance ministry|gift (market|shop)|^connections at|religious education|\\bdiocese\\b|daughters of|wesley foundation|canterbury association|\\bhdfc\\b|youth ministr|young adult ministr|^jeunesse\\b|properties$|holdings$|realty|buddhist|\\bradio\\b|event venue|banquet|parishioners|young adults|youth group|food (pantry|bank)|thrift|\\bmissions\\b|book ?store|day ?care|\\bschool\\b|academy|cemetery|funeral", match: [
+    { cats: "(christian|catholic|baptist|anglican|pentecostal|protestant|orthodox|lutheran|presbyterian|methodist)[a-z_]*_place_of_worship$" },
+    { cats: "^(religious_organization|place_of_worship)$", name: "\\bchurch\\b(?! (outside|plant))|[ée]glise|iglesia|\\bchapel\\b|\\b(roman )?catholic parish|paroisse|cathedral|cath[ée]drale|basili(ca|que)|kingdom hall" },
+  ] },
+  { label: "Synagogue", icon: "🕍", osm: ["worship_synagogue"], exclude: "^(?!.*(synagog|congregation|shul)).*hevra kadisha|^the coach$|church|ministr|messianic|sisterhood|brotherhood|^(?!.*(synagog|congregation|temple)).*(\\bschool\\b|academy)|pre-?school|camp\\b|cemetery", match: worship("jewish", "synagog|congregation (beth|b'?nai|shaar|adath|anshe|ohev|am|or|kol)\\b|\\bshul\\b|chabad|\\btemple (beth|b'?nai|emanu|israel|sinai|sholom|shalom)\\b") },
+  { label: "Buddhist temple", icon: "☸️", osm: ["worship_buddhist"], match: worship("buddhist", "buddh(ist|a\\b|aram|aja|aman|avan)|\\bzen (cent|temple|group)|^wat \\w|\\bch[uù]a \\w|fo guang|dharma (cent|temple|realm)|pagoda"),
+    exclude: "hindu|yoga|foundation|\\binc\\.?$|garden$|statue|monument|book|shop|store|institute" },
 ];
 
 // Two categories with one name show the same places twice, so a list keeps one of each
