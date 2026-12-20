@@ -14,9 +14,11 @@ import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import { SAMPLES, GO_LINES, extract } from "./tool_pages_data.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const HouseAge = createRequire(import.meta.url)(join(ROOT, "public/tools/house-age.js"));
 const SNAPSHOT = join(ROOT, "tools/tool-pages-data.json");
 const SITE = "https://househunt.pro";
 const GITHUB = "https://github.com/anshuljhawar/house-hunt";
@@ -202,6 +204,7 @@ const TOOLS = [
   { slug: "go-train-map", n: "04", icon: "🚆", card: "GO train map", cardText: "All GO stations on their real map, each opening what's around it." },
   { slug: "whats-nearby", n: "05", icon: "🏘️", card: "What's near a house", cardText: "Groceries, schools, transit, temples and parks within 2 km." },
   { slug: "house-hunting-checklist", n: "06", icon: "✅", card: "House hunting checklist", cardText: "23 things to check, with the neighbourhood ones done for you." },
+  { slug: "house-age-map", n: "07", icon: "🧱", card: "House age map", cardText: "How old the homes are across Ontario, neighbourhood by neighbourhood." },
 ];
 const tool = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));
 
@@ -594,6 +597,93 @@ ${items.map(([text, t, why], i) => `<li><label><input type="checkbox" data-id="$
   };
 }
 
+
+// ----- house age map -----
+
+// The Toronto area in hexagons, coloured by median build year (also the card thumbnail).
+function ageFigure(A, w = 600, h = 480) {
+  const { box, size, cells } = A.fig;
+  const [x0, y0] = HouseAge.toMercator(box.south, box.west), [x1, y1] = HouseAge.toMercator(box.north, box.east);
+  const k = Math.min(w / (x1 - x0), h / (y1 - y0));
+  const ox = (w - (x1 - x0) * k) / 2, oy = (h - (y1 - y0) * k) / 2;
+  const P = ([x, y]) => [ox + (x - x0) * k, h - oy - (y - y0) * k];
+  const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" role="img" aria-labelledby="agefig" class="fig">`,
+    `<title id="agefig">Hexagon map of the Toronto area, each hexagon coloured by the median year its homes were built</title>`,
+    `<rect width="${w}" height="${h}" fill="${PAPER}"/>`];
+  for (const [q, r, year] of cells) {
+    const c = HouseAge.classOf(year);
+    const d = HouseAge.hexCorners(q, r, size).map((p, i) => `${i ? "L" : "M"}${P(p).map((v) => v.toFixed(1)).join(" ")}`).join("") + "Z";
+    out.push(`<path d="${d}" fill="${c.color}" fill-opacity=".85" stroke="${PAPER}" stroke-width="1.5"><title>Median home built ${HouseAge.yearText(year)}</title></path>`);
+  }
+  const place = (lat, lng) => P(HouseAge.toMercator(lat, lng));
+  for (const [name, lat, lng] of [["Toronto", 43.6532, -79.3832], ["Mississauga", 43.589, -79.644], ["Brampton", 43.7315, -79.7624], ["Markham", 43.8561, -79.337], ["Oakville", 43.4675, -79.6877], ["Vaughan", 43.8372, -79.5083]]) {
+    const [x, y] = place(lat, lng);
+    out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="${INK}" stroke="${PAPER}" stroke-width="1.5"/><text x="${(x + 7).toFixed(1)}" y="${(y + 4).toFixed(1)}" font-family="${MONO}" font-size="12" font-weight="700" fill="${INK}" paint-order="stroke" stroke="${PAPER}" stroke-width="4">${esc(name)}</text>`);
+  }
+  out.push(`<rect width="${w}" height="${h}" fill="none" stroke="${INK}" stroke-opacity=".18"/></svg>`);
+  return out.join("\n");
+}
+
+function houseAgePage(D) {
+  const A = D.houseAge, H = HouseAge;
+  const on = A.ontario, onTotal = on.homes;
+  const pct = (n, total) => Math.round(n / total * 100);
+  const onOld = pct(on.counts[0], onTotal), onPre81 = pct(on.counts[0] + on.counts[1], onTotal), onNew = pct(on.counts.slice(4).reduce((a, b) => a + b, 0), onTotal);
+  const cities = A.cities.map((c) => {
+    const t = H.sum(c.counts);
+    return { ...c, homes: t, year: H.medianYear(c.counts), old: pct(c.counts[0], t), pre81: pct(c.counts[0] + c.counts[1], t), recent: pct(c.counts.slice(4).reduce((a, b) => a + b, 0), t) };
+  });
+  const byYear = cities.slice().sort((a, b) => a.year - b.year);
+  const oldest = byYear[0], newest = byYear[byYear.length - 1];
+  const city = (n) => cities.find((c) => c.name === n);
+  const legend = `<ul class="legend age-legend">${H.CLASSES.map((c) => `<li><i style="background:${c.color}"></i>${esc(c.label)}</li>`).join("")}</ul>`;
+  return {
+    hero: { kicker: "House age map", h1: "How old are the houses? <em>Ontario, hexagon by hexagon.</em>",
+      lede: `Every Ontario neighbourhood coloured by when its homes were built, from the 2021 census. Pan and zoom the map: each hexagon shows the median year built and how many homes it covers. Point at or tap one to see its homes by decade. Across Ontario, ${onPre81}% of homes were built before 1981.` },
+    head: `<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">\n  <link rel="stylesheet" href="/tools/house-age.css?v=3">`,
+    scripts: ["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", "/tools/house-age.js?v=3"],
+    figureBelow: true,
+    figure: `<div class="age-stage">
+        <div id="age-map" class="age-map">${ageFigure(A)}</div>
+        <aside id="age-panel" class="age-panel" aria-live="polite"><p class="ap-what">All of Ontario</p><p class="ap-year"><b>${H.yearText(on.median)}</b><span>median year built</span></p><p class="ap-homes">${onTotal.toLocaleString("en-CA")} homes counted</p></aside>
+      </div>
+      <div class="age-tools"><div id="age-cities" class="age-cities" aria-label="Jump to a city"></div><button type="button" id="age-locate" class="age-locate" hidden>Near me</button></div>
+      ${legend}
+      <p class="caption"><b>Fig. 1</b> Median year built of occupied homes, 2021 census. The number in a hexagon is that year; the small number is the homes counted. Zoom in for smaller hexagons, down to ${A.levels[A.levels.length - 1] * 2} km across.</p>`,
+    sections: [
+      { label: "By city", h2: "How old are the homes in Ontario's cities?", intro: `Homes within 5 km of each downtown, from the census. Downtowns are often older than their suburbs, except where condo towers have gone up since 2000. The oldest housing here is in ${oldest.name} (median ${H.yearText(oldest.year)}); the newest in ${newest.name} (median ${newest.year}).`,
+        html: dataTable(["Within 5 km of downtown", "Median year built", "Built before 1961", "Built before 1981", "Built since 2001", "Homes counted"],
+          byYear.map((c) => [c.name, H.yearText(c.year), `${c.old}%`, `${c.pre81}%`, `${c.recent}%`, c.homes.toLocaleString("en-CA")])) },
+      { label: "How to read it", h2: "What the median year built means", html: `<div class="explain-cols">
+        <p><b>The year in a hexagon</b> is the median: half the homes in it were built before that year, half after. Older and newer homes are usually mixed together, so look at the breakdown by decade too.</p>
+        <p><b>It's an estimate within a period.</b> The census records the period a home was built in, such as 1961 to 1980, not the exact year. The map assumes homes are spread evenly within each period. That's why "before 1961" is as precise as it gets for older streets.</p>
+        <p><b>Homes, not buildings.</b> The census counts occupied homes, so a condo tower with 400 units counts 400 times and a detached house once. Hexagons with fewer than 20 homes are left out.</p>
+      </div>` },
+      { label: "Why it matters", h2: "What a house's age tells you before a viewing", intro: "The decade a house was built hints at what to ask about and what the home inspector should look for. Every house is different, and many older homes have been updated, so treat these as questions, not answers.", html: dataTable(["Built", "Ask about", "Across Ontario"], [
+        ["Before 1961", "Knob-and-tube wiring, galvanized or lead water pipes, old plaster and lath, foundation cracks and wet basements, asbestos in old insulation and tiles", `${onOld}% of homes`],
+        ["1961–1980", "Aluminum wiring (common from the mid-1960s to the late 1970s), urea formaldehyde foam insulation (banned in Canada in 1980), asbestos, original windows", `${pct(on.counts[1], onTotal)}% of homes`],
+        ["1981–2000", "Poly-B plastic water pipes (used into the late 1990s), roof, furnace and windows reaching the end of their life", `${pct(on.counts[2] + on.counts[3], onTotal)}% of homes`],
+        ["2001–2021", "Builder-grade finishes, what's left of the new home warranty (in Ontario, Tarion covers major structural defects for 7 years), settling and grading", `${onNew}% of homes`],
+      ]) },
+      { label: "Sources", h2: "Where the house age data comes from", html: dataTable(["What", "Source", "Licence"], [
+        ["Homes by period of construction", "Statistics Canada, 2021 Census of Population, Census Profile (25% sample), by dissemination area", "Open Government Licence - Canada"],
+        ["Where each area is", "Statistics Canada, 2021 Census cartographic boundary files", "Open Government Licence - Canada"],
+        ["Base map", "OpenStreetMap contributors", "ODbL"],
+      ]) + `<p class="muted small">Each of Ontario's ${on.areas.toLocaleString("en-CA")} dissemination areas (about 400 to 700 people) is placed at the centre of its outline, and its homes are added to the hexagon that centre falls in. Statistics Canada rounds counts and leaves out very small areas to protect privacy, so totals are close to, not exactly, the census total.</p>` },
+    ],
+    faq: [
+      ["How do I find out how old a house is?", "The listing usually gives an approximate age, and the seller or their agent can often say more. Building permits from the city, the property's MPAC assessment record and a home inspection can confirm it. This map shows the typical age of homes around a house, which tells you what to expect on the street."],
+      ["How old are most houses in Ontario?", `The median Ontario home was built around ${on.median}: ${onPre81}% of occupied homes were built before 1981 and ${onNew}% since 2001, according to the 2021 census.`],
+      ["Which Ontario cities have the oldest homes?", `Among the cities listed above, the oldest housing near downtown is in ${listNames(byYear.slice(0, 3).map((c) => c.name))}, where most homes were built before 1981. The newest is in ${listNames(byYear.slice(-3).reverse().map((c) => c.name))}.`],
+      ["How old are the homes in Toronto?", `Within 5 km of downtown Toronto the median home was built around ${city("Toronto").year}, pulled newer by condo towers: ${city("Toronto").old}% of homes there were built before 1961 and ${city("Toronto").recent}% since 2001. Zoom the map into a neighbourhood to see its own mix.`],
+      ["Is an older house a bad buy?", "Not necessarily. Many older homes are well built and have been updated, and older neighbourhoods often have big trees, walkable streets and established schools. Budget for a thorough inspection and for updates to wiring, plumbing and insulation if they haven't been done."],
+      ["How current is the data?", "It's from the 2021 census, the latest that reports when homes were built. Areas that have grown since 2021 will have more new homes than the map shows. Results from the 2026 census start coming out in 2027."],
+      ["Does it cover all of Canada?", "Ontario for now. The census has the same data for every province, and other provinces may follow."],
+    ],
+    related: ["whats-nearby", "house-hunting-checklist", "school-ratings"],
+  };
+}
+
 // Search titles (under 60 characters with " | House Hunt") and descriptions (under 155).
 const META = {
   "school-ratings": ["Ontario school rankings and ratings by address", "Ontario school rankings by board and school ratings near any address: EQAO results on a map, plus BC, Alberta and US schools. Free, no sign-up."],
@@ -601,10 +691,11 @@ const META = {
   "commute-time": ["Commute time calculator: drive and transit", "Free commute time calculator for house hunters: drive and public transit time from any house to work or school, compared side by side. Canada and US."],
   "go-train-map": ["GO train map: all GO stations, line by line", "GO train map with every GO and UP Express station at its real location, line by line from Union. Click a station to see schools and shops near it."],
   "whats-nearby": ["What's near this address? Neighbourhood map", "See what's near any address in Canada or the US: schools, grocery stores, transit, parks, malls and places of worship, sorted by drive time. Free."],
+  "house-age-map": ["House age map: how old are Ontario's homes?", "Map of Ontario home ages from the 2021 census: the median year built in every neighbourhood, in hexagons you can pan and zoom. Free, no sign-up."],
   "house-hunting-checklist": ["House hunting checklist: 23 things to check", "Free printable house hunting checklist for Canada and the US: neighbourhood, home inspection, paperwork and money, with neighbourhood checks done for you."],
 };
 
-const BUILDERS = { "school-ratings": schoolRatingsPage, "school-zone-lookup": zonePage, "commute-time": commutePage, "go-train-map": goPage, "whats-nearby": nearbyPage, "house-hunting-checklist": checklistPage };
+const BUILDERS = { "school-ratings": schoolRatingsPage, "school-zone-lookup": zonePage, "commute-time": commutePage, "go-train-map": goPage, "whats-nearby": nearbyPage, "house-hunting-checklist": checklistPage, "house-age-map": houseAgePage };
 
 // ---------- page shell ----------
 
@@ -613,7 +704,7 @@ function dataTable(head, rows) {
     <tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 
-function head({ title, description, path, jsonld, image = `${SITE}/share.png` }) {
+function head({ title, description, path, jsonld, image = `${SITE}/share.png`, extra = "" }) {
   const url = `${SITE}${path}`;
   return `<!doctype html>
 <html lang="en-CA">
@@ -635,7 +726,7 @@ function head({ title, description, path, jsonld, image = `${SITE}/share.png` })
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/tools/tools.css?v=${CSS_V}">
-${jsonld.map((j) => `  <script type="application/ld+json">${JSON.stringify(j)}</script>`).join("\n")}
+${extra ? `  ${extra}\n` : ""}${jsonld.map((j) => `  <script type="application/ld+json">${JSON.stringify(j)}</script>`).join("\n")}
 </head>
 <body>
   <header class="bar"><div class="wrap">
@@ -659,7 +750,7 @@ function searchForm(slug, label = "Search") {
       </form>`;
 }
 
-function footer(slug, D, script = "") {
+function footer(slug, D, script = "", scripts = []) {
   return `  <footer><div class="wrap">
     <p class="foot-brand"><b>⌂ House Hunt</b> is free, open source and built on open data. No ads.</p>
     <p class="foot-links"><a href="/">The map</a><a href="/tools/">All tools</a><a href="${GITHUB}" target="_blank" rel="noopener">GitHub</a><a href="/data/ATTRIBUTION.txt">Data credits</a></p>
@@ -685,7 +776,7 @@ function footer(slug, D, script = "") {
   }
   ${script}
   </script>
-  <script src="/track.js?v=80"></script>
+${scripts.map((src) => `  <script src="${esc(src)}"></script>\n`).join("")}  <script src="/track.js?v=80"></script>
   <script>Track.send("page_view", { tool: ${JSON.stringify(slug)} });</script>
 </body>
 </html>
@@ -717,8 +808,8 @@ function toolPage(t, D) {
 `).join("");
   jsonld.push({ "@context": "https://schema.org", "@type": "WebPage", name: title, url: `${SITE}${path}`, description, dateModified: LASTMOD,
     inLanguage: "en-CA", isPartOf: { "@type": "WebSite", name: "House Hunt", url: `${SITE}/` } });
-  return head({ title, description, path, jsonld, image: `${SITE}/tools/og/${t.slug}.png` }) + `  <main>
-  <section class="hero${p.wideFigure ? " hero-wide" : ""}"><div class="wrap">
+  return head({ title, description, path, jsonld, image: `${SITE}/tools/og/${t.slug}.png`, extra: p.head }) + `  <main>
+  <section class="hero${p.wideFigure ? " hero-wide" : ""}${p.figureBelow ? " hero-solo" : ""}"><div class="wrap">
     <div class="hero-text">
       <p class="crumbs"><a href="/">House Hunt</a> / <a href="/tools/">Tools</a> / <span>${esc(t.card)}</span></p>
       <p class="kicker">${esc(p.hero.kicker)}</p>
@@ -728,9 +819,9 @@ function toolPage(t, D) {
       <p class="fine">Free for any address in Canada or the US. No ads, no sign-up for your first searches.</p>`}
       <p class="updated">Updated <time datetime="${LASTMOD}">${longDate(LASTMOD)}</time> with data from ${longDate(D.dataBuilt)}</p>
     </div>
-    <figure class="hero-fig">${p.figure}</figure>
+    ${p.figureBelow ? "" : `<figure class="hero-fig">${p.figure}</figure>`}
   </div></section>
-${sections}  <section class="block faq"><div class="wrap">
+${p.figureBelow ? `  <section class="stage"><div class="wrap"><figure class="hero-fig">${p.figure}</figure></div></section>\n` : ""}${sections}  <section class="block faq"><div class="wrap">
       <p class="label"><span>§${p.sections.length + 1}</span> Questions</p>
       <h2>${esc(p.faqTitle || `${t.card}: questions and answers`)}</h2>
 ${p.faq.map(([q, a]) => `      <details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("\n")}
@@ -745,13 +836,13 @@ ${p.noSearch ? "" : `  <section class="cta"><div class="wrap">
       ${searchForm(t.slug, "Open the map")}
   </div></section>
 `}  </main>
-` + footer(t.slug, D, p.script || "");
+` + footer(t.slug, D, p.script || "", p.scripts);
 }
 
 function indexPage(D) {
   const path = "/tools/";
   const title = "Free house hunting tools for Canada and the US";
-  const description = "Free tools for house hunters: school ratings and zones by address, commute times, GO train stations, what's nearby and a house hunting checklist.";
+  const description = "Free tools for house hunters: school ratings and zones, commute times, GO trains, what's nearby, house ages and a house hunting checklist.";
   const jsonld = [{ "@context": "https://schema.org", "@type": "ItemList", name: title,
     itemListElement: TOOLS.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.card, url: `${SITE}/tools/${t.slug}/` })) }];
   const nearby = nearbyPage(D);
@@ -768,7 +859,7 @@ function indexPage(D) {
   </div></section>
   <section class="block"><div class="wrap">
       <p class="label"><span>§1</span> The tools</p>
-      <h2>Six ways to check a neighbourhood</h2>
+      <h2>Seven ways to check a neighbourhood</h2>
       <ul class="cards cards-all">${TOOLS.map(card).join("")}</ul>
   </div></section>
   <section class="block"><div class="wrap">
@@ -825,7 +916,7 @@ function checklistThumb() {
 }
 
 const OG_TITLE = { "school-ratings": "Ontario school rankings", "school-zone-lookup": "School zone lookup", "commute-time": "Commute time calculator",
-  "go-train-map": "GO train map", "whats-nearby": "What's near this address?", "house-hunting-checklist": "House hunting checklist" };
+  "go-train-map": "GO train map", "whats-nearby": "What's near this address?", "house-hunting-checklist": "House hunting checklist", "house-age-map": "House age map" };
 // Social cards (1200x630): the page's title on the left, its own figure on the right.
 function wrap(text, max) {
   const lines = [];

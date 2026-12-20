@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>House age map: how old are Ontario's homes? | House Hunt</title>
+  <meta name="description" content="Map of Ontario home ages from the 2021 census: the median year built in every neighbourhood, in hexagons you can pan and zoom. Free, no sign-up.">
+  <meta name="theme-color" content="#f3ede1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%A0%3C/text%3E%3C/svg%3E">
+  <link rel="canonical" href="https://househunt.pro/tools/house-age-map/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="House Hunt">
+  <meta property="og:title" content="House age map: how old are Ontario's homes?">
+  <meta property="og:description" content="Map of Ontario home ages from the 2021 census: the median year built in every neighbourhood, in hexagons you can pan and zoom. Free, no sign-up.">
+  <meta property="og:url" content="https://househunt.pro/tools/house-age-map/">
+  <meta property="og:image" content="https://househunt.pro/tools/og/house-age-map.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/tools/tools.css?v=3">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="/tools/house-age.css?v=3">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"House age map","url":"https://househunt.pro/tools/house-age-map/","description":"Map of Ontario home ages from the 2021 census: the median year built in every neighbourhood, in hexagons you can pan and zoom. Free, no sign-up.","applicationCategory":"LifestyleApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"House Hunt","url":"https://househunt.pro/"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"House Hunt","item":"https://househunt.pro/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://househunt.pro/tools/"},{"@type":"ListItem","position":3,"name":"House age map","item":"https://househunt.pro/tools/house-age-map/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I find out how old a house is?","acceptedAnswer":{"@type":"Answer","text":"The listing usually gives an approximate age, and the seller or their agent can often say more. Building permits from the city, the property's MPAC assessment record and a home inspection can confirm it. This map shows the typical age of homes around a house, which tells you what to expect on the street."}},{"@type":"Question","name":"How old are most houses in Ontario?","acceptedAnswer":{"@type":"Answer","text":"The median Ontario home was built around 1981: 50% of occupied homes were built before 1981 and 25% since 2001, according to the 2021 census."}},{"@type":"Question","name":"Which Ontario cities have the oldest homes?","acceptedAnswer":{"@type":"Answer","text":"Among the cities listed above, the oldest housing near downtown is in Windsor, Hamilton and Ottawa, where most homes were built before 1981. The newest is in Milton, Vaughan and Markham."}},{"@type":"Question","name":"How old are the homes in Toronto?","acceptedAnswer":{"@type":"Answer","text":"Within 5 km of downtown Toronto the median home was built around 1989, pulled newer by condo towers: 27% of homes there were built before 1961 and 42% since 2001. Zoom the map into a neighbourhood to see its own mix."}},{"@type":"Question","name":"Is an older house a bad buy?","acceptedAnswer":{"@type":"Answer","text":"Not necessarily. Many older homes are well built and have been updated, and older neighbourhoods often have big trees, walkable streets and established schools. Budget for a thorough inspection and for updates to wiring, plumbing and insulation if they haven't been done."}},{"@type":"Question","name":"How current is the data?","acceptedAnswer":{"@type":"Answer","text":"It's from the 2021 census, the latest that reports when homes were built. Areas that have grown since 2021 will have more new homes than the map shows. Results from the 2026 census start coming out in 2027."}},{"@type":"Question","name":"Does it cover all of Canada?","acceptedAnswer":{"@type":"Answer","text":"Ontario for now. The census has the same data for every province, and other provinces may follow."}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"House age map: how old are Ontario's homes?","url":"https://househunt.pro/tools/house-age-map/","description":"Map of Ontario home ages from the 2021 census: the median year built in every neighbourhood, in hexagons you can pan and zoom. Free, no sign-up.","dateModified":"2026-12-17","inLanguage":"en-CA","isPartOf":{"@type":"WebSite","name":"House Hunt","url":"https://househunt.pro/"}}</script>
+</head>
+<body>
+  <header class="bar"><div class="wrap">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">⌂</span> House Hunt</a>
+    <nav>
+      <a href="/tools/">Tools</a>
+      <a class="hide-sm" href="https://github.com/anshuljhawar/house-hunt" target="_blank" rel="noopener">Open source</a>
+      <a class="open-map" href="/">Open the map</a>
+    </nav>
+  </div></header>
+  <main>
+  <section class="hero hero-solo"><div class="wrap">
+    <div class="hero-text">
+      <p class="crumbs"><a href="/">House Hunt</a> / <a href="/tools/">Tools</a> / <span>House age map</span></p>
+      <p class="kicker">House age map</p>
+      <h1>How old are the houses? <em>Ontario, hexagon by hexagon.</em></h1>
+      <p class="lede">Every Ontario neighbourhood coloured by when its homes were built, from the 2021 census. Pan and zoom the map: each hexagon shows the median year built and how many homes it covers. Point at or tap one to see its homes by decade. Across Ontario, 50% of homes were built before 1981.</p>
+      <form class="search" action="/" method="get" role="search">
+        <span class="search-pin" aria-hidden="true"></span>
+        <input type="search" name="q" placeholder="Enter a house address" aria-label="House address" required
+               autocomplete="street-address" enterkeyhint="search">
+        <input type="hidden" name="from" value="house-age-map">
+        <button type="submit">Search</button>
+      </form>
+      <p class="fine">Free for any address in Canada or the US. No ads, no sign-up for your first searches.</p>
+      <p class="updated">Updated <time datetime="2026-12-17">December 17, 2026</time> with data from December 15, 2026</p>
+    </div>
+    
+  </div></section>
+  <section class="stage"><div class="wrap"><figure class="hero-fig"><div class="age-stage">
+        <div id="age-map" class="age-map"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480" role="img" aria-labelledby="agefig" class="fig">
+<title id="agefig">Hexagon map of the Toronto area, each hexagon coloured by the median year its homes were built</title>
+<rect width="600" height="480" fill="#fbf8f1"/>
+<path d="M36.3 37.5L36.3 11.2L13.6 -1.9L-9.2 11.2L-9.2 37.5L13.6 50.6Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1977</title></path>
+<path d="M36.3 116.3L36.3 90.0L13.6 76.9L-9.2 90.0L-9.2 116.3L13.6 129.4Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1978</title></path>
+<path d="M59.1 76.9L59.1 50.6L36.3 37.5L13.6 50.6L13.6 76.9L36.3 90.0Z" fill="#6aabf1" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2006</title></path>
+<path d="M81.8 37.5L81.8 11.2L59.1 -1.9L36.3 11.2L36.3 37.5L59.1 50.6Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
+<path d="M36.3 195.1L36.3 168.8L13.6 155.7L-9.2 168.8L-9.2 195.1L13.6 208.2Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1975</title></path>
+<path d="M59.1 155.7L59.1 129.4L36.3 116.3L13.6 129.4L13.6 155.7L36.3 168.8Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1972</title></path>
+<path d="M81.8 116.3L81.8 90.0L59.1 76.9L36.3 90.0L36.3 116.3L59.1 129.4Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1982</title></path>
+<path d="M104.6 76.9L104.6 50.6L81.8 37.5L59.1 50.6L59.1 76.9L81.8 90.0Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
+<path d="M127.3 37.5L127.3 11.2L104.6 -1.9L81.8 11.2L81.8 37.5L104.6 50.6Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
+<path d="M36.3 273.9L36.3 247.6L13.6 234.5L-9.2 247.6L-9.2 273.9L13.6 287.0Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1989</title></path>
+<path d="M59.1 234.5L59.1 208.2L36.3 195.1L13.6 208.2L13.6 234.5L36.3 247.6Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1978</title></path>
+<path d="M81.8 195.1L81.8 168.8L59.1 155.7L36.3 168.8L36.3 195.1L59.1 208.2Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
+<path d="M104.6 155.7L104.6 129.4L81.8 116.3L59.1 129.4L59.1 155.7L81.8 168.8Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
+<path d="M127.3 116.3L127.3 90.0L104.6 76.9L81.8 90.0L81.8 116.3L104.6 129.4Z" fill="#6aabf1" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2003</title></path>
+<path d="M150.1 76.9L150.1 50.6L127.3 37.5L104.6 50.6L104.6 76.9L127.3 90.0Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1986</title></path>
+<path d="M172.8 37.5L172.8 11.2L150.1 -1.9L127.3 11.2L127.3 37.5L150.1 50.6Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1982</title></path>
+<path d="M36.3 352.7L36.3 326.4L13.6 313.3L-9.2 326.4L-9.2 352.7L13.6 365.8Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1977</title></path>
+<path d="M59.1 313.3L59.1 287.0L36.3 273.9L13.6 287.0L13.6 313.3L36.3 326.4Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1970</title></path>
+<path d="M81.8 273.9L81.8 247.6L59.1 234.5L36.3 247.6L36.3 273.9L59.1 287.0Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1983</title></path>
+<path d="M104.6 234.5L104.6 208.2L81.8 195.1L59.1 208.2L59.1 234.5L81.8 247.6Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1977</title></path>
+<path d="M127.3 195.1L127.3 168.8L104.6 155.7L81.8 168.8L81.8 195.1L104.6 208.2Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1970</title></path>
+<path d="M150.1 155.7L150.1 129.4L127.3 116.3L104.6 129.4L104.6 155.7L127.3 168.8Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1976</title></path>
+<path d="M172.8 116.3L172.8 90.0L150.1 76.9L127.3 90.0L127.3 116.3L150.1 129.4Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1979</title></path>
+<path d="M195.6 76.9L195.6 50.6L172.8 37.5L150.1 50.6L150.1 76.9L172.8 90.0Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1987</title></path>
+<path d="M218.3 37.5L218.3 11.2L195.6 -1.9L172.8 11.2L172.8 37.5L195.6 50.6Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1986</title></path>
+<path d="M36.3 431.5L36.3 405.2L13.6 392.1L-9.2 405.2L-9.2 431.5L13.6 444.6Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
+<path d="M59.1 392.1L59.1 365.8L36.3 352.7L13.6 365.8L13.6 392.1L36.3 405.2Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1986</title></path>
+<path d="M81.8 352.7L81.8 326.4L59.1 313.3L36.3 326.4L36.3 352.7L59.1 365.8Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1971</title></path>
+<path d="M104.6 313.3L104.6 287.0L81.8 273.9L59.1 287.0L59.1 313.3L81.8 326.4Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1970</title></path>
+<path d="M127.3 273.9L127.3 247.6L104.6 234.5L81.8 247.6L81.8 273.9L104.6 287.0Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1981</title></path>
+<path d="M150.1 234.5L150.1 208.2L127.3 195.1L104.6 208.2L104.6 234.5L127.3 247.6Z" fill="#6aabf1" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2009</title></path>
+<path d="M172.8 195.1L172.8 168.8L150.1 155.7L127.3 168.8L127.3 195.1L150.1 208.2Z" fill="#84b9f3" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2013</title></path>
+<path d="M195.6 155.7L195.6 129.4L172.8 116.3L150.1 129.4L150.1 155.7L172.8 168.8Z" fill="#84b9f3" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2017</title></path>
+<path d="M218.3 116.3L218.3 90.0L195.6 76.9L172.8 90.0L172.8 116.3L195.6 129.4Z" fill="#338ced" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1994</title></path>
+<path d="M241.1 76.9L241.1 50.6L218.3 37.5L195.6 50.6L195.6 76.9L218.3 90.0Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1984</title></path>
+<path d="M263.8 37.5L263.8 11.2L241.1 -1.9L218.3 11.2L218.3 37.5L241.1 50.6Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1987</title></path>
+<path d="M59.1 470.9L59.1 444.6L36.3 431.5L13.6 444.6L13.6 470.9L36.3 484.0Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
+<path d="M81.8 431.5L81.8 405.2L59.1 392.1L36.3 405.2L36.3 431.5L59.1 444.6Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1978</title></path>
+<path d="M104.6 392.1L104.6 365.8L81.8 352.7L59.1 365.8L59.1 392.1L81.8 405.2Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1971</title></path>
+<path d="M127.3 352.7L127.3 326.4L104.6 313.3L81.8 326.4L81.8 352.7L104.6 365.8Z" fill="#338ced" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1993</title></path>
+<path d="M150.1 313.3L150.1 287.0L127.3 273.9L104.6 287.0L104.6 313.3L127.3 326.4Z" fill="#6aabf1" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2001</title></path>
+<path d="M172.8 273.9L172.8 247.6L150.1 234.5L127.3 247.6L127.3 273.9L150.1 287.0Z" fill="#6aabf1" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2009</title></path>
+<path d="M195.6 234.5L195.6 208.2L172.8 195.1L150.1 208.2L150.1 234.5L172.8 247.6Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1986</title></path>
+<path d="M218.3 195.1L218.3 168.8L195.6 155.7L172.8 168.8L172.8 195.1L195.6 208.2Z" fill="#6aabf1" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2004</title></path>
+<path d="M241.1 155.7L241.1 129.4L218.3 116.3L195.6 129.4L195.6 155.7L218.3 168.8Z" fill="#84b9f3" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2014</title></path>
+<path d="M263.8 116.3L263.8 90.0L241.1 76.9L218.3 90.0L218.3 116.3L241.1 129.4Z" fill="#84b9f3" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2012</title></path>
+<path d="M286.6 76.9L286.6 50.6L263.8 37.5L241.1 50.6L241.1 76.9L263.8 90.0Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1977</title></path>
+<path d="M309.3 37.5L309.3 11.2L286.6 -1.9L263.8 11.2L263.8 37.5L286.6 50.6Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1983</title></path>
+<path d="M104.6 470.9L104.6 444.6L81.8 431.5L59.1 444.6L59.1 470.9L81.8 484.0Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1976</title></path>
+<path d="M127.3 431.5L127.3 405.2L104.6 392.1L81.8 405.2L81.8 431.5L104.6 444.6Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
+<path d="M150.1 392.1L150.1 365.8L127.3 352.7L104.6 365.8L104.6 392.1L127.3 405.2Z" fill="#6aabf1" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2009</title></path>
+<path d="M172.8 352.7L172.8 326.4L150.1 313.3L127.3 326.4L127.3 352.7L150.1 365.8Z" fill="#6aabf1" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2002</title></path>
+<path d="M195.6 313.3L195.6 287.0L172.8 273.9L150.1 287.0L150.1 313.3L172.8 326.4Z" fill="#338ced" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1992</title></path>
+<path d="M218.3 273.9L218.3 247.6L195.6 234.5L172.8 247.6L172.8 273.9L195.6 287.0Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1988</title></path>
+<path d="M241.1 234.5L241.1 208.2L218.3 195.1L195.6 208.2L195.6 234.5L218.3 247.6Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
+<path d="M263.8 195.1L263.8 168.8L241.1 155.7L218.3 168.8L218.3 195.1L241.1 208.2Z" fill="#6aabf1" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2005</title></path>
+<path d="M286.6 155.7L286.6 129.4L263.8 116.3L241.1 129.4L241.1 155.7L263.8 168.8Z" fill="#6aabf1" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2001</title></path>
+<path d="M309.3 116.3L309.3 90.0L286.6 76.9L263.8 90.0L263.8 116.3L286.6 129.4Z" fill="#6aabf1" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2004</title></path>
+<path d="M332.0 76.9L332.0 50.6L309.3 37.5L286.6 50.6L286.6 76.9L309.3 90.0Z" fill="#6aabf1" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2009</title></path>
+<path d="M354.8 37.5L354.8 11.2L332.0 -1.9L309.3 11.2L309.3 37.5L332.0 50.6Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1990</title></path>
+<path d="M150.1 470.9L150.1 444.6L127.3 431.5L104.6 444.6L104.6 470.9L127.3 484.0Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1990</title></path>
+<path d="M172.8 431.5L172.8 405.2L150.1 392.1L127.3 405.2L127.3 431.5L150.1 444.6Z" fill="#84b9f3" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2011</title></path>
+<path d="M195.6 392.1L195.6 365.8L172.8 352.7L150.1 365.8L150.1 392.1L172.8 405.2Z" fill="#84b9f3" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2018</title></path>
+<path d="M218.3 352.7L218.3 326.4L195.6 313.3L172.8 326.4L172.8 352.7L195.6 365.8Z" fill="#338ced" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1996</title></path>
+<path d="M241.1 313.3L241.1 287.0L218.3 273.9L195.6 287.0L195.6 313.3L218.3 326.4Z" fill="#338ced" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1996</title></path>
+<path d="M263.8 273.9L263.8 247.6L241.1 234.5L218.3 247.6L218.3 273.9L241.1 287.0Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1976</title></path>
+<path d="M286.6 234.5L286.6 208.2L263.8 195.1L241.1 208.2L241.1 234.5L263.8 247.6Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
+<path d="M309.3 195.1L309.3 168.8L286.6 155.7L263.8 168.8L263.8 195.1L286.6 208.2Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1979</title></path>
+<path d="M332.0 155.7L332.0 129.4L309.3 116.3L286.6 129.4L286.6 155.7L309.3 168.8Z" fill="#6aabf1" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2004</title></path>
+<path d="M354.8 116.3L354.8 90.0L332.0 76.9L309.3 90.0L309.3 116.3L332.0 129.4Z" fill="#338ced" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1996</title></path>
+<path d="M377.5 76.9L377.5 50.6L354.8 37.5L332.0 50.6L332.0 76.9L354.8 90.0Z" fill="#6aabf1" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2005</title></path>
+<path d="M400.3 37.5L400.3 11.2L377.5 -1.9L354.8 11.2L354.8 37.5L377.5 50.6Z" fill="#338ced" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1995</title></path>
+<path d="M195.6 470.9L195.6 444.6L172.8 431.5L150.1 444.6L150.1 470.9L172.8 484.0Z" fill="#338ced" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1997</title></path>
+<path d="M218.3 431.5L218.3 405.2L195.6 392.1L172.8 405.2L172.8 431.5L195.6 444.6Z" fill="#338ced" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1995</title></path>
+<path d="M241.1 392.1L241.1 365.8L218.3 352.7L195.6 365.8L195.6 392.1L218.3 405.2Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1986</title></path>
+<path d="M263.8 352.7L263.8 326.4L241.1 313.3L218.3 326.4L218.3 352.7L241.1 365.8Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1984</title></path>
+<path d="M286.6 313.3L286.6 287.0L263.8 273.9L241.1 287.0L241.1 313.3L263.8 326.4Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1977</title></path>
+<path d="M309.3 273.9L309.3 247.6L286.6 234.5L263.8 247.6L263.8 273.9L286.6 287.0Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1971</title></path>
+<path d="M332.0 234.5L332.0 208.2L309.3 195.1L286.6 208.2L286.6 234.5L309.3 247.6Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1971</title></path>
+<path d="M354.8 195.1L354.8 168.8L332.0 155.7L309.3 168.8L309.3 195.1L332.0 208.2Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1978</title></path>
+<path d="M377.5 155.7L377.5 129.4L354.8 116.3L332.0 129.4L332.0 155.7L354.8 168.8Z" fill="#338ced" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1991</title></path>
+<path d="M400.3 116.3L400.3 90.0L377.5 76.9L354.8 90.0L354.8 116.3L377.5 129.4Z" fill="#338ced" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1997</title></path>
+<path d="M423.0 76.9L423.0 50.6L400.3 37.5L377.5 50.6L377.5 76.9L400.3 90.0Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1979</title></path>
+<path d="M445.8 37.5L445.8 11.2L423.0 -1.9L400.3 11.2L400.3 37.5L423.0 50.6Z" fill="#84b9f3" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2011</title></path>
+<path d="M241.1 470.9L241.1 444.6L218.3 431.5L195.6 444.6L195.6 470.9L218.3 484.0Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1979</title></path>
+<path d="M263.8 431.5L263.8 405.2L241.1 392.1L218.3 405.2L218.3 431.5L241.1 444.6Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
+<path d="M286.6 392.1L286.6 365.8L263.8 352.7L241.1 365.8L241.1 392.1L263.8 405.2Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
+<path d="M309.3 352.7L309.3 326.4L286.6 313.3L263.8 326.4L263.8 352.7L286.6 365.8Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1971</title></path>
+<path d="M332.0 313.3L332.0 287.0L309.3 273.9L286.6 287.0L286.6 313.3L309.3 326.4Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1981</title></path>
+<path d="M354.8 273.9L354.8 247.6L332.0 234.5L309.3 247.6L309.3 273.9L332.0 287.0Z" fill="#0e3d7e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built before 1961</title></path>
+<path d="M377.5 234.5L377.5 208.2L354.8 195.1L332.0 208.2L332.0 234.5L354.8 247.6Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1971</title></path>
+<path d="M400.3 195.1L400.3 168.8L377.5 155.7L354.8 168.8L354.8 195.1L377.5 208.2Z" fill="#338ced" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1992</title></path>
+<path d="M423.0 155.7L423.0 129.4L400.3 116.3L377.5 129.4L377.5 155.7L400.3 168.8Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1986</title></path>
+<path d="M445.8 116.3L445.8 90.0L423.0 76.9L400.3 90.0L400.3 116.3L423.0 129.4Z" fill="#338ced" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2000</title></path>
+<path d="M468.5 76.9L468.5 50.6L445.8 37.5L423.0 50.6L423.0 76.9L445.8 90.0Z" fill="#6aabf1" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2008</title></path>
+<path d="M491.3 37.5L491.3 11.2L468.5 -1.9L445.8 11.2L445.8 37.5L468.5 50.6Z" fill="#338ced" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1999</title></path>
+<path d="M377.5 313.3L377.5 287.0L354.8 273.9L332.0 287.0L332.0 313.3L354.8 326.4Z" fill="#6aabf1" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2001</title></path>
+<path d="M400.3 273.9L400.3 247.6L377.5 234.5L354.8 247.6L354.8 273.9L377.5 287.0Z" fill="#338ced" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1994</title></path>
+<path d="M423.0 234.5L423.0 208.2L400.3 195.1L377.5 208.2L377.5 234.5L400.3 247.6Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1967</title></path>
+<path d="M445.8 195.1L445.8 168.8L423.0 155.7L400.3 168.8L400.3 195.1L423.0 208.2Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
+<path d="M468.5 155.7L468.5 129.4L445.8 116.3L423.0 129.4L423.0 155.7L445.8 168.8Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1988</title></path>
+<path d="M491.3 116.3L491.3 90.0L468.5 76.9L445.8 90.0L445.8 116.3L468.5 129.4Z" fill="#6aabf1" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2005</title></path>
+<path d="M514.0 76.9L514.0 50.6L491.3 37.5L468.5 50.6L468.5 76.9L491.3 90.0Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1965</title></path>
+<path d="M536.8 37.5L536.8 11.2L514.0 -1.9L491.3 11.2L491.3 37.5L514.0 50.6Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1967</title></path>
+<path d="M423.0 313.3L423.0 287.0L400.3 273.9L377.5 287.0L377.5 313.3L400.3 326.4Z" fill="#0e3d7e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built before 1961</title></path>
+<path d="M445.8 273.9L445.8 247.6L423.0 234.5L400.3 247.6L400.3 273.9L423.0 287.0Z" fill="#0e3d7e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built before 1961</title></path>
+<path d="M468.5 234.5L468.5 208.2L445.8 195.1L423.0 208.2L423.0 234.5L445.8 247.6Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1967</title></path>
+<path d="M491.3 195.1L491.3 168.8L468.5 155.7L445.8 168.8L445.8 195.1L468.5 208.2Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
+<path d="M514.0 155.7L514.0 129.4L491.3 116.3L468.5 129.4L468.5 155.7L491.3 168.8Z" fill="#338ced" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1991</title></path>
+<path d="M536.8 116.3L536.8 90.0L514.0 76.9L491.3 90.0L491.3 116.3L514.0 129.4Z" fill="#6aabf1" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2004</title></path>
+<path d="M559.5 76.9L559.5 50.6L536.8 37.5L514.0 50.6L514.0 76.9L536.8 90.0Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1978</title></path>
+<path d="M582.3 37.5L582.3 11.2L559.5 -1.9L536.8 11.2L536.8 37.5L559.5 50.6Z" fill="#1757ac" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
+<path d="M536.8 195.1L536.8 168.8L514.0 155.7L491.3 168.8L491.3 195.1L514.0 208.2Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1983</title></path>
+<path d="M559.5 155.7L559.5 129.4L536.8 116.3L514.0 129.4L514.0 155.7L536.8 168.8Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1983</title></path>
+<path d="M582.3 116.3L582.3 90.0L559.5 76.9L536.8 90.0L536.8 116.3L559.5 129.4Z" fill="#6aabf1" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2001</title></path>
+<path d="M605.0 76.9L605.0 50.6L582.3 37.5L559.5 50.6L559.5 76.9L582.3 90.0Z" fill="#6aabf1" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2005</title></path>
+<path d="M605.0 155.7L605.0 129.4L582.3 116.3L559.5 129.4L559.5 155.7L582.3 168.8Z" fill="#2370cd" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1982</title></path>
+<circle cx="377.2" cy="267.4" r="3.5" fill="#16231d" stroke="#fbf8f1" stroke-width="1.5"/><text x="384.2" y="271.4" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4">Toronto</text>
+<circle cx="240.1" cy="314.1" r="3.5" fill="#16231d" stroke="#fbf8f1" stroke-width="1.5"/><text x="247.1" y="318.1" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4">Mississauga</text>
+<circle cx="177.8" cy="210.5" r="3.5" fill="#16231d" stroke="#fbf8f1" stroke-width="1.5"/><text x="184.8" y="214.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4">Brampton</text>
+<circle cx="401.5" cy="119.7" r="3.5" fill="#16231d" stroke="#fbf8f1" stroke-width="1.5"/><text x="408.5" y="123.7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4">Markham</text>
+<circle cx="217.1" cy="402.2" r="3.5" fill="#16231d" stroke="#fbf8f1" stroke-width="1.5"/><text x="224.1" y="406.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4">Oakville</text>
+<circle cx="311.4" cy="133.5" r="3.5" fill="#16231d" stroke="#fbf8f1" stroke-width="1.5"/><text x="318.4" y="137.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4">Vaughan</text>
+<rect width="600" height="480" fill="none" stroke="#16231d" stroke-opacity=".18"/></svg></div>
+        <aside id="age-panel" class="age-panel" aria-live="polite"><p class="ap-what">All of Ontario</p><p class="ap-year"><b>1981</b><span>median year built</span></p><p class="ap-homes">5,393,640 homes counted</p></aside>
+      </div>
+      <div class="age-tools"><div id="age-cities" class="age-cities" aria-label="Jump to a city"></div><button type="button" id="age-locate" class="age-locate" hidden>Near me</button></div>
+      <ul class="legend age-legend"><li><i style="background:#0e3d7e"></i>Before 1961</li><li><i style="background:#1757ac"></i>1961–1980</li><li><i style="background:#2370cd"></i>1981–1990</li><li><i style="background:#338ced"></i>1991–2000</li><li><i style="background:#6aabf1"></i>2001–2010</li><li><i style="background:#84b9f3"></i>2011–2021</li></ul>
+      <p class="caption"><b>Fig. 1</b> Median year built of occupied homes, 2021 census. The number in a hexagon is that year; the small number is the homes counted. Zoom in for smaller hexagons, down to 2.8 km across.</p></figure></div></section>
+  <section class="block"><div class="wrap">
+      <p class="label"><span>§1</span> By city</p>
+      <h2>How old are the homes in Ontario's cities?</h2>
+      <p class="intro">Homes within 5 km of each downtown, from the census. Downtowns are often older than their suburbs, except where condo towers have gone up since 2000. The oldest housing here is in Windsor (median before 1961); the newest in Milton (median 2008).</p>
+      <div class="table-scroll"><table class="data-table"><thead><tr><th>Within 5 km of downtown</th><th>Median year built</th><th>Built before 1961</th><th>Built before 1981</th><th>Built since 2001</th><th>Homes counted</th></tr></thead>
+    <tbody><tr><td>Windsor</td><td>before 1961</td><td>54%</td><td>80%</td><td>6%</td><td>45,100</td></tr><tr><td>Hamilton</td><td>1961</td><td>50%</td><td>80%</td><td>7%</td><td>87,685</td></tr><tr><td>Ottawa</td><td>1970</td><td>38%</td><td>64%</td><td>17%</td><td>88,300</td></tr><tr><td>London</td><td>1970</td><td>36%</td><td>66%</td><td>12%</td><td>83,290</td></tr><tr><td>Kingston</td><td>1971</td><td>32%</td><td>67%</td><td>10%</td><td>29,680</td></tr><tr><td>Oshawa</td><td>1974</td><td>25%</td><td>63%</td><td>10%</td><td>63,650</td></tr><tr><td>Kitchener</td><td>1976</td><td>25%</td><td>59%</td><td>21%</td><td>88,505</td></tr><tr><td>Guelph</td><td>1980</td><td>23%</td><td>51%</td><td>22%</td><td>47,345</td></tr><tr><td>Mississauga</td><td>1988</td><td>4%</td><td>32%</td><td>22%</td><td>102,515</td></tr><tr><td>Toronto</td><td>1989</td><td>27%</td><td>44%</td><td>42%</td><td>285,705</td></tr><tr><td>Oakville</td><td>1989</td><td>11%</td><td>33%</td><td>29%</td><td>42,415</td></tr><tr><td>Barrie</td><td>1989</td><td>13%</td><td>36%</td><td>23%</td><td>41,190</td></tr><tr><td>Brampton</td><td>1991</td><td>4%</td><td>32%</td><td>31%</td><td>89,030</td></tr><tr><td>Markham</td><td>1995</td><td>1%</td><td>15%</td><td>38%</td><td>56,835</td></tr><tr><td>Vaughan</td><td>2004</td><td>1%</td><td>3%</td><td>63%</td><td>46,570</td></tr><tr><td>Milton</td><td>2008</td><td>4%</td><td>16%</td><td>78%</td><td>36,795</td></tr></tbody></table></div>
+  </div></section>
+  <section class="block"><div class="wrap">
+      <p class="label"><span>§2</span> How to read it</p>
+      <h2>What the median year built means</h2>
+      
+      <div class="explain-cols">
+        <p><b>The year in a hexagon</b> is the median: half the homes in it were built before that year, half after. Older and newer homes are usually mixed together, so look at the breakdown by decade too.</p>
+        <p><b>It's an estimate within a period.</b> The census records the period a home was built in, such as 1961 to 1980, not the exact year. The map assumes homes are spread evenly within each period. That's why "before 1961" is as precise as it gets for older streets.</p>
+        <p><b>Homes, not buildings.</b> The census counts occupied homes, so a condo tower with 400 units counts 400 times and a detached house once. Hexagons with fewer than 20 homes are left out.</p>
+      </div>
+  </div></section>
+  <section class="block"><div class="wrap">
+      <p class="label"><span>§3</span> Why it matters</p>
+      <h2>What a house's age tells you before a viewing</h2>
+      <p class="intro">The decade a house was built hints at what to ask about and what the home inspector should look for. Every house is different, and many older homes have been updated, so treat these as questions, not answers.</p>
+      <div class="table-scroll"><table class="data-table"><thead><tr><th>Built</th><th>Ask about</th><th>Across Ontario</th></tr></thead>
+    <tbody><tr><td>Before 1961</td><td>Knob-and-tube wiring, galvanized or lead water pipes, old plaster and lath, foundation cracks and wet basements, asbestos in old insulation and tiles</td><td>23% of homes</td></tr><tr><td>1961–1980</td><td>Aluminum wiring (common from the mid-1960s to the late 1970s), urea formaldehyde foam insulation (banned in Canada in 1980), asbestos, original windows</td><td>27% of homes</td></tr><tr><td>1981–2000</td><td>Poly-B plastic water pipes (used into the late 1990s), roof, furnace and windows reaching the end of their life</td><td>25% of homes</td></tr><tr><td>2001–2021</td><td>Builder-grade finishes, what's left of the new home warranty (in Ontario, Tarion covers major structural defects for 7 years), settling and grading</td><td>25% of homes</td></tr></tbody></table></div>
+  </div></section>
+  <section class="block"><div class="wrap">
+      <p class="label"><span>§4</span> Sources</p>
+      <h2>Where the house age data comes from</h2>
+      
+      <div class="table-scroll"><table class="data-table"><thead><tr><th>What</th><th>Source</th><th>Licence</th></tr></thead>
+    <tbody><tr><td>Homes by period of construction</td><td>Statistics Canada, 2021 Census of Population, Census Profile (25% sample), by dissemination area</td><td>Open Government Licence - Canada</td></tr><tr><td>Where each area is</td><td>Statistics Canada, 2021 Census cartographic boundary files</td><td>Open Government Licence - Canada</td></tr><tr><td>Base map</td><td>OpenStreetMap contributors</td><td>ODbL</td></tr></tbody></table></div><p class="muted small">Each of Ontario's 20,180 dissemination areas (about 400 to 700 people) is placed at the centre of its outline, and its homes are added to the hexagon that centre falls in. Statistics Canada rounds counts and leaves out very small areas to protect privacy, so totals are close to, not exactly, the census total.</p>
+  </div></section>
+  <section class="block faq"><div class="wrap">
+      <p class="label"><span>§5</span> Questions</p>
+      <h2>House age map: questions and answers</h2>
+      <details><summary>How do I find out how old a house is?</summary><p>The listing usually gives an approximate age, and the seller or their agent can often say more. Building permits from the city, the property's MPAC assessment record and a home inspection can confirm it. This map shows the typical age of homes around a house, which tells you what to expect on the street.</p></details>
+      <details><summary>How old are most houses in Ontario?</summary><p>The median Ontario home was built around 1981: 50% of occupied homes were built before 1981 and 25% since 2001, according to the 2021 census.</p></details>
+      <details><summary>Which Ontario cities have the oldest homes?</summary><p>Among the cities listed above, the oldest housing near downtown is in Windsor, Hamilton and Ottawa, where most homes were built before 1981. The newest is in Milton, Vaughan and Markham.</p></details>
+      <details><summary>How old are the homes in Toronto?</summary><p>Within 5 km of downtown Toronto the median home was built around 1989, pulled newer by condo towers: 27% of homes there were built before 1961 and 42% since 2001. Zoom the map into a neighbourhood to see its own mix.</p></details>
+      <details><summary>Is an older house a bad buy?</summary><p>Not necessarily. Many older homes are well built and have been updated, and older neighbourhoods often have big trees, walkable streets and established schools. Budget for a thorough inspection and for updates to wiring, plumbing and insulation if they haven't been done.</p></details>
+      <details><summary>How current is the data?</summary><p>It's from the 2021 census, the latest that reports when homes were built. Areas that have grown since 2021 will have more new homes than the map shows. Results from the 2026 census start coming out in 2027.</p></details>
+      <details><summary>Does it cover all of Canada?</summary><p>Ontario for now. The census has the same data for every province, and other provinces may follow.</p></details>
+  </div></section>
+  <section class="block related"><div class="wrap">
+      <p class="label"><span>→</span> Keep going</p>
+      <h2>More free tools</h2>
+      <ul class="cards"><li><a href="/tools/whats-nearby/"><span class="card-fig"><img src="/tools/fig/whats-nearby.svg" alt="" loading="lazy" width="600" height="480"></span><span class="card-text"><small>Tool 05</small><b>What's near a house</b><span class="d">Groceries, schools, transit, temples and parks within 2 km.</span></span></a></li><li><a href="/tools/house-hunting-checklist/"><span class="card-fig"><img src="/tools/fig/house-hunting-checklist.svg" alt="" loading="lazy" width="600" height="480"></span><span class="card-text"><small>Tool 06</small><b>House hunting checklist</b><span class="d">23 things to check, with the neighbourhood ones done for you.</span></span></a></li><li><a href="/tools/school-ratings/"><span class="card-fig"><img src="/tools/fig/school-ratings.svg" alt="" loading="lazy" width="600" height="480"></span><span class="card-text"><small>Tool 01</small><b>School ratings near a house</b><span class="d">Every school around an address, with its provincial or state test scores.</span></span></a></li></ul>
+  </div></section>
+  <section class="cta"><div class="wrap">
+      <h2>Try it on the house you're looking at.</h2>
+      <form class="search" action="/" method="get" role="search">
+        <span class="search-pin" aria-hidden="true"></span>
+        <input type="search" name="q" placeholder="Enter a house address" aria-label="House address" required
+               autocomplete="street-address" enterkeyhint="search">
+        <input type="hidden" name="from" value="house-age-map">
+        <button type="submit">Open the map</button>
+      </form>
+  </div></section>
+  </main>
+  <footer><div class="wrap">
+    <p class="foot-brand"><b>⌂ House Hunt</b> is free, open source and built on open data. No ads.</p>
+    <p class="foot-links"><a href="/">The map</a><a href="/tools/">All tools</a><a href="https://github.com/anshuljhawar/house-hunt" target="_blank" rel="noopener">GitHub</a><a href="/data/ATTRIBUTION.txt">Data credits</a></p>
+    <p class="foot-note">Figures on these pages use the map data built 2026-12-15. Places © Overture Maps Foundation and OpenStreetMap contributors; school results from the provincial ministries and the US Department of Education.</p>
+  </div></footer>
+  <script>
+  for (const tab of document.querySelectorAll(".tabs [data-show]")) tab.addEventListener("click", () => {
+    const key = tab.dataset.show;
+    for (const t of tab.parentElement.children) t.setAttribute("aria-selected", t === tab);
+    for (const el of document.querySelectorAll("[data-sample]")) el.hidden = el.dataset.sample !== key;
+  });
+  const calc = document.getElementById("calc");
+  if (calc) {
+    const a = document.getElementById("calc-a"), b = document.getElementById("calc-b");
+    const run = () => {
+      document.getElementById("calc-a-out").textContent = a.value + " min";
+      document.getElementById("calc-b-out").textContent = b.value + " min";
+      const diff = Math.abs(b.value - a.value) * 2 * 230 / 60, longer = Number(b.value) >= Number(a.value) ? "B" : "A";
+      calc.querySelector(".calc-result").innerHTML = diff === 0 ? "Same commute from both. Pick on something else."
+        : "House " + longer + " costs you <b>" + Math.round(diff) + " hours</b> more a year: <b>about " + Math.round(diff / 24) + " days</b>, awake and on the road.";
+    };
+    a.addEventListener("input", run); b.addEventListener("input", run); run();
+  }
+  
+  </script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/tools/house-age.js?v=3"></script>
+  <script src="/track.js?v=80"></script>
+  <script>Track.send("page_view", { tool: "house-age-map" });</script>
+</body>
+</html>

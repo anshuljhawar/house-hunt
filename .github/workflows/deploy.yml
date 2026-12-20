@@ -41,6 +41,7 @@ jobs:
         public/data/transit
         public/data/schools
         public/data/zones
+        public/data/house-age
         public/data/ATTRIBUTION.txt
         public/data/version.json
     steps:
@@ -126,6 +127,10 @@ jobs:
           pip install shapely pyshp
           python tools/build_school_zones.py
           rm -rf .cache/schools/sabs   # the unpacked shapefile; the zip stays cached
+
+      - name: Build house ages (2021 census, Statistics Canada)
+        if: steps.plan.outputs.rebuild == 'true'
+        run: python tools/build_house_age.py
 
       - name: Keep this data build for later pushes
         if: steps.plan.outputs.rebuild == 'true'

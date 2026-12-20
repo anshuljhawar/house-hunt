@@ -260,6 +260,11 @@ Chain stores (chains/): each chain's own store list, collected by All The Places
 School ratings (schools/): built by tools/build_school_ratings.py from provincial
   and state test results; each source and its licence is listed in schools/meta.json
   and on the page.
+
+House ages (house-age/): Statistics Canada, 2021 Census of Population (Census Profile,
+  period of construction) and 2021 cartographic boundary files. Open Government
+  Licence - Canada (https://open.canada.ca/en/open-government-licence-canada).
+  Built by tools/build_house_age.py.
 """
 
 
