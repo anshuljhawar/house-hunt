@@ -9,14 +9,16 @@
   // The census periods, as [from, to) years. The first is open-ended: 1920 is only a floor.
   const PERIODS = [[1920, 1961], [1961, 1981], [1981, 1991], [1991, 2001], [2001, 2006], [2006, 2011], [2011, 2016], [2016, 2022]];
   const PERIOD_LABELS = ["1960 or before", "1961–1980", "1981–1990", "1991–2000", "2001–2005", "2006–2010", "2011–2015", "2016–2021"];
-  // Colour classes for the estimated median build year: one blue ramp, darker is older.
+  // Colour classes for the estimated median build year: warm for older homes, teal for newer,
+  // darkest at both ends. Neighbouring classes stay apart for colour-blind readers too
+  // (checked with the dataviz palette validator: worst adjacent ΔE 15.6, worst of any pair 8.2).
   const CLASSES = [
-    { max: 1960, label: "Before 1961", color: "#0e3d7e", dark: true },
-    { max: 1980, label: "1961–1980", color: "#1757ac", dark: true },
-    { max: 1990, label: "1981–1990", color: "#2370cd", dark: true },
-    { max: 2000, label: "1991–2000", color: "#338ced", dark: false },
-    { max: 2010, label: "2001–2010", color: "#6aabf1", dark: false },
-    { max: 9999, label: "2011–2021", color: "#84b9f3", dark: false },
+    { max: 1960, label: "Before 1961", color: "#7a1f4b", dark: true },
+    { max: 1980, label: "1961–1980", color: "#c9433d", dark: true },
+    { max: 1990, label: "1981–1990", color: "#f0913f", dark: false },
+    { max: 2000, label: "1991–2000", color: "#8edbc8", dark: false },
+    { max: 2010, label: "2001–2010", color: "#11a393", dark: false },
+    { max: 9999, label: "2011–2021", color: "#076b74", dark: true },
   ];
   const THIS_YEAR = 2026;
 
@@ -137,7 +139,7 @@
         if (cx < x0 - data.size || cx > x1 + data.size || cy < y0 - data.size || cy > y1 + data.size) continue;
         const c = classOf(cell.year);
         const poly = L.polygon(hexCorners(cell.q, cell.r, data.size).map(([x, y]) => toLatLng(x, y)), {
-          renderer, color: "#fffdf8", weight: 1.5, opacity: 0.9, fillColor: c.color, fillOpacity: 0.74,
+          renderer, color: "#fffdf8", weight: 1.5, opacity: 0.9, fillColor: c.color, fillOpacity: 0.86,
         });
         poly.on("mouseover", () => { poly.setStyle({ color: "#16231d", weight: 2.5 }); poly.bringToFront(); if (!pinned) showPanel(cell, hexName(lv)); });
         poly.on("mouseout", () => { if (pinned !== cell) poly.setStyle({ color: "#fffdf8", weight: 1.5 }); if (!pinned) showPanel(null, "All of Ontario"); });

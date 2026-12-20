@@ -16,7 +16,7 @@
 .age-label small { font: 10px/1.2 var(--mono); opacity: .8; }
 .age-label.compact b { font-size: 11px; }
 .age-label.compact small { display: none; }
-.age-label.on-dark { color: #fff; text-shadow: 0 0 3px rgba(10, 30, 60, .85); }
+.age-label.on-dark { color: #fff; text-shadow: 0 0 3px rgba(30, 10, 20, .8); }
 
 /* Floating cards */
 .age-card { position: absolute; z-index: 800; background: rgba(255, 253, 248, .96); border: 1px solid var(--rule); border-radius: 14px;
@@ -52,7 +52,7 @@
 .ap-bars td { padding: 2px 0; }
 .ap-bars td.num { text-align: right; width: 3em; color: var(--ink); }
 .ap-bar { display: block; height: 7px; border-radius: 4px; background: var(--grid); overflow: hidden; min-width: 50px; }
-.ap-bar i { display: block; height: 100%; border-radius: 4px; background: #2370cd; }
+.ap-bar i { display: block; height: 100%; border-radius: 4px; background: var(--ink-2); }
 .ap-hint { color: var(--muted); font-size: 12px; margin-top: 6px !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
