@@ -138,18 +138,19 @@ const PlaceData = (() => {
     return lists.flat().map(row).filter((p) => brands.includes(p.brand));
   }
 
-  // Places from OpenStreetMap (tools/build_osm_places.py), kept apart from the Overture
-  // tiles because of their licence. Missing files just mean no extra places.
-  let osmMeta = null;
-  async function osmPlacesNear(home, radius) {
-    if (!osmMeta) {
-      osmMeta = getJson("osm/meta.json").then((m) => ({ ...m, tileSet: new Set(m.tiles) }));
-      osmMeta.catch(() => { osmMeta = null; });
+  // Extra places in layers of their own, kept apart from the Overture tiles because of their
+  // licences: "osm" (OpenStreetMap, tools/build_osm_places.py) and "registers" (official lists
+  // of licensed places, tools/build_registers.py). Missing files just mean no extra places.
+  const layerMeta = {};
+  async function layerNear(layer, home, radius) {
+    if (!layerMeta[layer]) {
+      layerMeta[layer] = getJson(`${layer}/meta.json`).then((m) => ({ ...m, tileSet: new Set(m.tiles) }));
+      layerMeta[layer].catch(() => { layerMeta[layer] = null; });
     }
     try {
-      const m = await osmMeta;
-      const lists = await Promise.all(cellsFor(boxAround(home, radius), m).map((k) => loadTile(`osm/t/${k}.json`)));
-      return lists.flat().map(([name, kind, lat, lng]) => ({ name, cat: `osm:${kind}`, lat, lng }));
+      const m = await layerMeta[layer];
+      const lists = await Promise.all(cellsFor(boxAround(home, radius), m).map((k) => loadTile(`${layer}/t/${k}.json`)));
+      return lists.flat().map(([name, kind, lat, lng]) => ({ name, cat: `${layer === "osm" ? "osm" : "register"}:${kind}`, lat, lng }));
     } catch { return []; }
   }
 
@@ -316,15 +317,17 @@ const PlaceData = (() => {
   // Places for one category inside the circle, as { name, pos, area, cat }.
   // A category's `chains` (brand ids) come from the store locator files; its `match`
   // rules, if any, add places from the open data (chains without a store list); its `osm`
-  // kinds add OpenStreetMap places that the open data doesn't have.
+  // kinds add OpenStreetMap places that the open data doesn't have; its `registers` kinds add
+  // officially licensed places, which replace the others' entries for the same place.
   async function find(cat, home, radius) {
-    const [stores, pool, osm] = await Promise.all([
+    const [stores, pool, osm, licensed] = await Promise.all([
       cat.chains ? chainStoresNear(home, radius, cat.chains) : [],
       cat.source === "plazas" ? plazasNear(home, radius)
         : cat.source === "transit" ? stationsNear(home, radius)
         : cat.chains && (!cat.match || (cat.listOnly && await listsHave(cat.chains))) ? []
         : placesNear(home, radius),
-      cat.osm ? osmPlacesNear(home, radius) : [],
+      cat.osm ? layerNear("osm", home, radius) : [],
+      cat.registers ? layerNear("registers", home, radius) : [],
     ]);
     const dLat = radius / 111320, dLng = radius / (111320 * Math.cos(home.lat * Math.PI / 180));
     const inBox = (p) => Math.abs(p.lat - home.lat) <= dLat && Math.abs(p.lng - home.lng) <= dLng;
@@ -396,6 +399,33 @@ const PlaceData = (() => {
     }
     let extra = osmCands.filter((p) => !picked.some((q) => samePlace(p, q, within)));
     extra = withoutCopies(extra, stores);
+    if (licensed.length) {
+      // One site can hold a licence per age group, under nearly the same name.
+      const about = (p) => Math.abs(p.lat - home.lat) <= dLat + 0.14 && Math.abs(p.lng - home.lng) <= dLng + 0.25;
+      const regs = [], cells = new Map();   // ~110 m cells, so each entry meets only its neighbours
+      for (const p of licensed) {
+        if (!about(p) || !cat.registers.includes(p.cat.slice(9)) || !notExcluded(p)) continue;
+        const a = Math.round(p.lat * 1000), b = Math.round(p.lng * 1000), near = [];
+        for (let i = -1; i <= 1; i++) for (let j = -2; j <= 2; j++) near.push(...(cells.get(`${a + i},${b + j}`) || []));
+        if (near.some((q) => metres(p, q) <= 100 && (key(q) === key(p) || oneInOther(p.name, q.name)))) continue;
+        regs.push(p);
+        cells.set(`${a},${b}`, [...(cells.get(`${a},${b}`) || []), p]);
+      }
+      const current = (q) => cat.registers[0] === q.cat.slice(9);
+      // The first kind is a complete, current list: where it covers the area (the nearest listed
+      // place is one of its own), an open-data entry it doesn't know is gone or never was one.
+      // The other kinds are older: what the open data has at the spot is kept instead.
+      const covered = (p) => {
+        let best = null, bestD = 15000;
+        for (const q of regs) { const d = metres(p, q); if (d < bestD) { best = q; bestD = d; } }
+        return !!best && current(best);
+      };
+      const now = regs.filter(current), same = (p) => (q) => samePlace(p, q, 250);
+      picked = picked.filter((p) => !covered(p));
+      extra = extra.filter((p) => !now.some(same(p)));
+      const have = [...stores, ...picked, ...extra];
+      extra = [...extra, ...now.filter(inBox), ...regs.filter((p) => !current(p) && inBox(p) && !have.some(same(p)))];
+    }
     // Closed entries are dropped last, so they still hide an OpenStreetMap copy of the place.
     return [...stores.filter(inBox), ...picked, ...extra].filter((p) => !CLOSED.test(p.name || ""))
       .map((p) => ({ name: p.name, pos: { lat: p.lat, lng: p.lng }, area: p.area || 0, kind: p.cat, address: p.address || "",
