@@ -19,7 +19,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/tools/tools.css?v=3">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="/tools/house-age.css?v=8">
+  <link rel="stylesheet" href="/tools/house-age.css?v=9">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"House age map","url":"https://househunt.pro/tools/house-age-map/","description":"Map of Ontario home ages from the 2021 census: the median year built in every neighbourhood, in hexagons you can pan and zoom. Free, no sign-up.","applicationCategory":"LifestyleApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"House Hunt","url":"https://househunt.pro/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"House Hunt","item":"https://househunt.pro/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://househunt.pro/tools/"},{"@type":"ListItem","position":3,"name":"House age map","item":"https://househunt.pro/tools/house-age-map/"}]}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I find out how old a house is?","acceptedAnswer":{"@type":"Answer","text":"The listing usually gives an approximate age, and the seller or their agent can often say more. Building permits from the city, the property's MPAC assessment record and a home inspection can confirm it. This map shows the typical age of homes around a house, which tells you what to expect on the street."}},{"@type":"Question","name":"How old are most houses in Ontario?","acceptedAnswer":{"@type":"Answer","text":"The median Ontario home was built around 1981: 50% of occupied homes were built before 1981 and 25% since 2001, according to the 2021 census."}},{"@type":"Question","name":"Which Ontario cities have the oldest homes?","acceptedAnswer":{"@type":"Answer","text":"Among the cities listed above, the oldest housing near downtown is in Windsor, Hamilton and Ottawa, where most homes were built before 1981. The newest is in Milton, Vaughan and Markham."}},{"@type":"Question","name":"How old are the homes in Toronto?","acceptedAnswer":{"@type":"Answer","text":"Within 5 km of downtown Toronto the median home was built around 1989, pulled newer by condo towers: 27% of homes there were built before 1961 and 42% since 2001. Zoom the map into a neighbourhood to see its own mix."}},{"@type":"Question","name":"Is an older house a bad buy?","acceptedAnswer":{"@type":"Answer","text":"Not necessarily. Many older homes are well built and have been updated, and older neighbourhoods often have big trees, walkable streets and established schools. Budget for a thorough inspection and for updates to wiring, plumbing and insulation if they haven't been done."}},{"@type":"Question","name":"How current is the data?","acceptedAnswer":{"@type":"Answer","text":"It's from the 2021 census, the latest that reports when homes were built. Areas that have grown since 2021 will have more new homes than the map shows. Results from the 2026 census start coming out in 2027."}},{"@type":"Question","name":"Does it cover all of Canada?","acceptedAnswer":{"@type":"Answer","text":"Ontario for now. The census has the same data for every province, and other provinces may follow."}}]}</script>
@@ -39,123 +39,123 @@
         <div id="age-map" class="age-map"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480" role="img" aria-labelledby="agefig" class="fig">
 <title id="agefig">Hexagon map of the Toronto area, each hexagon coloured by the median year its homes were built</title>
 <rect width="600" height="480" fill="#fbf8f1"/>
-<path d="M36.3 37.5L36.3 11.2L13.6 -1.9L-9.2 11.2L-9.2 37.5L13.6 50.6Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1977</title></path>
-<path d="M36.3 116.3L36.3 90.0L13.6 76.9L-9.2 90.0L-9.2 116.3L13.6 129.4Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1978</title></path>
-<path d="M59.1 76.9L59.1 50.6L36.3 37.5L13.6 50.6L13.6 76.9L36.3 90.0Z" fill="#1b8e7d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2006</title></path>
-<path d="M81.8 37.5L81.8 11.2L59.1 -1.9L36.3 11.2L36.3 37.5L59.1 50.6Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
-<path d="M36.3 195.1L36.3 168.8L13.6 155.7L-9.2 168.8L-9.2 195.1L13.6 208.2Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1975</title></path>
-<path d="M59.1 155.7L59.1 129.4L36.3 116.3L13.6 129.4L13.6 155.7L36.3 168.8Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1972</title></path>
-<path d="M81.8 116.3L81.8 90.0L59.1 76.9L36.3 90.0L36.3 116.3L59.1 129.4Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1982</title></path>
-<path d="M104.6 76.9L104.6 50.6L81.8 37.5L59.1 50.6L59.1 76.9L81.8 90.0Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
-<path d="M127.3 37.5L127.3 11.2L104.6 -1.9L81.8 11.2L81.8 37.5L104.6 50.6Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
-<path d="M36.3 273.9L36.3 247.6L13.6 234.5L-9.2 247.6L-9.2 273.9L13.6 287.0Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1989</title></path>
-<path d="M59.1 234.5L59.1 208.2L36.3 195.1L13.6 208.2L13.6 234.5L36.3 247.6Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1978</title></path>
-<path d="M81.8 195.1L81.8 168.8L59.1 155.7L36.3 168.8L36.3 195.1L59.1 208.2Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
-<path d="M104.6 155.7L104.6 129.4L81.8 116.3L59.1 129.4L59.1 155.7L81.8 168.8Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
-<path d="M127.3 116.3L127.3 90.0L104.6 76.9L81.8 90.0L81.8 116.3L104.6 129.4Z" fill="#1b8e7d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2003</title></path>
-<path d="M150.1 76.9L150.1 50.6L127.3 37.5L104.6 50.6L104.6 76.9L127.3 90.0Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1986</title></path>
-<path d="M172.8 37.5L172.8 11.2L150.1 -1.9L127.3 11.2L127.3 37.5L150.1 50.6Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1982</title></path>
-<path d="M36.3 352.7L36.3 326.4L13.6 313.3L-9.2 326.4L-9.2 352.7L13.6 365.8Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1977</title></path>
-<path d="M59.1 313.3L59.1 287.0L36.3 273.9L13.6 287.0L13.6 313.3L36.3 326.4Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1970</title></path>
-<path d="M81.8 273.9L81.8 247.6L59.1 234.5L36.3 247.6L36.3 273.9L59.1 287.0Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1983</title></path>
-<path d="M104.6 234.5L104.6 208.2L81.8 195.1L59.1 208.2L59.1 234.5L81.8 247.6Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1977</title></path>
-<path d="M127.3 195.1L127.3 168.8L104.6 155.7L81.8 168.8L81.8 195.1L104.6 208.2Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1970</title></path>
-<path d="M150.1 155.7L150.1 129.4L127.3 116.3L104.6 129.4L104.6 155.7L127.3 168.8Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1976</title></path>
-<path d="M172.8 116.3L172.8 90.0L150.1 76.9L127.3 90.0L127.3 116.3L150.1 129.4Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1979</title></path>
-<path d="M195.6 76.9L195.6 50.6L172.8 37.5L150.1 50.6L150.1 76.9L172.8 90.0Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1987</title></path>
-<path d="M218.3 37.5L218.3 11.2L195.6 -1.9L172.8 11.2L172.8 37.5L195.6 50.6Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1986</title></path>
-<path d="M36.3 431.5L36.3 405.2L13.6 392.1L-9.2 405.2L-9.2 431.5L13.6 444.6Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
-<path d="M59.1 392.1L59.1 365.8L36.3 352.7L13.6 365.8L13.6 392.1L36.3 405.2Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1986</title></path>
-<path d="M81.8 352.7L81.8 326.4L59.1 313.3L36.3 326.4L36.3 352.7L59.1 365.8Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1971</title></path>
-<path d="M104.6 313.3L104.6 287.0L81.8 273.9L59.1 287.0L59.1 313.3L81.8 326.4Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1970</title></path>
-<path d="M127.3 273.9L127.3 247.6L104.6 234.5L81.8 247.6L81.8 273.9L104.6 287.0Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1981</title></path>
-<path d="M150.1 234.5L150.1 208.2L127.3 195.1L104.6 208.2L104.6 234.5L127.3 247.6Z" fill="#1b8e7d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2009</title></path>
-<path d="M172.8 195.1L172.8 168.8L150.1 155.7L127.3 168.8L127.3 195.1L150.1 208.2Z" fill="#2f62b0" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2013</title></path>
-<path d="M195.6 155.7L195.6 129.4L172.8 116.3L150.1 129.4L150.1 155.7L172.8 168.8Z" fill="#2f62b0" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2017</title></path>
-<path d="M218.3 116.3L218.3 90.0L195.6 76.9L172.8 90.0L172.8 116.3L195.6 129.4Z" fill="#66bb6a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1994</title></path>
-<path d="M241.1 76.9L241.1 50.6L218.3 37.5L195.6 50.6L195.6 76.9L218.3 90.0Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1984</title></path>
-<path d="M263.8 37.5L263.8 11.2L241.1 -1.9L218.3 11.2L218.3 37.5L241.1 50.6Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1987</title></path>
-<path d="M59.1 470.9L59.1 444.6L36.3 431.5L13.6 444.6L13.6 470.9L36.3 484.0Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
-<path d="M81.8 431.5L81.8 405.2L59.1 392.1L36.3 405.2L36.3 431.5L59.1 444.6Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1978</title></path>
-<path d="M104.6 392.1L104.6 365.8L81.8 352.7L59.1 365.8L59.1 392.1L81.8 405.2Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1971</title></path>
-<path d="M127.3 352.7L127.3 326.4L104.6 313.3L81.8 326.4L81.8 352.7L104.6 365.8Z" fill="#66bb6a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1993</title></path>
-<path d="M150.1 313.3L150.1 287.0L127.3 273.9L104.6 287.0L104.6 313.3L127.3 326.4Z" fill="#1b8e7d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2001</title></path>
-<path d="M172.8 273.9L172.8 247.6L150.1 234.5L127.3 247.6L127.3 273.9L150.1 287.0Z" fill="#1b8e7d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2009</title></path>
-<path d="M195.6 234.5L195.6 208.2L172.8 195.1L150.1 208.2L150.1 234.5L172.8 247.6Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1986</title></path>
-<path d="M218.3 195.1L218.3 168.8L195.6 155.7L172.8 168.8L172.8 195.1L195.6 208.2Z" fill="#1b8e7d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2004</title></path>
-<path d="M241.1 155.7L241.1 129.4L218.3 116.3L195.6 129.4L195.6 155.7L218.3 168.8Z" fill="#2f62b0" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2014</title></path>
-<path d="M263.8 116.3L263.8 90.0L241.1 76.9L218.3 90.0L218.3 116.3L241.1 129.4Z" fill="#2f62b0" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2012</title></path>
-<path d="M286.6 76.9L286.6 50.6L263.8 37.5L241.1 50.6L241.1 76.9L263.8 90.0Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1977</title></path>
-<path d="M309.3 37.5L309.3 11.2L286.6 -1.9L263.8 11.2L263.8 37.5L286.6 50.6Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1983</title></path>
-<path d="M104.6 470.9L104.6 444.6L81.8 431.5L59.1 444.6L59.1 470.9L81.8 484.0Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1976</title></path>
-<path d="M127.3 431.5L127.3 405.2L104.6 392.1L81.8 405.2L81.8 431.5L104.6 444.6Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
-<path d="M150.1 392.1L150.1 365.8L127.3 352.7L104.6 365.8L104.6 392.1L127.3 405.2Z" fill="#1b8e7d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2009</title></path>
-<path d="M172.8 352.7L172.8 326.4L150.1 313.3L127.3 326.4L127.3 352.7L150.1 365.8Z" fill="#1b8e7d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2002</title></path>
-<path d="M195.6 313.3L195.6 287.0L172.8 273.9L150.1 287.0L150.1 313.3L172.8 326.4Z" fill="#66bb6a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1992</title></path>
-<path d="M218.3 273.9L218.3 247.6L195.6 234.5L172.8 247.6L172.8 273.9L195.6 287.0Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1988</title></path>
-<path d="M241.1 234.5L241.1 208.2L218.3 195.1L195.6 208.2L195.6 234.5L218.3 247.6Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
-<path d="M263.8 195.1L263.8 168.8L241.1 155.7L218.3 168.8L218.3 195.1L241.1 208.2Z" fill="#1b8e7d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2005</title></path>
-<path d="M286.6 155.7L286.6 129.4L263.8 116.3L241.1 129.4L241.1 155.7L263.8 168.8Z" fill="#1b8e7d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2001</title></path>
-<path d="M309.3 116.3L309.3 90.0L286.6 76.9L263.8 90.0L263.8 116.3L286.6 129.4Z" fill="#1b8e7d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2004</title></path>
-<path d="M332.0 76.9L332.0 50.6L309.3 37.5L286.6 50.6L286.6 76.9L309.3 90.0Z" fill="#1b8e7d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2009</title></path>
-<path d="M354.8 37.5L354.8 11.2L332.0 -1.9L309.3 11.2L309.3 37.5L332.0 50.6Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1990</title></path>
-<path d="M150.1 470.9L150.1 444.6L127.3 431.5L104.6 444.6L104.6 470.9L127.3 484.0Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1990</title></path>
-<path d="M172.8 431.5L172.8 405.2L150.1 392.1L127.3 405.2L127.3 431.5L150.1 444.6Z" fill="#2f62b0" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2011</title></path>
-<path d="M195.6 392.1L195.6 365.8L172.8 352.7L150.1 365.8L150.1 392.1L172.8 405.2Z" fill="#2f62b0" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2018</title></path>
-<path d="M218.3 352.7L218.3 326.4L195.6 313.3L172.8 326.4L172.8 352.7L195.6 365.8Z" fill="#66bb6a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1996</title></path>
-<path d="M241.1 313.3L241.1 287.0L218.3 273.9L195.6 287.0L195.6 313.3L218.3 326.4Z" fill="#66bb6a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1996</title></path>
-<path d="M263.8 273.9L263.8 247.6L241.1 234.5L218.3 247.6L218.3 273.9L241.1 287.0Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1976</title></path>
-<path d="M286.6 234.5L286.6 208.2L263.8 195.1L241.1 208.2L241.1 234.5L263.8 247.6Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
-<path d="M309.3 195.1L309.3 168.8L286.6 155.7L263.8 168.8L263.8 195.1L286.6 208.2Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1979</title></path>
-<path d="M332.0 155.7L332.0 129.4L309.3 116.3L286.6 129.4L286.6 155.7L309.3 168.8Z" fill="#1b8e7d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2004</title></path>
-<path d="M354.8 116.3L354.8 90.0L332.0 76.9L309.3 90.0L309.3 116.3L332.0 129.4Z" fill="#66bb6a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1996</title></path>
-<path d="M377.5 76.9L377.5 50.6L354.8 37.5L332.0 50.6L332.0 76.9L354.8 90.0Z" fill="#1b8e7d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2005</title></path>
-<path d="M400.3 37.5L400.3 11.2L377.5 -1.9L354.8 11.2L354.8 37.5L377.5 50.6Z" fill="#66bb6a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1995</title></path>
-<path d="M195.6 470.9L195.6 444.6L172.8 431.5L150.1 444.6L150.1 470.9L172.8 484.0Z" fill="#66bb6a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1997</title></path>
-<path d="M218.3 431.5L218.3 405.2L195.6 392.1L172.8 405.2L172.8 431.5L195.6 444.6Z" fill="#66bb6a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1995</title></path>
-<path d="M241.1 392.1L241.1 365.8L218.3 352.7L195.6 365.8L195.6 392.1L218.3 405.2Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1986</title></path>
-<path d="M263.8 352.7L263.8 326.4L241.1 313.3L218.3 326.4L218.3 352.7L241.1 365.8Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1984</title></path>
-<path d="M286.6 313.3L286.6 287.0L263.8 273.9L241.1 287.0L241.1 313.3L263.8 326.4Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1977</title></path>
-<path d="M309.3 273.9L309.3 247.6L286.6 234.5L263.8 247.6L263.8 273.9L286.6 287.0Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1971</title></path>
-<path d="M332.0 234.5L332.0 208.2L309.3 195.1L286.6 208.2L286.6 234.5L309.3 247.6Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1971</title></path>
-<path d="M354.8 195.1L354.8 168.8L332.0 155.7L309.3 168.8L309.3 195.1L332.0 208.2Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1978</title></path>
-<path d="M377.5 155.7L377.5 129.4L354.8 116.3L332.0 129.4L332.0 155.7L354.8 168.8Z" fill="#66bb6a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1991</title></path>
-<path d="M400.3 116.3L400.3 90.0L377.5 76.9L354.8 90.0L354.8 116.3L377.5 129.4Z" fill="#66bb6a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1997</title></path>
-<path d="M423.0 76.9L423.0 50.6L400.3 37.5L377.5 50.6L377.5 76.9L400.3 90.0Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1979</title></path>
-<path d="M445.8 37.5L445.8 11.2L423.0 -1.9L400.3 11.2L400.3 37.5L423.0 50.6Z" fill="#2f62b0" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2011</title></path>
-<path d="M241.1 470.9L241.1 444.6L218.3 431.5L195.6 444.6L195.6 470.9L218.3 484.0Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1979</title></path>
-<path d="M263.8 431.5L263.8 405.2L241.1 392.1L218.3 405.2L218.3 431.5L241.1 444.6Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
-<path d="M286.6 392.1L286.6 365.8L263.8 352.7L241.1 365.8L241.1 392.1L263.8 405.2Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
-<path d="M309.3 352.7L309.3 326.4L286.6 313.3L263.8 326.4L263.8 352.7L286.6 365.8Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1971</title></path>
-<path d="M332.0 313.3L332.0 287.0L309.3 273.9L286.6 287.0L286.6 313.3L309.3 326.4Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1981</title></path>
-<path d="M354.8 273.9L354.8 247.6L332.0 234.5L309.3 247.6L309.3 273.9L332.0 287.0Z" fill="#a51d2d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built before 1961</title></path>
-<path d="M377.5 234.5L377.5 208.2L354.8 195.1L332.0 208.2L332.0 234.5L354.8 247.6Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1971</title></path>
-<path d="M400.3 195.1L400.3 168.8L377.5 155.7L354.8 168.8L354.8 195.1L377.5 208.2Z" fill="#66bb6a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1992</title></path>
-<path d="M423.0 155.7L423.0 129.4L400.3 116.3L377.5 129.4L377.5 155.7L400.3 168.8Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1986</title></path>
-<path d="M445.8 116.3L445.8 90.0L423.0 76.9L400.3 90.0L400.3 116.3L423.0 129.4Z" fill="#66bb6a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2000</title></path>
-<path d="M468.5 76.9L468.5 50.6L445.8 37.5L423.0 50.6L423.0 76.9L445.8 90.0Z" fill="#1b8e7d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2008</title></path>
-<path d="M491.3 37.5L491.3 11.2L468.5 -1.9L445.8 11.2L445.8 37.5L468.5 50.6Z" fill="#66bb6a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1999</title></path>
-<path d="M377.5 313.3L377.5 287.0L354.8 273.9L332.0 287.0L332.0 313.3L354.8 326.4Z" fill="#1b8e7d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2001</title></path>
-<path d="M400.3 273.9L400.3 247.6L377.5 234.5L354.8 247.6L354.8 273.9L377.5 287.0Z" fill="#66bb6a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1994</title></path>
-<path d="M423.0 234.5L423.0 208.2L400.3 195.1L377.5 208.2L377.5 234.5L400.3 247.6Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1967</title></path>
-<path d="M445.8 195.1L445.8 168.8L423.0 155.7L400.3 168.8L400.3 195.1L423.0 208.2Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
-<path d="M468.5 155.7L468.5 129.4L445.8 116.3L423.0 129.4L423.0 155.7L445.8 168.8Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1988</title></path>
-<path d="M491.3 116.3L491.3 90.0L468.5 76.9L445.8 90.0L445.8 116.3L468.5 129.4Z" fill="#1b8e7d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2005</title></path>
-<path d="M514.0 76.9L514.0 50.6L491.3 37.5L468.5 50.6L468.5 76.9L491.3 90.0Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1965</title></path>
-<path d="M536.8 37.5L536.8 11.2L514.0 -1.9L491.3 11.2L491.3 37.5L514.0 50.6Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1967</title></path>
-<path d="M423.0 313.3L423.0 287.0L400.3 273.9L377.5 287.0L377.5 313.3L400.3 326.4Z" fill="#a51d2d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built before 1961</title></path>
-<path d="M445.8 273.9L445.8 247.6L423.0 234.5L400.3 247.6L400.3 273.9L423.0 287.0Z" fill="#a51d2d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built before 1961</title></path>
-<path d="M468.5 234.5L468.5 208.2L445.8 195.1L423.0 208.2L423.0 234.5L445.8 247.6Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1967</title></path>
-<path d="M491.3 195.1L491.3 168.8L468.5 155.7L445.8 168.8L445.8 195.1L468.5 208.2Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
-<path d="M514.0 155.7L514.0 129.4L491.3 116.3L468.5 129.4L468.5 155.7L491.3 168.8Z" fill="#66bb6a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1991</title></path>
-<path d="M536.8 116.3L536.8 90.0L514.0 76.9L491.3 90.0L491.3 116.3L514.0 129.4Z" fill="#1b8e7d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2004</title></path>
-<path d="M559.5 76.9L559.5 50.6L536.8 37.5L514.0 50.6L514.0 76.9L536.8 90.0Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1978</title></path>
-<path d="M582.3 37.5L582.3 11.2L559.5 -1.9L536.8 11.2L536.8 37.5L559.5 50.6Z" fill="#e96b2e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
-<path d="M536.8 195.1L536.8 168.8L514.0 155.7L491.3 168.8L491.3 195.1L514.0 208.2Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1983</title></path>
-<path d="M559.5 155.7L559.5 129.4L536.8 116.3L514.0 129.4L514.0 155.7L536.8 168.8Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1983</title></path>
-<path d="M582.3 116.3L582.3 90.0L559.5 76.9L536.8 90.0L536.8 116.3L559.5 129.4Z" fill="#1b8e7d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2001</title></path>
-<path d="M605.0 76.9L605.0 50.6L582.3 37.5L559.5 50.6L559.5 76.9L582.3 90.0Z" fill="#1b8e7d" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2005</title></path>
-<path d="M605.0 155.7L605.0 129.4L582.3 116.3L559.5 129.4L559.5 155.7L582.3 168.8Z" fill="#f8d64e" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1982</title></path>
+<path d="M36.3 37.5L36.3 11.2L13.6 -1.9L-9.2 11.2L-9.2 37.5L13.6 50.6Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1977</title></path>
+<path d="M36.3 116.3L36.3 90.0L13.6 76.9L-9.2 90.0L-9.2 116.3L13.6 129.4Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1978</title></path>
+<path d="M59.1 76.9L59.1 50.6L36.3 37.5L13.6 50.6L13.6 76.9L36.3 90.0Z" fill="#2b6f66" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2006</title></path>
+<path d="M81.8 37.5L81.8 11.2L59.1 -1.9L36.3 11.2L36.3 37.5L59.1 50.6Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
+<path d="M36.3 195.1L36.3 168.8L13.6 155.7L-9.2 168.8L-9.2 195.1L13.6 208.2Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1975</title></path>
+<path d="M59.1 155.7L59.1 129.4L36.3 116.3L13.6 129.4L13.6 155.7L36.3 168.8Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1972</title></path>
+<path d="M81.8 116.3L81.8 90.0L59.1 76.9L36.3 90.0L36.3 116.3L59.1 129.4Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1982</title></path>
+<path d="M104.6 76.9L104.6 50.6L81.8 37.5L59.1 50.6L59.1 76.9L81.8 90.0Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
+<path d="M127.3 37.5L127.3 11.2L104.6 -1.9L81.8 11.2L81.8 37.5L104.6 50.6Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
+<path d="M36.3 273.9L36.3 247.6L13.6 234.5L-9.2 247.6L-9.2 273.9L13.6 287.0Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1989</title></path>
+<path d="M59.1 234.5L59.1 208.2L36.3 195.1L13.6 208.2L13.6 234.5L36.3 247.6Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1978</title></path>
+<path d="M81.8 195.1L81.8 168.8L59.1 155.7L36.3 168.8L36.3 195.1L59.1 208.2Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
+<path d="M104.6 155.7L104.6 129.4L81.8 116.3L59.1 129.4L59.1 155.7L81.8 168.8Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
+<path d="M127.3 116.3L127.3 90.0L104.6 76.9L81.8 90.0L81.8 116.3L104.6 129.4Z" fill="#2b6f66" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2003</title></path>
+<path d="M150.1 76.9L150.1 50.6L127.3 37.5L104.6 50.6L104.6 76.9L127.3 90.0Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1986</title></path>
+<path d="M172.8 37.5L172.8 11.2L150.1 -1.9L127.3 11.2L127.3 37.5L150.1 50.6Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1982</title></path>
+<path d="M36.3 352.7L36.3 326.4L13.6 313.3L-9.2 326.4L-9.2 352.7L13.6 365.8Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1977</title></path>
+<path d="M59.1 313.3L59.1 287.0L36.3 273.9L13.6 287.0L13.6 313.3L36.3 326.4Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1970</title></path>
+<path d="M81.8 273.9L81.8 247.6L59.1 234.5L36.3 247.6L36.3 273.9L59.1 287.0Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1983</title></path>
+<path d="M104.6 234.5L104.6 208.2L81.8 195.1L59.1 208.2L59.1 234.5L81.8 247.6Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1977</title></path>
+<path d="M127.3 195.1L127.3 168.8L104.6 155.7L81.8 168.8L81.8 195.1L104.6 208.2Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1970</title></path>
+<path d="M150.1 155.7L150.1 129.4L127.3 116.3L104.6 129.4L104.6 155.7L127.3 168.8Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1976</title></path>
+<path d="M172.8 116.3L172.8 90.0L150.1 76.9L127.3 90.0L127.3 116.3L150.1 129.4Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1979</title></path>
+<path d="M195.6 76.9L195.6 50.6L172.8 37.5L150.1 50.6L150.1 76.9L172.8 90.0Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1987</title></path>
+<path d="M218.3 37.5L218.3 11.2L195.6 -1.9L172.8 11.2L172.8 37.5L195.6 50.6Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1986</title></path>
+<path d="M36.3 431.5L36.3 405.2L13.6 392.1L-9.2 405.2L-9.2 431.5L13.6 444.6Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
+<path d="M59.1 392.1L59.1 365.8L36.3 352.7L13.6 365.8L13.6 392.1L36.3 405.2Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1986</title></path>
+<path d="M81.8 352.7L81.8 326.4L59.1 313.3L36.3 326.4L36.3 352.7L59.1 365.8Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1971</title></path>
+<path d="M104.6 313.3L104.6 287.0L81.8 273.9L59.1 287.0L59.1 313.3L81.8 326.4Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1970</title></path>
+<path d="M127.3 273.9L127.3 247.6L104.6 234.5L81.8 247.6L81.8 273.9L104.6 287.0Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1981</title></path>
+<path d="M150.1 234.5L150.1 208.2L127.3 195.1L104.6 208.2L104.6 234.5L127.3 247.6Z" fill="#2b6f66" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2009</title></path>
+<path d="M172.8 195.1L172.8 168.8L150.1 155.7L127.3 168.8L127.3 195.1L150.1 208.2Z" fill="#33467a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2013</title></path>
+<path d="M195.6 155.7L195.6 129.4L172.8 116.3L150.1 129.4L150.1 155.7L172.8 168.8Z" fill="#33467a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2017</title></path>
+<path d="M218.3 116.3L218.3 90.0L195.6 76.9L172.8 90.0L172.8 116.3L195.6 129.4Z" fill="#5a9555" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1994</title></path>
+<path d="M241.1 76.9L241.1 50.6L218.3 37.5L195.6 50.6L195.6 76.9L218.3 90.0Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1984</title></path>
+<path d="M263.8 37.5L263.8 11.2L241.1 -1.9L218.3 11.2L218.3 37.5L241.1 50.6Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1987</title></path>
+<path d="M59.1 470.9L59.1 444.6L36.3 431.5L13.6 444.6L13.6 470.9L36.3 484.0Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
+<path d="M81.8 431.5L81.8 405.2L59.1 392.1L36.3 405.2L36.3 431.5L59.1 444.6Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1978</title></path>
+<path d="M104.6 392.1L104.6 365.8L81.8 352.7L59.1 365.8L59.1 392.1L81.8 405.2Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1971</title></path>
+<path d="M127.3 352.7L127.3 326.4L104.6 313.3L81.8 326.4L81.8 352.7L104.6 365.8Z" fill="#5a9555" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1993</title></path>
+<path d="M150.1 313.3L150.1 287.0L127.3 273.9L104.6 287.0L104.6 313.3L127.3 326.4Z" fill="#2b6f66" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2001</title></path>
+<path d="M172.8 273.9L172.8 247.6L150.1 234.5L127.3 247.6L127.3 273.9L150.1 287.0Z" fill="#2b6f66" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2009</title></path>
+<path d="M195.6 234.5L195.6 208.2L172.8 195.1L150.1 208.2L150.1 234.5L172.8 247.6Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1986</title></path>
+<path d="M218.3 195.1L218.3 168.8L195.6 155.7L172.8 168.8L172.8 195.1L195.6 208.2Z" fill="#2b6f66" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2004</title></path>
+<path d="M241.1 155.7L241.1 129.4L218.3 116.3L195.6 129.4L195.6 155.7L218.3 168.8Z" fill="#33467a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2014</title></path>
+<path d="M263.8 116.3L263.8 90.0L241.1 76.9L218.3 90.0L218.3 116.3L241.1 129.4Z" fill="#33467a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2012</title></path>
+<path d="M286.6 76.9L286.6 50.6L263.8 37.5L241.1 50.6L241.1 76.9L263.8 90.0Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1977</title></path>
+<path d="M309.3 37.5L309.3 11.2L286.6 -1.9L263.8 11.2L263.8 37.5L286.6 50.6Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1983</title></path>
+<path d="M104.6 470.9L104.6 444.6L81.8 431.5L59.1 444.6L59.1 470.9L81.8 484.0Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1976</title></path>
+<path d="M127.3 431.5L127.3 405.2L104.6 392.1L81.8 405.2L81.8 431.5L104.6 444.6Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
+<path d="M150.1 392.1L150.1 365.8L127.3 352.7L104.6 365.8L104.6 392.1L127.3 405.2Z" fill="#2b6f66" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2009</title></path>
+<path d="M172.8 352.7L172.8 326.4L150.1 313.3L127.3 326.4L127.3 352.7L150.1 365.8Z" fill="#2b6f66" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2002</title></path>
+<path d="M195.6 313.3L195.6 287.0L172.8 273.9L150.1 287.0L150.1 313.3L172.8 326.4Z" fill="#5a9555" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1992</title></path>
+<path d="M218.3 273.9L218.3 247.6L195.6 234.5L172.8 247.6L172.8 273.9L195.6 287.0Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1988</title></path>
+<path d="M241.1 234.5L241.1 208.2L218.3 195.1L195.6 208.2L195.6 234.5L218.3 247.6Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
+<path d="M263.8 195.1L263.8 168.8L241.1 155.7L218.3 168.8L218.3 195.1L241.1 208.2Z" fill="#2b6f66" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2005</title></path>
+<path d="M286.6 155.7L286.6 129.4L263.8 116.3L241.1 129.4L241.1 155.7L263.8 168.8Z" fill="#2b6f66" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2001</title></path>
+<path d="M309.3 116.3L309.3 90.0L286.6 76.9L263.8 90.0L263.8 116.3L286.6 129.4Z" fill="#2b6f66" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2004</title></path>
+<path d="M332.0 76.9L332.0 50.6L309.3 37.5L286.6 50.6L286.6 76.9L309.3 90.0Z" fill="#2b6f66" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2009</title></path>
+<path d="M354.8 37.5L354.8 11.2L332.0 -1.9L309.3 11.2L309.3 37.5L332.0 50.6Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1990</title></path>
+<path d="M150.1 470.9L150.1 444.6L127.3 431.5L104.6 444.6L104.6 470.9L127.3 484.0Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1990</title></path>
+<path d="M172.8 431.5L172.8 405.2L150.1 392.1L127.3 405.2L127.3 431.5L150.1 444.6Z" fill="#33467a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2011</title></path>
+<path d="M195.6 392.1L195.6 365.8L172.8 352.7L150.1 365.8L150.1 392.1L172.8 405.2Z" fill="#33467a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2018</title></path>
+<path d="M218.3 352.7L218.3 326.4L195.6 313.3L172.8 326.4L172.8 352.7L195.6 365.8Z" fill="#5a9555" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1996</title></path>
+<path d="M241.1 313.3L241.1 287.0L218.3 273.9L195.6 287.0L195.6 313.3L218.3 326.4Z" fill="#5a9555" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1996</title></path>
+<path d="M263.8 273.9L263.8 247.6L241.1 234.5L218.3 247.6L218.3 273.9L241.1 287.0Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1976</title></path>
+<path d="M286.6 234.5L286.6 208.2L263.8 195.1L241.1 208.2L241.1 234.5L263.8 247.6Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
+<path d="M309.3 195.1L309.3 168.8L286.6 155.7L263.8 168.8L263.8 195.1L286.6 208.2Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1979</title></path>
+<path d="M332.0 155.7L332.0 129.4L309.3 116.3L286.6 129.4L286.6 155.7L309.3 168.8Z" fill="#2b6f66" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2004</title></path>
+<path d="M354.8 116.3L354.8 90.0L332.0 76.9L309.3 90.0L309.3 116.3L332.0 129.4Z" fill="#5a9555" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1996</title></path>
+<path d="M377.5 76.9L377.5 50.6L354.8 37.5L332.0 50.6L332.0 76.9L354.8 90.0Z" fill="#2b6f66" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2005</title></path>
+<path d="M400.3 37.5L400.3 11.2L377.5 -1.9L354.8 11.2L354.8 37.5L377.5 50.6Z" fill="#5a9555" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1995</title></path>
+<path d="M195.6 470.9L195.6 444.6L172.8 431.5L150.1 444.6L150.1 470.9L172.8 484.0Z" fill="#5a9555" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1997</title></path>
+<path d="M218.3 431.5L218.3 405.2L195.6 392.1L172.8 405.2L172.8 431.5L195.6 444.6Z" fill="#5a9555" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1995</title></path>
+<path d="M241.1 392.1L241.1 365.8L218.3 352.7L195.6 365.8L195.6 392.1L218.3 405.2Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1986</title></path>
+<path d="M263.8 352.7L263.8 326.4L241.1 313.3L218.3 326.4L218.3 352.7L241.1 365.8Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1984</title></path>
+<path d="M286.6 313.3L286.6 287.0L263.8 273.9L241.1 287.0L241.1 313.3L263.8 326.4Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1977</title></path>
+<path d="M309.3 273.9L309.3 247.6L286.6 234.5L263.8 247.6L263.8 273.9L286.6 287.0Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1971</title></path>
+<path d="M332.0 234.5L332.0 208.2L309.3 195.1L286.6 208.2L286.6 234.5L309.3 247.6Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1971</title></path>
+<path d="M354.8 195.1L354.8 168.8L332.0 155.7L309.3 168.8L309.3 195.1L332.0 208.2Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1978</title></path>
+<path d="M377.5 155.7L377.5 129.4L354.8 116.3L332.0 129.4L332.0 155.7L354.8 168.8Z" fill="#5a9555" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1991</title></path>
+<path d="M400.3 116.3L400.3 90.0L377.5 76.9L354.8 90.0L354.8 116.3L377.5 129.4Z" fill="#5a9555" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1997</title></path>
+<path d="M423.0 76.9L423.0 50.6L400.3 37.5L377.5 50.6L377.5 76.9L400.3 90.0Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1979</title></path>
+<path d="M445.8 37.5L445.8 11.2L423.0 -1.9L400.3 11.2L400.3 37.5L423.0 50.6Z" fill="#33467a" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2011</title></path>
+<path d="M241.1 470.9L241.1 444.6L218.3 431.5L195.6 444.6L195.6 470.9L218.3 484.0Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1979</title></path>
+<path d="M263.8 431.5L263.8 405.2L241.1 392.1L218.3 405.2L218.3 431.5L241.1 444.6Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
+<path d="M286.6 392.1L286.6 365.8L263.8 352.7L241.1 365.8L241.1 392.1L263.8 405.2Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
+<path d="M309.3 352.7L309.3 326.4L286.6 313.3L263.8 326.4L263.8 352.7L286.6 365.8Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1971</title></path>
+<path d="M332.0 313.3L332.0 287.0L309.3 273.9L286.6 287.0L286.6 313.3L309.3 326.4Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1981</title></path>
+<path d="M354.8 273.9L354.8 247.6L332.0 234.5L309.3 247.6L309.3 273.9L332.0 287.0Z" fill="#a3443f" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built before 1961</title></path>
+<path d="M377.5 234.5L377.5 208.2L354.8 195.1L332.0 208.2L332.0 234.5L354.8 247.6Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1971</title></path>
+<path d="M400.3 195.1L400.3 168.8L377.5 155.7L354.8 168.8L354.8 195.1L377.5 208.2Z" fill="#5a9555" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1992</title></path>
+<path d="M423.0 155.7L423.0 129.4L400.3 116.3L377.5 129.4L377.5 155.7L400.3 168.8Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1986</title></path>
+<path d="M445.8 116.3L445.8 90.0L423.0 76.9L400.3 90.0L400.3 116.3L423.0 129.4Z" fill="#5a9555" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2000</title></path>
+<path d="M468.5 76.9L468.5 50.6L445.8 37.5L423.0 50.6L423.0 76.9L445.8 90.0Z" fill="#2b6f66" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2008</title></path>
+<path d="M491.3 37.5L491.3 11.2L468.5 -1.9L445.8 11.2L445.8 37.5L468.5 50.6Z" fill="#5a9555" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1999</title></path>
+<path d="M377.5 313.3L377.5 287.0L354.8 273.9L332.0 287.0L332.0 313.3L354.8 326.4Z" fill="#2b6f66" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2001</title></path>
+<path d="M400.3 273.9L400.3 247.6L377.5 234.5L354.8 247.6L354.8 273.9L377.5 287.0Z" fill="#5a9555" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1994</title></path>
+<path d="M423.0 234.5L423.0 208.2L400.3 195.1L377.5 208.2L377.5 234.5L400.3 247.6Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1967</title></path>
+<path d="M445.8 195.1L445.8 168.8L423.0 155.7L400.3 168.8L400.3 195.1L423.0 208.2Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1974</title></path>
+<path d="M468.5 155.7L468.5 129.4L445.8 116.3L423.0 129.4L423.0 155.7L445.8 168.8Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1988</title></path>
+<path d="M491.3 116.3L491.3 90.0L468.5 76.9L445.8 90.0L445.8 116.3L468.5 129.4Z" fill="#2b6f66" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2005</title></path>
+<path d="M514.0 76.9L514.0 50.6L491.3 37.5L468.5 50.6L468.5 76.9L491.3 90.0Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1965</title></path>
+<path d="M536.8 37.5L536.8 11.2L514.0 -1.9L491.3 11.2L491.3 37.5L514.0 50.6Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1967</title></path>
+<path d="M423.0 313.3L423.0 287.0L400.3 273.9L377.5 287.0L377.5 313.3L400.3 326.4Z" fill="#a3443f" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built before 1961</title></path>
+<path d="M445.8 273.9L445.8 247.6L423.0 234.5L400.3 247.6L400.3 273.9L423.0 287.0Z" fill="#a3443f" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built before 1961</title></path>
+<path d="M468.5 234.5L468.5 208.2L445.8 195.1L423.0 208.2L423.0 234.5L445.8 247.6Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1967</title></path>
+<path d="M491.3 195.1L491.3 168.8L468.5 155.7L445.8 168.8L445.8 195.1L468.5 208.2Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
+<path d="M514.0 155.7L514.0 129.4L491.3 116.3L468.5 129.4L468.5 155.7L491.3 168.8Z" fill="#5a9555" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1991</title></path>
+<path d="M536.8 116.3L536.8 90.0L514.0 76.9L491.3 90.0L491.3 116.3L514.0 129.4Z" fill="#2b6f66" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2004</title></path>
+<path d="M559.5 76.9L559.5 50.6L536.8 37.5L514.0 50.6L514.0 76.9L536.8 90.0Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1978</title></path>
+<path d="M582.3 37.5L582.3 11.2L559.5 -1.9L536.8 11.2L536.8 37.5L559.5 50.6Z" fill="#e6a066" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1973</title></path>
+<path d="M536.8 195.1L536.8 168.8L514.0 155.7L491.3 168.8L491.3 195.1L514.0 208.2Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1983</title></path>
+<path d="M559.5 155.7L559.5 129.4L536.8 116.3L514.0 129.4L514.0 155.7L536.8 168.8Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1983</title></path>
+<path d="M582.3 116.3L582.3 90.0L559.5 76.9L536.8 90.0L536.8 116.3L559.5 129.4Z" fill="#2b6f66" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2001</title></path>
+<path d="M605.0 76.9L605.0 50.6L582.3 37.5L559.5 50.6L559.5 76.9L582.3 90.0Z" fill="#2b6f66" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 2005</title></path>
+<path d="M605.0 155.7L605.0 129.4L582.3 116.3L559.5 129.4L559.5 155.7L582.3 168.8Z" fill="#ecd896" fill-opacity=".85" stroke="#fbf8f1" stroke-width="1.5"><title>Median home built 1982</title></path>
 <circle cx="377.2" cy="267.4" r="3.5" fill="#16231d" stroke="#fbf8f1" stroke-width="1.5"/><text x="384.2" y="271.4" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4">Toronto</text>
 <circle cx="240.1" cy="314.1" r="3.5" fill="#16231d" stroke="#fbf8f1" stroke-width="1.5"/><text x="247.1" y="318.1" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4">Mississauga</text>
 <circle cx="177.8" cy="210.5" r="3.5" fill="#16231d" stroke="#fbf8f1" stroke-width="1.5"/><text x="184.8" y="214.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4">Brampton</text>
@@ -168,7 +168,7 @@
           <div class="age-tools"><div id="age-cities" class="age-cities" aria-label="Jump to a city"></div><button type="button" id="age-locate" class="age-locate" hidden>Near me</button></div>
         </div>
         <aside id="age-panel" class="age-card age-panel" aria-live="polite">
-          <div class="ap-legend"><p class="ap-what">Median year built</p><ol class="age-ramp"><li><i style="background:#a51d2d"></i><span>&lt;1961</span></li><li><i style="background:#e96b2e"></i><span>1961–80</span></li><li><i style="background:#f8d64e"></i><span>1981–90</span></li><li><i style="background:#66bb6a"></i><span>1991–00</span></li><li><i style="background:#1b8e7d"></i><span>2001–10</span></li><li><i style="background:#2f62b0"></i><span>2011–21</span></li></ol></div>
+          <div class="ap-legend"><p class="ap-what">Median year built</p><ol class="age-ramp"><li><i style="background:#a3443f"></i><span>&lt;1961</span></li><li><i style="background:#e6a066"></i><span>1961–80</span></li><li><i style="background:#ecd896"></i><span>1981–90</span></li><li><i style="background:#5a9555"></i><span>1991–00</span></li><li><i style="background:#2b6f66"></i><span>2001–10</span></li><li><i style="background:#33467a"></i><span>2011–21</span></li></ol></div>
           <div id="age-panel-body"><p class="ap-what">All of Ontario</p><p class="ap-year"><b>1981</b><span>median year built</span></p><p class="ap-homes">5,393,640 homes counted</p></div>
         </aside>
         <a class="age-more" href="#about">About this map <span aria-hidden="true">↓</span></a>
@@ -276,7 +276,7 @@
   
   </script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="/tools/house-age.js?v=8"></script>
+  <script src="/tools/house-age.js?v=9"></script>
   <script src="/track.js?v=80"></script>
   <script>Track.send("page_view", { tool: "house-age-map" });</script>
 </body>

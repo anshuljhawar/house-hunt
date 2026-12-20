@@ -7,7 +7,9 @@
 .age-map { position: absolute; inset: 0; background: #eef0ec; overflow: hidden; }
 .age-map > .fig { width: 100%; height: 100%; border-radius: 0; }
 .age-map.leaflet-container { font: 13px/1.4 var(--sans); }
-.age-tiles { filter: grayscale(1) contrast(.85) brightness(1.06); }
+.age-tiles { filter: grayscale(1) contrast(1.1) brightness(1.08); }
+/* Hexagons multiply onto the base map like tracing paper: roads and place names stay readable. */
+.age-map .leaflet-overlay-pane { mix-blend-mode: multiply; }
 
 .age-label { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none;
   color: var(--ink); text-shadow: 0 0 3px rgba(255, 253, 248, .9); }

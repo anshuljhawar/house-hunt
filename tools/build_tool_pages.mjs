@@ -640,8 +640,8 @@ function houseAgePage(D) {
   return {
     hero: { kicker: "House age map", h1: "How old are the houses? <em>Ontario, hexagon by hexagon.</em>",
       lede: `Every Ontario neighbourhood coloured by when its homes were built, from the 2021 census. Pan and zoom the map above: each hexagon shows the median year built and how many homes it covers. Point at or tap one to see its homes by decade. Across Ontario, ${onPre81}% of homes were built before 1981.` },
-    head: `<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">\n  <link rel="stylesheet" href="/tools/house-age.css?v=8">`,
-    scripts: ["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", "/tools/house-age.js?v=8"],
+    head: `<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">\n  <link rel="stylesheet" href="/tools/house-age.css?v=9">`,
+    scripts: ["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", "/tools/house-age.js?v=9"],
     fullMap: true,
     figure: `<div class="age-stage">
         <div id="age-map" class="age-map">${ageFigure(A)}</div>
