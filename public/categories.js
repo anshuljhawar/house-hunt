@@ -10,7 +10,7 @@
 // Google key is set up; its `categories`/`name`/`exclude` filter Google's results.
 
 // Words that mark a grocery store as Indian / South Asian, since the data rarely says so.
-const INDIAN_NAMES = "\\b(indian?|desi|punjabi?|patel|bombay|apna|swadesh|subzi|sabzi|sabji|mandi|panchvati|masala|asian food|foodasia|kerala|chalo|luxshi|best price|fruiticana|singh|gujarati?|tamil|lanka|sri lankan|iqbal|bazaar|namaste|himalayan?|nepal[ie]?|nepalese|bharat|hindustan|pakistani?|indo-?pak|bangladeshi?|deshi|hyderabadi?|madras|maharaja|shree|shri|ganesh|krishna|jeevan|leela|motherland|kirana|dukaan|raithu|gokul|la(x|ksh)mi|triveni|turmeric)\\b";
+const INDIAN_NAMES = "\\b(indian?|taj|desi|punjabi?|patel|bombay|apna|swadesh|subzi|sabzi|sabji|mandi|panchvati|masala|asian food|foodasia|kerala|chalo|luxshi|best price|fruiticana|singh|gujarati?|tamil|lanka|sri lankan|iqbal|bazaar|namaste|himalayan?|nepal[ie]?|nepalese|bharat|hindustan|pakistani?|indo[- ]?pak|bangladeshi?|deshi|hyderabadi?|madras|maharaja|shree|shri|ganesh|krishna|jeevan|leela|motherland|kirana|dukaan|raithu|gokul|la(x|ksh)mi|triveni|turmeric)\\b";
 // Words that make a retail area or mall sound like one (US data names many after a single store).
 const PLAZA_WORDS = "\\b(mall|cent(re|er)|plaza|square|village|commons?|place|outlets?|market(place)?|crossing|corners|galleria|shops|promenade|town cent(re|er)|power cent(re|er)|junction|pointe?)\\b";
 // A place that sees patients who walk in or sign up, not one doctor or specialty.
@@ -145,7 +145,7 @@ function appliesHere(cat, region) {
 // A faith's places of worship. The open data files many as just a religious organization, or
 // under Christianity (24,000 churches, a third of the mosques); those go by their name.
 const worship = (faith, name) => [{ cats: `^${faith}_place_of_worship$` },
-  { cats: "^(religious_organization|place_of_worship|christian_place_of_worship|social_or_community_service|community_center|social_and_human_service)$", name }];
+  { cats: "^(religious_organization|place_of_worship|christian_place_of_worship|social_or_community_service|community_center|social_and_human_service|charity_organization|non_profit_organization)$", name }];
 const CATEGORY_PRESETS = [
   // OpenStreetMap's hospitals replace the open data's, which lists departments, entrances and closed hospitals.
   { label: "Hospital", icon: "🏥", osm: ["hospital"], osmOnly: true, osmWithin: 400,
@@ -251,14 +251,14 @@ const CATEGORY_PRESETS = [
   { label: "Gurdwara", icon: "🪯", osm: ["worship_gurdwara"], match: worship("sikh", "gur(u)?dwara|sikh (temple|society|cent(re|er)|sabha|sangat|association|religious society)|singh sabha|nanaksar|khalsa (darbar|diwan)|dasmesh darbar"),
     exclude: "academy|\\bschool\\b|parade|federation|humanity|seva food|collection|dharma$|missionary|museum$|institute" },
   { label: "Mosque", icon: "🕌", osm: ["worship_mosque"], exclude: "institute of islamic|information cent|^fondation|community foundation|\\bschool\\b|academy|cemetery|funeral|student|\\bmsa\\b|media|relief|charit|aid\\b|hands\\b|social services|council|thrift|restaurant|halal|market",
-    match: worship("muslim", "masjid|mosqu[ée]e?\\b|musall?a\\b|\\bjam(i?a|e|ia)\\b.*(islam|muslim|imam)|jamat ?khana|imam ?b(argah|ara)|islamic (cent|society|association|community)|(centre|association|soci[ée]t[ée]) (culturel(le)? |communautaire )?(islami|musulman)|muslim (cent|community|association|society)|hussaini(a|yya)?\\b") },
+    match: worship("muslim", "masjid|mosqu[ée]e?\\b|musall?a\\b|\\bjam(i?a|e|ia)\\b.*(islam|muslim|imam)|jamat ?khana|imam ?b(argah|ara)|islamic (cent|society|association|community)|(centre|association|soci[ée]t[ée]) (culturel(le)? |communautaire )?(islami|musulman)|muslim (cent|community|association|society)|hussaini(a|yya)?\\b|ahmadiyya|salat cent") },
   { label: "Church", icon: "⛪", osm: ["worship_church"], mergeNear: 150, mergeWords: 2, exclude: "memorial page|celebrate recovery|jurisdiction|\\bsynod\\b|\\bconference\\b|head ?quarters|\\boffice (of|for)\\b|(national|district|regional) office|synagogue|gurdwara|church (supply|furniture|insurance|growth|planting|planters)|wedding|dance ministry|gift (market|shop)|^connections at|religious education|\\bdiocese\\b|daughters of|wesley foundation|canterbury association|\\bhdfc\\b|youth ministr|young adult ministr|^jeunesse\\b|properties$|holdings$|realty|buddhist|\\bradio\\b|event venue|banquet|parishioners|young adults|youth group|food (pantry|bank)|thrift|\\bmissions\\b|book ?store|day ?care|\\bschool\\b|academy|cemetery|funeral", match: [
     { cats: "(christian|catholic|baptist|anglican|pentecostal|protestant|orthodox|lutheran|presbyterian|methodist)[a-z_]*_place_of_worship$" },
     { cats: "^(religious_organization|place_of_worship)$", name: "\\bchurch\\b(?! (outside|plant))|[ée]glise|iglesia|\\bchapel\\b|\\b(roman )?catholic parish|paroisse|cathedral|cath[ée]drale|basili(ca|que)|kingdom hall" },
   ] },
   { label: "Synagogue", icon: "🕍", osm: ["worship_synagogue"], exclude: "^(?!.*(synagog|congregation|shul)).*hevra kadisha|^the coach$|church|ministr|messianic|sisterhood|brotherhood|^(?!.*(synagog|congregation|temple)).*(\\bschool\\b|academy)|pre-?school|camp\\b|cemetery", match: worship("jewish", "synagog|congregation (beth|b'?nai|shaar|adath|anshe|ohev|am|or|kol)\\b|\\bshul\\b|chabad|\\btemple (beth|b'?nai|emanu|israel|sinai|sholom|shalom)\\b") },
   { label: "Buddhist temple", icon: "☸️", osm: ["worship_buddhist"], match: worship("buddhist", "buddh(ist|a\\b|aram|aja|aman|avan)|\\bzen (cent|temple|group)|^wat \\w|\\bch[uù]a \\w|fo guang|dharma (cent|temple|realm)|pagoda"),
-    exclude: "hindu|yoga|foundation|\\binc\\.?$|garden$|statue|monument|book|shop|store|institute" },
+    exclude: "hindu|yoga|foundation|digital resource|academy|\\binc\\.?$|garden$|statue|monument|book|shop|store|institute" },
 ];
 
 // Two categories with one name show the same places twice, so a list keeps one of each
