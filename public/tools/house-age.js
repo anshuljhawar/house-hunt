@@ -80,15 +80,18 @@
     const L = root.L;
     el.textContent = "";   // the static figure, for readers without scripts
     el.classList.add("live");
-    const map = L.map(el, { minZoom: 5, maxZoom: 15, zoomControl: true, scrollWheelZoom: false, preferCanvas: true,
+    const map = L.map(el, { minZoom: 5, maxZoom: 15, zoomControl: true, scrollWheelZoom: true, preferCanvas: true,
       maxBounds: [[40.5, -96], [57.5, -73]] }).setView([43.72, -79.45], 10);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19, className: "age-tiles",
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · 2021 Census, <a href="https://www.statcan.gc.ca/">Statistics Canada</a>',
     }).addTo(map);
-    // The wheel scrolls the page until the map is clicked, so readers don't get stuck in it.
-    map.on("click focus", () => map.scrollWheelZoom.enable());
-    map.on("mouseout blur", () => map.scrollWheelZoom.disable());
+    // A plain wheel scrolls the page until the map is clicked, so readers don't get stuck in it.
+    // A trackpad pinch arrives as a wheel event with ctrlKey set, so it always zooms the map.
+    let wheelZooms = false;
+    map.on("click focus", () => { wheelZooms = true; });
+    map.on("mouseout blur", () => { wheelZooms = false; });
+    el.addEventListener("wheel", (e) => { if (!e.ctrlKey && !wheelZooms) e.stopPropagation(); }, { capture: true });
     const renderer = L.canvas({ padding: 0.3 });
     const hexLayer = L.layerGroup().addTo(map), labelLayer = L.layerGroup().addTo(map);
     const panel = document.getElementById("age-panel");
