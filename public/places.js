@@ -370,6 +370,12 @@ const PlaceData = (() => {
     // `osmOnly`: where the OpenStreetMap tiles have the kind at all, their places replace the
     // open data's (hospitals: the open data lists departments, entrances and closed hospitals).
     if (cat.osmOnly && osm.some((p) => cat.osm.includes(p.cat.slice(4)))) picked = [];
+    // `osmFirst` (metres): the open data's entries only where OpenStreetMap has none of the kind
+    // that close: its stations fill the map, the open data the few it lacks ("Plano Fire Station 3").
+    if (cat.osmFirst) {
+      const own = osm.filter((p) => cat.osm.includes(p.cat.slice(4)));
+      picked = picked.filter((p) => !own.some((q) => metres(p, q) <= cat.osmFirst));
+    }
     const notExcluded = (p) => !(cat.exclude && rx(cat.exclude).test(p.name));
     const within = cat.osmWithin || 200;
     // `osmName`: only OpenStreetMap places with this name (a chain's stores among all supermarkets).
