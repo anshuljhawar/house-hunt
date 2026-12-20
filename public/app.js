@@ -105,8 +105,8 @@ function saveCategories() { store.set("categories.v4", state.categories); }
     const { search, extra, fsq, google, ...rest } = c;
     return preset ? { ...rest, match: preset.match, exclude: preset.exclude } : { ...rest, query: c.label };
   });
-  // One of each: a page that loaded half old, half new scripts during a deploy could add a category twice.
-  state.categories = state.categories.filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i);
+  // One of each: a deploy mid-load, or two devices meeting in one account, could leave a name twice.
+  state.categories = oneOfEach(state.categories);
   const seen = store.get("defaultsSeen", null) || ["schools", "walmart", "community", "plazas", "malls", "indian-grocery", "temple"];
   for (const d of DEFAULT_CATEGORIES) {
     // Skip one you already added yourself under the same name (Library was a ready-made category first).
@@ -399,6 +399,7 @@ document.addEventListener("visibilitychange", () => {
 
 // Use saved things from the account in this page.
 function applyData(data) {
+  if (data["categories.v4"]) data = { ...data, "categories.v4": oneOfEach(data["categories.v4"]) };
   sync.applying = true;
   try { for (const [key, value] of Object.entries(data)) store.set(key, value); } finally { sync.applying = false; }
   if (data["categories.v4"]) state.categories = data["categories.v4"];
@@ -1485,6 +1486,7 @@ function renderCategories() {
     if (loading) count.setAttribute("aria-label", "Searching");
 
     const li = el("li", { className: `cat${cat.enabled ? "" : " off"}` }, el("div", { className: "cat-head" }, el("label", { className: "cat-toggle" }, toggle), badge, name, count, chevron));
+    li.dataset.catId = cat.id;
 
     const closest = state.routes[cat.id]?.place;
     if (closest && cat.enabled) {
@@ -1583,7 +1585,22 @@ function removeCategory(cat) {
   renderCategories();
 }
 
+// The category already on the list under this name, if any.
+const categoryNamed = (label, except = null) => state.categories.find((c) => c !== except && nameKey(c.label) === nameKey(label));
+
 function addCategory(icon, label, query, preset = null) {
+  const same = categoryNamed(label);
+  if (same) {
+    // Already there: show that one instead of a second copy of the same places.
+    if (!same.enabled) { same.enabled = true; saveCategories(); if (state.home) fetchCategory(same); }
+    state.open[same.id] = true;
+    renderCategories();
+    addNote(`${same.label} is already on your list.`);
+    const row = document.querySelector(`[data-cat-id="${CSS.escape(same.id)}"]`);
+    if (row) { row.scrollIntoView({ block: "nearest", behavior: "smooth" }); row.classList.add("flash"); setTimeout(() => row.classList.remove("flash"), 1600); }
+    return false;
+  }
+  addNote("");
   Track.send("category_add", { category: label, preset: Boolean(preset) });
   const cat = {
     id: `custom-${Date.now()}`,
@@ -1599,7 +1616,10 @@ function addCategory(icon, label, query, preset = null) {
   saveCategories();
   renderCategories();
   if (state.home) fetchCategory(cat);
+  return true;
 }
+
+function addNote(text) { $("add-note").textContent = text; }
 
 // ---------- pinning places the map data is missing ----------
 
@@ -1688,7 +1708,7 @@ function pickPreset(p) {
   hidePresets();
 }
 
-$("add-label").addEventListener("input", updatePresets);
+$("add-label").addEventListener("input", () => { addNote(""); updatePresets(); });
 $("add-label").addEventListener("focus", updatePresets);
 $("add-label").addEventListener("blur", hidePresets);
 $("add-label").addEventListener("keydown", (e) => {
@@ -1715,8 +1735,7 @@ $("add-form").addEventListener("submit", (e) => {
   const label = $("add-label").value.trim();
   if (!label) return;
   const preset = presetByLabel(label);
-  addCategory($("add-icon").value.trim() || (preset ? preset.icon : "📍"), label, $("add-query").value.trim(), preset);
-  e.target.reset();
+  if (addCategory($("add-icon").value.trim() || (preset ? preset.icon : "📍"), label, $("add-query").value.trim(), preset)) e.target.reset();
   hidePresets();
 });
 

@@ -226,4 +226,20 @@ const CATEGORY_PRESETS = [
   { label: "Buddhist temple", icon: "☸️", osm: ["worship_buddhist"], match: worship("buddhist") },
 ];
 
-if (typeof module !== "undefined") module.exports = { CATEGORY_COLORS, DEFAULT_CATEGORIES, CATEGORY_PRESETS, INDIAN_NAMES, regionOf, appliesHere };
+// Two categories with one name show the same places twice, so a list keeps one of each
+// (by id, then by name, ignoring case). When a built-in and one you added share a name,
+// the built-in stays, since it follows the app's current rules; otherwise the first one does.
+const nameKey = (label) => String(label || "").trim().toLowerCase();
+function oneOfEach(list) {
+  const builtIn = (c) => DEFAULT_CATEGORIES.some((d) => d.id === c.id);
+  const out = [];
+  for (const c of list) {
+    if (out.some((x) => x.id === c.id)) continue;
+    const i = out.findIndex((x) => nameKey(x.label) === nameKey(c.label));
+    if (i < 0) out.push(c);
+    else if (builtIn(c) && !builtIn(out[i])) out[i] = { ...c, enabled: c.enabled || out[i].enabled };
+  }
+  return out;
+}
+
+if (typeof module !== "undefined") module.exports = { CATEGORY_COLORS, DEFAULT_CATEGORIES, CATEGORY_PRESETS, INDIAN_NAMES, regionOf, appliesHere, nameKey, oneOfEach };

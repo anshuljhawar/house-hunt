@@ -112,3 +112,14 @@ test("built-in categories use distinct colours from the fixed set", () => {
     byColor.set(c.color, c.id);
   }
 });
+
+test("oneOfEach: one category per name, the built-in wins over a copy you added", () => {
+  const { oneOfEach } = require("../public/categories.js");
+  const lib = DEFAULT_CATEGORIES[0];
+  const mine = { id: "custom-1", label: ` ${lib.label.toUpperCase()} `, icon: "📍", enabled: true };
+  const out = oneOfEach([{ id: "custom-0", label: "Gym" }, mine, { ...lib, enabled: false }, { id: "custom-0", label: "Gym" }]);
+  assert.deepStrictEqual(out.map((c) => c.id), ["custom-0", lib.id]);
+  assert.strictEqual(out[1].enabled, true, "stays shown if either copy was shown");
+  const two = oneOfEach([{ id: "custom-2", label: "Hospital" }, { id: "custom-3", label: "HOSPITAL" }]);
+  assert.deepStrictEqual(two.map((c) => c.id), ["custom-2"]);
+});
