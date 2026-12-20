@@ -34,3 +34,15 @@ test("liquor stores filed as convenience stores", () => {
   for (const name of ["Alamo Liquor", "Wine & Spirits", "Fiesta Market and Liquor"]) assert.ok(listed("Liquor store (LCBO)", name, "convenience_store"), name);
   for (const name of ["Virginia Market", "7-Eleven"]) assert.ok(!listed("Liquor store (LCBO)", name, "convenience_store"), name);
 });
+
+test("Ahmadiyya mosques, mosques filed as charities and Indo Pak / Taj grocers are found", () => {
+  const { CATEGORY_PRESETS: P } = require("../public/categories.js");
+  const PD = require("../public/places.js");
+  const mosque = P.find((c) => c.label === "Mosque"), grocer = P.find((c) => c.label === "Indian grocery store");
+  assert.ok(PD._test.matches(mosque, { name: "Ahmadiyya Movement In Islam", cat: "place_of_worship" }));
+  assert.ok(PD._test.matches(mosque, { name: "Islamic Oasis Center And Mosque", cat: "charity_organization" }));
+  assert.ok(!PD._test.matches(mosque, { name: "Helping Hands Charity", cat: "charity_organization" }));
+  assert.ok(PD._test.matches(grocer, { name: "Indo Pak Supermarket", cat: "grocery_store" }));
+  assert.ok(PD._test.matches(grocer, { name: "Taj Grocers Plano", cat: "grocery_store" }));
+  assert.ok(!PD._test.matches(grocer, { name: "Penzeys Spices", cat: "grocery_store" }));
+});
