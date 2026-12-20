@@ -28,3 +28,15 @@ test("banks, gas stations and gyms are kept; a building's or private gym is not"
     { leisure: "fitness_centre", name: "Barry's" }, { amenity: "kindergarten" }, { amenity: "dentist" },
   ]), ["bank", "fuel", "fitness_centre", null, null, null, null, "fitness_centre", "childcare", "dentist"]);
 });
+
+test("banks and childcare need an edit in the last two years to be listed", () => {
+  const out = execFileSync("python3", ["-c", `
+import datetime, json, sys; sys.path.insert(0, "tools")
+from build_osm_places import usable
+print(json.dumps([usable(r, datetime.date(2026, 12, 20)) for r in json.loads(sys.argv[1])]))`, JSON.stringify([
+    ["PCSB Bank", "bank", 1, 1, "2026-02-05"], ["Old Bank", "bank", 1, 1, "2024-04-02"], ["No date", "bank", 1, 1],
+    ["", "childcare", 1, 1, "2026-02-05"], ["Celebree School", "childcare", 1, 1, "2026-08-20"],
+    ["Curves", "fitness_centre", 1, 1, "2026-08-20"], ["High Park", "park", 1, 1],
+  ])], { encoding: "utf8" });
+  assert.deepStrictEqual(JSON.parse(out), [true, false, false, false, true, false, true]);
+});

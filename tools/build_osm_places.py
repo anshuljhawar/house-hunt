@@ -25,6 +25,7 @@ Run:  python3 tools/build_osm_places.py               (first run about an hour)
 Data (c) OpenStreetMap contributors, ODbL-1.0.
 """
 
+import datetime
 import glob
 import json
 import math
@@ -147,11 +148,24 @@ def extract_url(code):
 CACHE_VERSION = 5   # 3: charging stations; 4: banks, gas stations, gyms; 5: clinics, doctors, dentists, childcare, edit dates
 
 
-# Read into the cache but left out of the tiles: of 8 banks and 8 gyms only OpenStreetMap had,
-# Google Maps showed 4 and 3 still there (December 2026; gas stations: 8 of 8).
-# The rest are there to be measured. Their rows in the cache carry a fifth field: the day the
-# place was last edited or checked.
-HELD = {"bank", "fitness_centre", "childcare", "clinic", "doctors", "dentist"}
+# Businesses that close or move while their OpenStreetMap entry stays. Their rows in the cache
+# carry a fifth field: the day the place was last edited or checked.
+# RECENT ones go into the tiles only when that was in the last two years. Of those that only
+# OpenStreetMap had and that were edited since mid-2024, Google Maps showed 13 of 13 banks and
+# 12 of 16 daycares at the spot; of those not touched since 2021, 3 of 7 (December 2026).
+# HELD ones stay out: too many gyms are gone even so (4 of 7 there), the clinics and doctors
+# are mostly specialists, and few dentists are missing.
+RECENT = {"bank", "childcare"}
+HELD = {"fitness_centre", "clinic", "doctors", "dentist"}
+RECENT_DAYS = 730
+
+
+def usable(row, today=None):
+    """Whether a cached row belongs in the tiles."""
+    if row[1] in RECENT:
+        oldest = (today or datetime.date.today()) - datetime.timedelta(days=RECENT_DAYS)
+        return bool(row[0]) and len(row) > 4 and row[4] >= oldest.isoformat()
+    return row[1] not in HELD
 
 
 def cache_path(code):
@@ -198,7 +212,7 @@ def places_in(pbf):
                 continue
             lat, lng = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
         row = [name, kind, round(lat, 5), round(lng, 5)]
-        if kind in HELD:
+        if kind in HELD or kind in RECENT:
             row.append(max([o.timestamp.strftime("%Y-%m-%d")] + [t[k][:10] for k in CHECKED if re.match(r"20\d\d-", t.get(k, ""))]))
         rows.append(row)
     return rows
@@ -296,7 +310,7 @@ def main():
     rows = []
     for code in codes:
         with open(readable(code), encoding="utf-8") as f:
-            rows += [r for r in json.load(f) if r[1] not in HELD]
+            rows += [r[:4] for r in json.load(f) if usable(r)]
     rows = dedupe(rows)
     if len(codes) == len(REGIONS) and len(rows) < 400000:   # a full run has about 560,000; far fewer means it broke
         raise SystemExit(f"only {len(rows)} places; not writing")
