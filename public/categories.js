@@ -10,7 +10,7 @@
 // Google key is set up; its `categories`/`name`/`exclude` filter Google's results.
 
 // Words that mark a grocery store as Indian / South Asian, since the data rarely says so.
-const INDIAN_NAMES = "\\b(indian?|desi|punjabi?|patel|bombay|apna|swadesh|subzi|sabzi|sabji|mandi|panchvati|masala|asian food|foodasia|kerala|chalo|luxshi|best price|fruiticana|singh|gujarati?|tamil|lanka|sri lankan|iqbal|bazaar)\\b";
+const INDIAN_NAMES = "\\b(indian?|desi|punjabi?|patel|bombay|apna|swadesh|subzi|sabzi|sabji|mandi|panchvati|masala|asian food|foodasia|kerala|chalo|luxshi|best price|fruiticana|singh|gujarati?|tamil|lanka|sri lankan|iqbal|bazaar|namaste|himalayan?|nepal[ie]?|nepalese|bharat|hindustan|pakistani?|indo-?pak|bangladeshi?|deshi|hyderabadi?|madras|maharaja|shree|shri|ganesh|krishna|jeevan|leela|motherland|kirana|dukaan|raithu|gokul|la(x|ksh)mi|triveni|turmeric)\\b";
 // Words that make a retail area or mall sound like one (US data names many after a single store).
 const PLAZA_WORDS = "\\b(mall|cent(re|er)|plaza|square|village|commons?|place|outlets?|market(place)?|crossing|corners|galleria|shops|promenade|town cent(re|er)|power cent(re|er)|junction|pointe?)\\b";
 // A place that sees patients who walk in or sign up, not one doctor or specialty.
@@ -198,7 +198,7 @@ const CATEGORY_PRESETS = [
   { label: "Tim Hortons", icon: "🍩", chains: ["tim-hortons"], listOnly: true, match: { name: "tim hortons" } },
   {
     label: "Indian grocery store", icon: "🥭",
-    exclude: "west indian|\\bw indian|caribbean|africa|restaurant|sweets|tandoor|cuisine|kitchen|grill|curry$|vape|mediterranean|minimarket|deli (&|and) grocery|delivery|\\b(corp|corporation)$",
+    exclude: "west indian|indian (trail|mound|school|river|head|creek|lake|hills?|wells|valley|land|springs?|rocks|summer|point|orchard)|\\bw indian|caribbean|africa|restaurant|sweets|tandoor|cuisine|kitchen|grill|curry$|vape|mediterranean|minimarket|\\bmomo\\b|\\bvideo\\b|batter house|deli (&|and) grocery|delivery|\\b(corp|corporation)$",
     match: [
       { cats: "^indian_grocery_store$" },
       { cats: GROCERY_CATS, name: INDIAN_NAMES },
@@ -237,7 +237,11 @@ const CATEGORY_PRESETS = [
     ],
   },
   { label: "Gurdwara", icon: "🪯", osm: ["worship_gurdwara"], match: worship("sikh") },
-  { label: "Mosque", icon: "🕌", osm: ["worship_mosque"], exclude: "institute of islamic|forum of|information cent|^fondation|community foundation", match: worship("muslim") },
+  { label: "Mosque", icon: "🕌", osm: ["worship_mosque"], exclude: "institute of islamic|information cent|^fondation|community foundation|\\bschool\\b|academy|cemetery|funeral|student|\\bmsa\\b|media|relief|charit|aid\\b|hands\\b|social services|council|thrift|restaurant|halal|market",
+    match: [worship("muslim"),
+      // A third of the mosques are filed as just a religious organization, or a Christian one.
+      { cats: "place_of_worship|religious_organization|social_or_community_service|community_center|social_and_human_service", name: "masjid|mosqu[ée]e?\\b|musall?a\\b|\\bjam(i?a|e|ia)\\b.*(islam|muslim|imam)|jamat ?khana|imam ?b(argah|ara)|islamic (cent|society|association|community)|(centre|association|soci[ée]t[ée]) (culturel(le)? |communautaire )?(islami|musulman)|muslim (cent|community|association|society)|hussaini(a|yya)?\\b" },
+    ] },
   { label: "Church", icon: "⛪", osm: ["worship_church"], mergeNear: 150, mergeWords: 2, exclude: "dance ministry|gift (market|shop)|^connections at|religious education|\\bdiocese\\b|daughters of|wesley foundation|canterbury association|\\bhdfc\\b|youth ministr|young adult ministr|^jeunesse\\b|properties$|holdings$|realty|buddhist|\\bradio\\b|event venue|banquet|parishioners|young adults|youth group|food (pantry|bank)|thrift|\\bmissions\\b|book ?store|day ?care|\\bschool\\b|academy|cemetery|funeral", match: { cats: "(christian|catholic|baptist|anglican|pentecostal|protestant|orthodox|lutheran|presbyterian|methodist)[a-z_]*_place_of_worship$" } },
   { label: "Synagogue", icon: "🕍", osm: ["worship_synagogue"], exclude: "^(?!.*(synagog|congregation|shul)).*hevra kadisha|^the coach$", match: worship("jewish") },
   { label: "Buddhist temple", icon: "☸️", osm: ["worship_buddhist"], match: worship("buddhist") },
