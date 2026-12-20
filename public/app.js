@@ -770,6 +770,27 @@ function layoutPins() {
     compactLabels = short;
     for (const { place } of Object.values(state.routes)) if (place.label) place.marker.setLabel(short ? place.label.short : place.label.full);
   }
+  layoutLanes(zoom);
+}
+
+// Drives to the closest places that share a road are drawn side by side, each in its
+// own lane, rather than on top of each other (see lanes.js). Only routes on show take a
+// lane, so ticking a category off closes its gap. Lanes are a fixed width on screen, so
+// they're worked out again on zoom.
+const LANE_PX = 6;   // a 5 px line and a hair of map between neighbours
+// Further out a whole drive is a few pixels long, so lanes would fling lines kilometres
+// off their roads. The map also passes through the world view on its way to a house,
+// and routes can arrive before it gets there.
+const LANES_FROM_ZOOM = 10;
+let lanes = { lines: [], shared: null, zoom: null };
+
+function layoutLanes(zoom) {
+  const lines = state.categories.filter((c) => c.enabled && state.routes[c.id]).map((c) => state.routes[c.id].line);
+  const same = lines.length === lanes.lines.length && lines.every((l, i) => l === lanes.lines[i]);
+  if (same && zoom === lanes.zoom) return;
+  if (!same) lanes = { lines, shared: RouteLanes.share(lines.map((l) => l.path)), zoom: null };
+  lanes.zoom = zoom;
+  lines.forEach((l, i) => l.setPath(zoom < LANES_FROM_ZOOM ? l.path : RouteLanes.offset(lanes.shared, i, zoom, LANE_PX)));
 }
 
 // Show a place picked from a list: keep it as its own pin, zoom in enough to see it.
@@ -904,14 +925,24 @@ async function drawClosestRoutes(cats, home) {
 // metres off it.
 function routeLine(home, r, { color, weight, opacity, dashed = false, onClick }) {
   const path = r.drive.path;
-  const parts = [state.map.line(path, { color, weight, opacity, dashed, onClick })];
+  const main = state.map.line(path, { color, weight, opacity, dashed, onClick });
+  const parts = [main];
   const start = { lat: path[0][0], lng: path[0][1] }, end = { lat: path[path.length - 1][0], lng: path[path.length - 1][1] };
-  if (haversine(home, start) > 15) parts.push(state.map.line([[home.lat, home.lng], path[0]], { color, weight: 3, opacity, dashed: true }));
-  if (haversine(r.pos, end) > 15) parts.push(state.map.line([path[path.length - 1], [r.pos.lat, r.pos.lng]], { color, weight: 3, opacity, dashed: true }));
+  const homeStub = haversine(home, start) > 15 && state.map.line([[home.lat, home.lng], path[0]], { color, weight: 3, opacity, dashed: true });
+  const placeStub = haversine(r.pos, end) > 15 && state.map.line([path[path.length - 1], [r.pos.lat, r.pos.lng]], { color, weight: 3, opacity, dashed: true });
+  if (homeStub) parts.push(homeStub);
+  if (placeStub) parts.push(placeStub);
   return {
+    path,
     show: (on) => parts.forEach((p) => p.show(on)),
-    fit: () => parts[0].fit(),
+    fit: () => main.fit(),
     remove: () => parts.forEach((p) => p.remove()),
+    // The same drive moved onto its own lane (see layoutLanes); the stubs follow its ends.
+    setPath(p) {
+      main.setPath(p);
+      if (homeStub) homeStub.setPath([[home.lat, home.lng], p[0]]);
+      if (placeStub) placeStub.setPath([p[p.length - 1], [r.pos.lat, r.pos.lng]]);
+    },
   };
 }
 
@@ -1725,6 +1756,8 @@ async function init() {
   Track.send("page_view", { shared: location.search.includes("a="), ...(asked && { from: asked.from }) });
   state.map = await MapKit.create($("map"), config.mapsKey);
   state.map.onView(scheduleLayout);
+  // Lanes are sized in screen pixels, so they're redrawn the moment the zoom changes.
+  state.map.onZoom(() => layoutLanes(state.map.zoom()));
   renderSources();
   // An address typed on one of the /tools/ pages arrives as /?q=…: search it now.
   if (asked) {
