@@ -782,18 +782,30 @@ function showPlace(r) {
   r.marker.openPopup();
 }
 
+// How far a category with nothing inside the circle looks for the nearest one.
+const NEAREST_WITHIN = 25000;
+
 async function fetchCategory(cat, { route = true } = {}) {
   const home = state.home, chosenRadius = radiusMeters();
-  // `nearestWithin`: a sparse chain (Walmart, Costco) looks this far out, so that when none is
-  // inside the circle the list still names the nearest one instead of showing 0.
-  const radius = Math.max(chosenRadius, cat.minRadius || 0, cat.nearestWithin || 0);
   const inCircle = Math.max(chosenRadius, cat.minRadius || 0);
+  let radius = inCircle;
+  const excludeRe = cat.exclude ? new RegExp(cat.exclude, "i") : null;
   let found = [];
   let error = null;
   state.loading.add(cat.id);
   renderCategories();
   try {
     found = await findPlaces(cat, home, radius);
+    // Nothing of the kind inside the circle: look farther out, a step at a time, so the list
+    // names the nearest one instead of showing 0 (a Walmart 2.2 km away on a 2 km circle).
+    // `nearestWithin` sets how far for a category; NEAREST_WITHIN otherwise.
+    const inside = (p) => haversine(home, p.pos) <= inCircle && !(excludeRe && excludeRe.test(p.name));
+    for (const step of [10000, cat.nearestWithin || NEAREST_WITHIN]) {
+      if (found.some(inside) || step <= radius) continue;
+      radius = step;
+      found = await findPlaces(cat, home, radius);
+      if (found.some((p) => haversine(home, p.pos) <= radius)) break;
+    }
   } catch (err) {
     console.error(`Search failed for ${cat.label}`, err);
     error = err.message;
@@ -809,7 +821,6 @@ async function fetchCategory(cat, { route = true } = {}) {
 
   const seen = new Set();
   const list = [];
-  const excludeRe = cat.exclude ? new RegExp(cat.exclude, "i") : null;
   for (const p of [...mine, ...found]) {
     if (excludeRe && !p.myId && excludeRe.test(p.name)) continue;
     const dist = haversine(home, p.pos);
@@ -830,10 +841,9 @@ async function fetchCategory(cat, { route = true } = {}) {
     list.push({ ...p, name, dist, color: size ? size.color : cat.color, sizeLabel: size ? size.label : "" });
   }
   list.sort((a, b) => a.dist - b.dist);
-  if (cat.nearestWithin && list.length) {
-    // Only the ones inside the circle, or else just the nearest one.
-    const inside = list.filter((p) => p.dist <= inCircle || p.myId);
-    list.splice(0, list.length, ...(inside.length ? inside : [list[0]]));
+  if (radius > inCircle && list.length) {
+    // Looked farther out: only the nearest one, shown outside the circle.
+    list.splice(0, list.length, { ...list[0], outside: true });
   }
 
   let rated = list;
@@ -1440,7 +1450,7 @@ function renderCategories() {
     const loading = state.loading.has(cat.id);
     const count = loading
       ? el("span", { className: "cat-count loading-pill", title: "Searching…" })
-      : el("span", { className: `cat-count${error ? " error" : ""}`, textContent: error ? "!" : list ? String(list.length) : "", title: error ? `Search failed: ${error}` : "" });
+      : el("span", { className: `cat-count${error ? " error" : ""}`, textContent: error ? "!" : list ? String(list.filter((r) => !r.outside).length) : "", title: error ? `Search failed: ${error}` : "" });
     if (loading) count.setAttribute("aria-label", "Searching");
 
     const li = el("li", { className: `cat${cat.enabled ? "" : " off"}` }, el("div", { className: "cat-head" }, el("label", { className: "cat-toggle" }, toggle), badge, name, count, chevron));
@@ -1448,7 +1458,7 @@ function renderCategories() {
     const closest = state.routes[cat.id]?.place;
     if (closest && cat.enabled) {
       const line = el("div", { className: "closest", title: "Show on map" },
-        el("span", { className: "closest-name", textContent: `Closest: ${closest.name}` }),
+        el("span", { className: "closest-name", textContent: closest.outside ? `Nearest: ${closest.name} (outside the circle)` : `Closest: ${closest.name}` }),
         el("span", { className: "closest-drive", textContent: `🚗 ${formatDrive(closest.drive)}`, title: "Drive time with no traffic" }));
       line.addEventListener("click", () => { Sheet.set("peek"); state.routes[cat.id].line.fit(); closest.marker.openPopup(); });
       li.append(line);
