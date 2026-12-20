@@ -759,7 +759,7 @@ function layoutPins() {
     e.b = state.map.bubble({
       pos: e.pos, icon: cat.icon, color: cat.color, count: group.length,
       title: `${group.length} ${cat.label.toLowerCase()}: ${PinGroups.names(group)}. Click to zoom in.`,
-      onClick: () => state.map.fitPoints(group.map((r) => r.pos)),
+      onClick: () => state.map.zoomIn(group.map((r) => r.pos)),
     });
     e.b.show(true);
   }
