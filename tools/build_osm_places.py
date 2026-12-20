@@ -153,10 +153,10 @@ CACHE_VERSION = 5   # 3: charging stations; 4: banks, gas stations, gyms; 5: cli
 # RECENT ones go into the tiles only when that was in the last two years. Of those that only
 # OpenStreetMap had and that were edited since mid-2024, Google Maps showed 13 of 13 banks and
 # 12 of 16 daycares at the spot; of those not touched since 2021, 3 of 7 (December 2026).
-# HELD ones stay out: too many gyms are gone even so (4 of 7 there), the clinics and doctors
-# are mostly specialists, and few dentists are missing.
-RECENT = {"bank", "childcare"}
-HELD = {"fitness_centre", "clinic", "doctors", "dentist"}
+# Clinics and doctors are mostly specialists; the clinic list keeps those named like a clinic.
+# HELD ones stay out: too many gyms are gone even so (4 of 7 there), and few dentists are missing.
+RECENT = {"bank", "childcare", "clinic", "doctors"}
+HELD = {"fitness_centre", "dentist"}
 RECENT_DAYS = 730
 
 
