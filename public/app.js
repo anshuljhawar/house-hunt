@@ -812,6 +812,9 @@ async function fetchCategory(cat, { route = true } = {}) {
   const inCircle = Math.max(chosenRadius, cat.minRadius || 0);
   let radius = inCircle;
   const excludeRe = cat.exclude ? new RegExp(cat.exclude, "i") : null;
+  // Places you pinned yourself.
+  const mine = state.myPlaces.filter((p) => p.catId === cat.id)
+    .map((p) => ({ name: p.name, address: p.address, pos: { lat: p.lat, lng: p.lng }, area: 0, myId: p.id }));
   let found = [];
   let error = null;
   state.loading.add(cat.id);
@@ -821,9 +824,9 @@ async function fetchCategory(cat, { route = true } = {}) {
     // Nothing of the kind inside the circle: look farther out, a step at a time, so the list
     // names the nearest one instead of showing 0 (a Walmart 2.2 km away on a 2 km circle).
     // `nearestWithin` sets how far for a category; NEAREST_WITHIN otherwise.
-    const inside = (p) => haversine(home, p.pos) <= inCircle && !(excludeRe && excludeRe.test(p.name));
+    const inside = (p) => haversine(home, p.pos) <= inCircle && (p.myId || !(excludeRe && excludeRe.test(p.name)));
     for (const step of [10000, cat.nearestWithin || NEAREST_WITHIN]) {
-      if (found.some(inside) || step <= radius) continue;
+      if ([...mine, ...found].some(inside) || step <= radius) continue;
       radius = step;
       found = await findPlaces(cat, home, radius);
       if (found.some((p) => haversine(home, p.pos) <= radius)) break;
@@ -837,10 +840,7 @@ async function fetchCategory(cat, { route = true } = {}) {
   // The house or radius may have changed while this request was in flight.
   if (state.home !== home || radiusMeters() !== chosenRadius) return;
 
-  // Places you pinned yourself come first so they win over duplicates.
-  const mine = state.myPlaces.filter((p) => p.catId === cat.id)
-    .map((p) => ({ name: p.name, address: p.address, pos: { lat: p.lat, lng: p.lng }, area: 0, myId: p.id }));
-
+  // Your own pins come first so they win over duplicates.
   const seen = new Set();
   const list = [];
   for (const p of [...mine, ...found]) {
@@ -863,11 +863,6 @@ async function fetchCategory(cat, { route = true } = {}) {
     list.push({ ...p, name, dist, color: size ? size.color : cat.color, sizeLabel: size ? size.label : "" });
   }
   list.sort((a, b) => a.dist - b.dist);
-  if (radius > inCircle && list.length) {
-    // Looked farther out: only the nearest one, shown outside the circle.
-    list.splice(0, list.length, { ...list[0], outside: true });
-  }
-
   let rated = list;
   if (cat.ratings) {
     // Schools the province lists but the map data lacks are added in the same shape.
@@ -875,6 +870,8 @@ async function fetchCategory(cat, { route = true } = {}) {
     rated = await SchoolRatings.rate(list, home, radius, makePlace);
     if (state.home !== home || radiusMeters() !== chosenRadius) return;
   }
+  // After the ratings, which add schools of their own that may be inside the circle.
+  if (radius > inCircle) rated = PlaceData.insideOrNearest(rated, inCircle);
 
   clearResults(cat.id);
   if (error) state.errors[cat.id] = error;
