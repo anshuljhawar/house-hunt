@@ -26,3 +26,10 @@ test("single doctors, specialists, hospitals and strays are not", () => {
     ["Jim's Urgent Care Auto Repair", "automotive_repair"], ["Urgent Care Parking", "parking"], ["BluePearl Pet Urgent Care", "animal_hospital"],
   ]) assert.ok(!listed(name, kind), name);
 });
+
+test("Quebec clinics filed as hospitals or public health clinics", () => {
+  for (const [name, c] of [["Clinique Angus", "hospital"], ["Polyclinique Masson", "hospital"], ["Cité Médicale Villeray", "hospital"], ["Clinique TELUS Santé", "public_health_clinic"], ["CLSC de Parc-Extension", "outpatient_care_facility"]])
+    assert.ok(listed(name, c), name);
+  for (const [name, c] of [["Clinique du Sommeil", "hospital"], ["Clinique Santé Voyage Vac-San", "public_health_clinic"], ["Clinique de Physiatrie et de Médecine du Sport de Montreal", "outpatient_care_facility"], ["Clinique Podiatrique Saint-Michel", "hospital"]])
+    assert.ok(!listed(name, c), name);
+});
