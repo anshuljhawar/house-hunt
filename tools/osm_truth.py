@@ -66,6 +66,9 @@ QUERY = """[out:json][timeout:120];
   nwr(around:{r},{lat},{lng})[amenity=place_of_worship];
   nwr(around:{r},{lat},{lng})[amenity=pharmacy];
   nwr(around:{r},{lat},{lng})[leisure=park][name];
+  nwr(around:{r},{lat},{lng})[amenity=bank];
+  nwr(around:{r},{lat},{lng})[amenity=fuel];
+  nwr(around:{r},{lat},{lng})[leisure=fitness_centre][access!=private];
   nwr(around:{r},{lat},{lng})[railway=station];
   nwr(around:{r},{lat},{lng})[public_transport=station];
 );
@@ -79,8 +82,19 @@ sys.path.insert(0, os.path.dirname(__file__))
 from build_osm_places import bare_import  # noqa: E402
 
 
-def fetch(lat, lng):
-    body = urllib.parse.urlencode({"data": QUERY.format(r=RADIUS_M, lat=lat, lng=lng)}).encode()
+# Banks, gas stations and gyms, added later: `--add-banks` fetches only these into the existing files.
+BANKS_QUERY = """[out:json][timeout:120];
+(
+  nwr(around:{r},{lat},{lng})[amenity=bank];
+  nwr(around:{r},{lat},{lng})[amenity=fuel];
+  nwr(around:{r},{lat},{lng})[leisure=fitness_centre][access!=private];
+);
+out center tags;"""
+BANKS = lambda t: t.get("amenity") in ("bank", "fuel") or t.get("leisure") == "fitness_centre"
+
+
+def fetch(lat, lng, query=QUERY):
+    body = urllib.parse.urlencode({"data": query.format(r=RADIUS_M, lat=lat, lng=lng)}).encode()
     req = urllib.request.Request(OVERPASS, data=body, headers={"User-Agent": "house-hunt-accuracy-check"})
     with urllib.request.urlopen(req, timeout=180) as res:
         data = json.load(res)
@@ -140,6 +154,28 @@ def main():
         if only and city not in only:
             continue
         path = os.path.join(OUT, f"{city}.json")
+        if "--add-banks" in sys.argv:
+            if not os.path.exists(path):
+                continue
+            with open(path, encoding="utf-8") as f:
+                saved = json.load(f)
+            if any(BANKS(p["tags"]) for p in saved["places"]):
+                continue
+            for attempt in range(4):
+                try:
+                    extra = fetch(lat, lng, BANKS_QUERY)
+                    break
+                except Exception as e:  # busy server: wait and retry
+                    print(f"{city}: {e}; retrying", file=sys.stderr)
+                    time.sleep(30 * (attempt + 1))
+            else:
+                continue
+            saved["places"] += extra
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(saved, f, ensure_ascii=False)
+            print(f"{city}: +{len(extra)}")
+            time.sleep(5)
+            continue
         if os.path.exists(path) and time.time() - os.path.getmtime(path) < 30 * 86400 and "--force" not in sys.argv:
             continue
         for attempt in range(3):
