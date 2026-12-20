@@ -8,13 +8,14 @@
 //       setLabel also lifts the pin above others, so a route never ends under another category's pin.
 //       -> { show(on), remove(), openPopup(), isPopupOpen(), refreshPopup(), setLabel(text) }
 //   circle(center, radiusMetres) -> { fit(), remove() }
-//   line(path, { color, weight, opacity, dashed, onClick }) -> { show(on), fit(), remove() }
+//   line(path, { color, weight, opacity, dashed, onClick }) -> { show(on), fit(), remove(), setPath(path) }
 //   bubble({ pos, icon, color, count, title, onClick }) -> { show(on), remove() }
 //       several pins of one category drawn as one, with the count
 //       pins and bubbles also have glide(from, to, done): slide from one place to another,
 //       and show(on, instant): instant skips the fade (for something that slides in or out)
 //   toPixel(pos) -> { x, y } on screen, or null before the map is ready
 //   onView(fn)   calls fn after every zoom or pan;  zoom() -> current zoom level
+//   onZoom(fn)   calls fn as soon as the zoom level changes (Google's onView waits for its tiles)
 //   fitPoints(positions), zoomTo(pos, zoom), showStart() (back to Canada and the US)
 //   panTo(pos), closePopup(), kind
 
@@ -147,6 +148,7 @@ const MapKit = (() => {
           show: (on) => (on ? l.addTo(map) : l.remove()),
           fit: () => map.fitBounds(l.getBounds().pad(0.3)),
           remove: () => l.remove(),
+          setPath: (p) => l.setLatLngs(p),
         };
       },
 
@@ -161,6 +163,7 @@ const MapKit = (() => {
 
       toPixel: (pos) => map.latLngToContainerPoint(pos),
       onView: (fn) => map.on("zoomend moveend", fn),
+      onZoom: (fn) => map.on("zoomend", fn),
       zoom: () => map.getZoom(),
       fitPoints: (points) => map.fitBounds(L.latLngBounds(points).pad(0.25), { maxZoom: 18 }),
       zoomTo: (pos, zoom) => map.setView(pos, Math.max(zoom, map.getZoom())),
@@ -366,6 +369,7 @@ const MapKit = (() => {
             map.fitBounds(bounds, 80);
           },
           remove: () => l.setMap(null),
+          setPath: (p) => l.setPath(p.map(([lat, lng]) => ({ lat, lng }))),
         };
       },
 
@@ -379,6 +383,7 @@ const MapKit = (() => {
         return proj ? proj.fromLatLngToContainerPixel(new g.LatLng(pos)) : null;
       },
       onView: (fn) => map.addListener("idle", fn),
+      onZoom: (fn) => map.addListener("zoom_changed", fn),
       zoom: () => map.getZoom(),
       fitPoints(points) {
         const bounds = new g.LatLngBounds();
