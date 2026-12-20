@@ -23,7 +23,7 @@ globalThis.fetch = async (url) => {
   return { ok: true, status: 200, json: async () => JSON.parse(fs.readFileSync(file, "utf8")) };
 };
 const PlaceData = require(path.join(root, "public/places.js"));
-const { DEFAULT_CATEGORIES } = require(path.join(root, "public/categories.js"));
+const { DEFAULT_CATEGORIES, CATEGORY_PRESETS } = require(path.join(root, "public/categories.js"));
 
 const RADIUS_KM = 10;    // what's scored
 const MATCH_M = 400;     // a listed place this close to a real store is that store
@@ -115,4 +115,26 @@ for (const area of truth.areas.filter((a) => a.malls)) {
 console.log(`malls: verified ${Math.round((100 * mOk) / mShown)}% (${mOk}/${mShown}), Google's found ${Math.round((100 * gFound) / gN)}% (${gFound}/${gN})`);
 console.log(mRows.join("\n"));
 check("malls found", gFound / gN, 0.52);
+
+// Clinics: how many of the walk-in and urgent care clinics Google lists we have too, by
+// name within 300 m or at the same spot.
+const clinics = JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/clinics-truth.json"), "utf8"));
+const PLAIN = new Set("medical clinic clinics centre center urgent care walk family health and the immediate express inside medicine".split(" "));
+const clinicWords = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length >= 3 && !PLAIN.has(w));
+const clinicCat = CATEGORY_PRESETS.find((c) => c.label === "Walk-in clinic / doctor");
+let cN = 0, cFound = 0;
+const cRows = [];
+for (const area of clinics.areas) {
+  const found = await PlaceData.find(clinicCat, { lat: area.lat, lng: area.lng }, 13000);
+  const missing = area.clinics.filter(([name, lat, lng]) => !found.some((p) => {
+    const d = metres({ lat, lng }, p.pos);
+    return d < 60 || (d < 300 && clinicWords(p.name).some((w) => clinicWords(name).includes(w)));
+  }));
+  cN += area.clinics.length; cFound += area.clinics.length - missing.length;
+  cRows.push(`  ${area.name.padEnd(13)} listed ${String(found.length).padStart(3)}  Google's found ${area.clinics.length - missing.length}/${area.clinics.length}`);
+  if (showWrong) for (const [name] of missing) cRows.push(`      missing: ${name}`);
+}
+console.log(`clinics: Google's found ${Math.round((100 * cFound) / cN)}% (${cFound}/${cN})`);
+console.log(cRows.join("\n"));
+check("clinics found", cFound / cN, 0.62);
 if (process.argv.includes("--check") && low.length) { console.error(`\nNot fit to release:\n  ${low.join("\n  ")}`); process.exit(1); }
