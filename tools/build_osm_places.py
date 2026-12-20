@@ -65,6 +65,11 @@ RELIGIONS = {"christian": "church", "muslim": "mosque", "sikh": "gurdwara", "hin
 PUBLIC_SERVICES = ("hospital", "police", "fire_station", "post_office", "cinema", "university", "college")
 
 
+# Kinds most people map without a name: 94% of Alberta's 5,094 playgrounds and 45% of its dog
+# parks have none. They're kept nameless in the cache and named by name_by_place().
+UNNAMED = ("playground", "dog_park")
+
+
 def kind_of(t):
     """The place's kind, as the categories name it, or None to leave it out."""
     a = t.get("amenity")
@@ -75,6 +80,9 @@ def kind_of(t):
     # A private park or school ground is out; a veterans' hospital or police station tagged
     # private ("Jesse Brown VA Medical Center") is still one.
     if t.get("access") == "private" and a not in PUBLIC_SERVICES:
+        return None
+    # A playground or dog park for tenants, guests or customers only.
+    if t.get("leisure") in UNNAMED and t.get("access") in ("no", "customers", "residents", "permit"):
         return None
     if a in PUBLIC_SERVICES:
         return "university" if a == "college" else a
@@ -103,6 +111,12 @@ def kind_of(t):
         return "park"
     if t.get("leisure") in ("playground", "dog_park"):
         return t.get("leisure")
+    if t.get("leisure") == "ice_rink":
+        return "ice_rink"
+    if t.get("leisure") in ("swimming_pool", "water_park") or (t.get("leisure") == "sports_centre" and "swimming" in t.get("sport", "")):
+        return "pool" if t.get("access") not in ("customers", "residents", "no", "permit") else None
+    if a == "veterinary":
+        return "veterinary"
     if a == "bus_station":
         return "bus_station"
     if a == "charging_station" and t.get("motorcar") != "no" and t.get("access") not in ("customers", "permissive_customers"):
@@ -145,7 +159,8 @@ def extract_url(code):
 # (2: hospitals, universities, police, fire stations, post offices, cinemas,
 # golf courses, playgrounds, dog parks, bus stations).
 # Until a region has been, the build reads its older copy.
-CACHE_VERSION = 5   # 3: charging stations; 4: banks, gas stations, gyms; 5: clinics, doctors, dentists, childcare, edit dates
+CACHE_VERSION = 6   # 3: charging stations; 4: banks, gas stations, gyms; 5: clinics, doctors, dentists, childcare, edit dates;
+#                     6: playgrounds and dog parks without a name; pools, ice rinks, vets (not used yet)
 
 
 # Businesses that close or move while their OpenStreetMap entry stays. Their rows in the cache
@@ -156,7 +171,7 @@ CACHE_VERSION = 5   # 3: charging stations; 4: banks, gas stations, gyms; 5: cli
 # Clinics and doctors are mostly specialists; the clinic list keeps those named like a clinic.
 # HELD ones stay out: too many gyms are gone even so (4 of 7 there), and few dentists are missing.
 RECENT = {"bank", "childcare", "clinic", "doctors"}
-HELD = {"fitness_centre", "dentist"}
+HELD = {"fitness_centre", "dentist", "pool", "ice_rink", "veterinary"}
 RECENT_DAYS = 730
 
 
@@ -199,7 +214,7 @@ def places_in(pbf):
             name = (t.get("brand") or t.get("network") or t.get("operator") or "EV charging").strip()
         if not name and t.get("amenity") == "fuel":   # many have only a brand: "Shell", "Petro-Canada"
             name = (t.get("brand") or t.get("operator") or "").strip()
-        kind = name and kind_of(t)
+        kind = (name or t.get("leisure") in UNNAMED) and kind_of(t)
         if not kind or (o.is_node() and bare_import(t)):
             continue
         if o.is_node():
@@ -293,6 +308,30 @@ def dedupe(rows):
     return out
 
 
+def name_by_place(rows, within=250):
+    """Nameless playgrounds and dog parks named after the nearest park, else school, whose
+    middle is close: "Playground at Elm Park"; on their own they're just "Playground"."""
+    hosts = defaultdict(list)
+    for r in rows:
+        if r[0] and r[1] in ("park", "school", "community_centre"):
+            hosts[(math.floor(r[2] * 200), math.floor(r[3] * 200))].append(r)
+    out = []
+    for r in rows:
+        if r[0]:
+            out.append(r)
+            continue
+        a, b = math.floor(r[2] * 200), math.floor(r[3] * 200)
+        best, best_d = None, None
+        for h in (h for i in (-1, 0, 1) for j in (-1, 0, 1) for h in hosts.get((a + i, b + j), [])):
+            d = math.hypot((h[2] - r[2]) * 111320, (h[3] - r[3]) * 111320 * math.cos(math.radians(r[2])))
+            rank = (h[1] != "park", d)
+            if d <= within and (best is None or rank < best_d):
+                best, best_d = h, rank
+        what = "Dog park" if r[1] == "dog_park" else "Playground"
+        out.append([f"{what} at {best[0]}" if best else what] + r[1:])
+    return out
+
+
 def main():
     codes = [c for c in sys.argv[1:] if re.match(r"^(US|CA)-[A-Z]{2}$", c)] or REGIONS
     limit = int(next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--refresh=")), len(codes)))
@@ -311,7 +350,7 @@ def main():
     for code in codes:
         with open(readable(code), encoding="utf-8") as f:
             rows += [r[:4] for r in json.load(f) if usable(r)]
-    rows = dedupe(rows)
+    rows = dedupe(name_by_place(rows))
     if len(codes) == len(REGIONS) and len(rows) < 400000:   # a full run has about 560,000; far fewer means it broke
         raise SystemExit(f"only {len(rows)} places; not writing")
     cells = defaultdict(list)
