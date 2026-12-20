@@ -29,3 +29,31 @@ jobs:
       # Includes tests/tool-pages.test.mjs, which fails if the /tools/ pages are out of date.
       - name: Run tests
         run: node --test tests/*.test.*
+
+      # The data main last built (a pull request can read main's cache), to see what a rule
+      # change does to the lists before it's merged. Paths as in deploy.yml.
+      - name: Restore the last data build
+        id: data
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            public/data/places
+            public/data/plazas
+            public/data/chains
+            public/data/osm
+            public/data/plazas-odbl.json
+            public/data/go-stations.json
+            public/data/transit
+            public/data/schools
+            public/data/zones
+            public/data/house-age
+            public/data/ATTRIBUTION.txt
+            public/data/version.json
+          key: built-data-v1-none
+          restore-keys: built-data-v1-
+
+      - name: Check that no place list got clearly worse
+        if: steps.data.outputs.cache-matched-key != ''
+        run: |
+          node tools/release_check.mjs
+          node tools/accuracy.mjs --check
