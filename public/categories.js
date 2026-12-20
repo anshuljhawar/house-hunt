@@ -68,8 +68,9 @@ const DEFAULT_CATEGORIES = [
   {
     id: "malls", label: "Shopping mall", icon: "🛍️", color: "#f58231",
     google: { phrase: "shopping mall", categories: "shopping_mall", name: "mall|centre|center|outlet", exclude: "terminal|station|parking" },
-    // Shops and offices inside malls are often filed as "shopping_mall"; keep names that sound like one.
-    match: { cats: "^shopping_mall$", name: PLAZA_WORDS },
+    // Shops and offices inside malls are often filed as "shopping_mall"; keep names that sound
+    // like one, and those its shops are named after ("CrossIron Mills", "CF Markville").
+    match: { cats: "^shopping_mall$", name: `${PLAZA_WORDS}|\\bshoppes\\b|\\b(les )?(galeries|promenades|halles|carrefour) `, tenants: true },
     osm: ["mall"], osmWithin: 500, mergeNear: 300, mergeShort: true,
     exclude: "terminal|station|parking|dental|clinic|medical|office|\\bofc\\b|customer service|management|administration|bitcoin|\\batm\\b|party city|charming charlie|pharmacy|townhouses?|apartments?|condo|\\barea$|\\bwest shops$|^cent(er|re) &|inc\\b|ltd\\b|business improvement|\\bbid\\b|video|jewel|garment|design (living )?cent|home and design|^td centre|silver city|professional plaza|^\\d+ penn plaza$|rivi[eè]re-du-loup",
   },
