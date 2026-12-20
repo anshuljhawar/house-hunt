@@ -239,12 +239,17 @@ const SECTION_VIEWS = {
         lead: el("label", { className: "acct-switch", title: "Show on the map" }, shown, badge),
         title: c.label,
         sub: `${custom(c) ? "Added by you" : "Built in"}${c.enabled ? "" : " · hidden"}`,
-        onRename: custom(c) ? (v) => { c.label = v; saveCategories(); renderCategories(); renderAccountWindow(); } : null,
+        onRename: custom(c) ? (v) => {
+          const same = categoryNamed(v, c);
+          if (same) { alert(`${same.label} is already on your list. Pick another name.`); renderAccountWindow(); return; }
+          c.label = v; saveCategories(); renderCategories(); renderAccountWindow();
+        } : null,
         actions: [up, down, button("Remove", () => { removeCategory(c); renderAccountWindow(); }, "acct-btn danger")],
       });
     }));
     main.append(list);
-    const missing = DEFAULT_CATEGORIES.filter((d) => !state.categories.some((c) => c.id === d.id));
+    // A built-in you re-added yourself under the same name counts as there.
+    const missing = DEFAULT_CATEGORIES.filter((d) => !state.categories.some((c) => c.id === d.id) && !categoryNamed(d.label));
     if (missing.length) {
       main.append(el("div", { className: "acct-footer" }, button(`Bring back ${missing.length} built-in ${missing.length === 1 ? "category" : "categories"}`, () => {
         for (const d of missing) {

@@ -3,9 +3,36 @@
   "configurations": [
     {
       "name": "house-hunt",
-      "runtimeExecutable": "npx",
-      "runtimeArgs": ["wrangler", "dev", "--port", "4317"],
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", ". \"${NVM_DIR:-$HOME/.nvm}/nvm.sh\" && nvm exec --silent 22 npm run dev"],
       "port": 4317
+    },
+    {
+      "name": "house-hunt-topbar",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "wrangler",
+        "dev",
+        "--port",
+        "4319",
+        "--var",
+        "CANONICAL_HOST:"
+      ],
+      "port": 4319
+    },
+    {
+      "name": "route-demo",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4321",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "research"
+      ],
+      "port": 4321
     }
   ]
 }

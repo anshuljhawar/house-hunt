@@ -145,6 +145,10 @@ button.link { background: none; border: none; height: auto; color: var(--muted);
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; flex: none; }
 .legend { padding: 0 0 8px 34px; margin-top: -4px; color: var(--muted); font-size: 12px; white-space: pre; }
 .hint { margin: 0; color: var(--muted); font-size: 12px; }
+#add-note:empty { display: none; }
+#add-note { margin-top: 6px; }
+.cat.flash { animation: cat-flash 1.6s ease-out; }
+@keyframes cat-flash { from { background: color-mix(in srgb, var(--accent, #3b82f6) 22%, transparent); } to { background: transparent; } }
 #place-form { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
 #place-form .row { margin-top: 0; }
 #place-cat { flex: 1; }
@@ -163,7 +167,7 @@ main { position: relative; height: calc(100vh - var(--appbar-h)); }
   display: grid; place-items: center;
   width: 32px; height: 32px;
   border-radius: 50%;
-  border: 2px solid #fff;
+  border: 2.5px solid #fff;
   box-shadow: 0 1px 4px rgba(0,0,0,.45);
   font-size: 17px;
   cursor: pointer;
@@ -324,7 +328,7 @@ main { position: relative; height: calc(100vh - var(--appbar-h)); }
 #address { -webkit-appearance: none; appearance: none; }
 
 /* Phone-size pins, and no distance labels on the map (the lists below carry them) */
-.pin.compact { width: 24px; height: 24px; font-size: 13px; border-width: 1.5px; }
+.pin.compact { width: 24px; height: 24px; font-size: 13px; border-width: 2px; }
 .pin.home.compact { width: 36px; height: 36px; font-size: 19px; }
 @media (max-width: 760px) { .route-label { display: none !important; } }
 

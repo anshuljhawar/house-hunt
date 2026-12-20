@@ -32,7 +32,12 @@ const MapKit = (() => {
     const pin = document.createElement("div");
     pin.className = (home ? "pin home" : "pin") + (compact ? " compact" : "");
     pin.textContent = icon;
-    if (color) pin.style.background = color;
+    // Same look as the category badge in the list: a pale wash of the colour with a ring
+    // in the full colour. The wash is mixed with white so the map doesn't show through.
+    if (color && !home) {
+      pin.style.background = `color-mix(in srgb, ${color} 15%, #fff)`;
+      pin.style.borderColor = color;
+    } else if (color) pin.style.background = color;
     return pin;
   }
 

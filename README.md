@@ -120,7 +120,7 @@ account's are used. The profile menu can delete them.
 
 ## Run locally
 
-You need Node.js and Python 3.
+You need Node.js 22.19 or newer (`nvm use` reads `.nvmrc`) and Python 3.
 
 ```bash
 pip install duckdb
@@ -147,10 +147,17 @@ python3 tools/build_school_ratings.py && python3 tools/build_school_zones.py
 Then start the site:
 
 ```bash
-npx wrangler dev --port 4317
+npm install
 ```
 
-Then open http://localhost:4317. The first command is needed once; the builds
+```bash
+npm run dev
+```
+
+Then open http://localhost:4317. `npm run dev` is `wrangler dev` with a small shim
+(`tools/dev-watch-shim.cjs`) that stops it watching each of the ~15,000 files in
+`public/data`; on macOS that many file watchers makes it fail with `spawn EBADF`.
+The pip install is needed once; the builds
 take about 5 minutes together, download about 1.5 GB and need no keys. For the Google extras, copy
 `.dev.vars.example` to `.dev.vars` and fill in the keys (it is git-ignored).
 

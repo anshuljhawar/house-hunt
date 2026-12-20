@@ -11,7 +11,7 @@ const preset = (label) => CATEGORY_PRESETS.find((p) => p.label === label);
 const place = (name, category) => ({ name, cat: category });
 
 test("Indian grocery: Indian stores in, West Indian and restaurants out", () => {
-  const c = cat("indian-grocery");
+  const c = preset("Indian grocery store");
   assert.ok(matches(c, place("FoodAsia Indian Grocery", "indian_grocery_store")));
   assert.ok(matches(c, place("Kerala Grocery", "grocery_store")));
   assert.ok(matches(c, place("Swadesh Supermarket", "grocery_store")));
@@ -28,7 +28,7 @@ test("Indian grocery: Indian stores in, West Indian and restaurants out", () => 
 });
 
 test("Temple: Hindu temples in, Sikh and Christian places out", () => {
-  const c = cat("temple");
+  const c = preset("Hindu temple");
   assert.ok(matches(c, place("Shiva Ganesh Mandir", "hindu_place_of_worship")));
   assert.ok(matches(c, place("ISKCON Burlington", "religious_organization")));
   assert.ok(!matches(c, place("Guru Ravidass Sabha", "sikh_place_of_worship")));
@@ -111,4 +111,15 @@ test("built-in categories use distinct colours from the fixed set", () => {
     if (other) assert.deepStrictEqual([other, c.id].sort(), ["grocery-chains", "grocery-chains-us"]);
     byColor.set(c.color, c.id);
   }
+});
+
+test("oneOfEach: one category per name, the built-in wins over a copy you added", () => {
+  const { oneOfEach } = require("../public/categories.js");
+  const lib = DEFAULT_CATEGORIES[0];
+  const mine = { id: "custom-1", label: ` ${lib.label.toUpperCase()} `, icon: "📍", enabled: true };
+  const out = oneOfEach([{ id: "custom-0", label: "Gym" }, mine, { ...lib, enabled: false }, { id: "custom-0", label: "Gym" }]);
+  assert.deepStrictEqual(out.map((c) => c.id), ["custom-0", lib.id]);
+  assert.strictEqual(out[1].enabled, true, "stays shown if either copy was shown");
+  const two = oneOfEach([{ id: "custom-2", label: "Hospital" }, { id: "custom-3", label: "HOSPITAL" }]);
+  assert.deepStrictEqual(two.map((c) => c.id), ["custom-2"]);
 });
