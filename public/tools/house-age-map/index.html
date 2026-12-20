@@ -19,7 +19,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/tools/tools.css?v=3">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="/tools/house-age.css?v=4">
+  <link rel="stylesheet" href="/tools/house-age.css?v=6">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"House age map","url":"https://househunt.pro/tools/house-age-map/","description":"Map of Ontario home ages from the 2021 census: the median year built in every neighbourhood, in hexagons you can pan and zoom. Free, no sign-up.","applicationCategory":"LifestyleApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"House Hunt","url":"https://househunt.pro/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"House Hunt","item":"https://househunt.pro/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://househunt.pro/tools/"},{"@type":"ListItem","position":3,"name":"House age map","item":"https://househunt.pro/tools/house-age-map/"}]}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I find out how old a house is?","acceptedAnswer":{"@type":"Answer","text":"The listing usually gives an approximate age, and the seller or their agent can often say more. Building permits from the city, the property's MPAC assessment record and a home inspection can confirm it. This map shows the typical age of homes around a house, which tells you what to expect on the street."}},{"@type":"Question","name":"How old are most houses in Ontario?","acceptedAnswer":{"@type":"Answer","text":"The median Ontario home was built around 1981: 50% of occupied homes were built before 1981 and 25% since 2001, according to the 2021 census."}},{"@type":"Question","name":"Which Ontario cities have the oldest homes?","acceptedAnswer":{"@type":"Answer","text":"Among the cities listed above, the oldest housing near downtown is in Windsor, Hamilton and Ottawa, where most homes were built before 1981. The newest is in Milton, Vaughan and Markham."}},{"@type":"Question","name":"How old are the homes in Toronto?","acceptedAnswer":{"@type":"Answer","text":"Within 5 km of downtown Toronto the median home was built around 1989, pulled newer by condo towers: 27% of homes there were built before 1961 and 42% since 2001. Zoom the map into a neighbourhood to see its own mix."}},{"@type":"Question","name":"Is an older house a bad buy?","acceptedAnswer":{"@type":"Answer","text":"Not necessarily. Many older homes are well built and have been updated, and older neighbourhoods often have big trees, walkable streets and established schools. Budget for a thorough inspection and for updates to wiring, plumbing and insulation if they haven't been done."}},{"@type":"Question","name":"How current is the data?","acceptedAnswer":{"@type":"Answer","text":"It's from the 2021 census, the latest that reports when homes were built. Areas that have grown since 2021 will have more new homes than the map shows. Results from the 2026 census start coming out in 2027."}},{"@type":"Question","name":"Does it cover all of Canada?","acceptedAnswer":{"@type":"Answer","text":"Ontario for now. The census has the same data for every province, and other provinces may follow."}}]}</script>
@@ -35,25 +35,7 @@
     </nav>
   </div></header>
   <main>
-  <section class="hero hero-solo"><div class="wrap">
-    <div class="hero-text">
-      <p class="crumbs"><a href="/">House Hunt</a> / <a href="/tools/">Tools</a> / <span>House age map</span></p>
-      <p class="kicker">House age map</p>
-      <h1>How old are the houses? <em>Ontario, hexagon by hexagon.</em></h1>
-      <p class="lede">Every Ontario neighbourhood coloured by when its homes were built, from the 2021 census. Pan and zoom the map: each hexagon shows the median year built and how many homes it covers. Point at or tap one to see its homes by decade. Across Ontario, 50% of homes were built before 1981.</p>
-      <form class="search" action="/" method="get" role="search">
-        <span class="search-pin" aria-hidden="true"></span>
-        <input type="search" name="q" placeholder="Enter a house address" aria-label="House address" required
-               autocomplete="street-address" enterkeyhint="search">
-        <input type="hidden" name="from" value="house-age-map">
-        <button type="submit">Search</button>
-      </form>
-      <p class="fine">Free for any address in Canada or the US. No ads, no sign-up for your first searches.</p>
-      <p class="updated">Updated <time datetime="2026-12-17">December 17, 2026</time> with data from December 15, 2026</p>
-    </div>
-    
-  </div></section>
-  <section class="stage"><div class="wrap"><figure class="hero-fig"><div class="age-stage">
+  <section class="fullmap" aria-label="House age map"><div class="age-stage">
         <div id="age-map" class="age-map"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480" role="img" aria-labelledby="agefig" class="fig">
 <title id="agefig">Hexagon map of the Toronto area, each hexagon coloured by the median year its homes were built</title>
 <rect width="600" height="480" fill="#fbf8f1"/>
@@ -181,11 +163,35 @@
 <circle cx="217.1" cy="402.2" r="3.5" fill="#16231d" stroke="#fbf8f1" stroke-width="1.5"/><text x="224.1" y="406.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4">Oakville</text>
 <circle cx="311.4" cy="133.5" r="3.5" fill="#16231d" stroke="#fbf8f1" stroke-width="1.5"/><text x="318.4" y="137.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#16231d" paint-order="stroke" stroke="#fbf8f1" stroke-width="4">Vaughan</text>
 <rect width="600" height="480" fill="none" stroke="#16231d" stroke-opacity=".18"/></svg></div>
-        <aside id="age-panel" class="age-panel" aria-live="polite"><p class="ap-what">All of Ontario</p><p class="ap-year"><b>1981</b><span>median year built</span></p><p class="ap-homes">5,393,640 homes counted</p></aside>
-      </div>
-      <div class="age-tools"><div id="age-cities" class="age-cities" aria-label="Jump to a city"></div><button type="button" id="age-locate" class="age-locate" hidden>Near me</button></div>
-      <ul class="legend age-legend"><li><i style="background:#0e3d7e"></i>Before 1961</li><li><i style="background:#1757ac"></i>1961–1980</li><li><i style="background:#2370cd"></i>1981–1990</li><li><i style="background:#338ced"></i>1991–2000</li><li><i style="background:#6aabf1"></i>2001–2010</li><li><i style="background:#84b9f3"></i>2011–2021</li></ul>
-      <p class="caption"><b>Fig. 1</b> Median year built of occupied homes, 2021 census. The number in a hexagon is that year; the small number is the homes counted. Zoom in for smaller hexagons, down to 2.8 km across.</p></figure></div></section>
+        <div class="age-card age-head">
+          <h1>How old are the houses? <em>Ontario, hexagon by hexagon.</em></h1>
+          <div class="age-tools"><div id="age-cities" class="age-cities" aria-label="Jump to a city"></div><button type="button" id="age-locate" class="age-locate" hidden>Near me</button></div>
+        </div>
+        <aside id="age-panel" class="age-card age-panel" aria-live="polite">
+          <div class="ap-legend"><p class="ap-what">Median year built</p><ol class="age-ramp"><li><i style="background:#0e3d7e"></i><span>&lt;1961</span></li><li><i style="background:#1757ac"></i><span>1961–80</span></li><li><i style="background:#2370cd"></i><span>1981–90</span></li><li><i style="background:#338ced"></i><span>1991–00</span></li><li><i style="background:#6aabf1"></i><span>2001–10</span></li><li><i style="background:#84b9f3"></i><span>2011–21</span></li></ol></div>
+          <div id="age-panel-body"><p class="ap-what">All of Ontario</p><p class="ap-year"><b>1981</b><span>median year built</span></p><p class="ap-homes">5,393,640 homes counted</p></div>
+        </aside>
+        <a class="age-more" href="#about">About this map <span aria-hidden="true">↓</span></a>
+      </div></section>
+  <section class="hero hero-solo" id="about"><div class="wrap">
+    <div class="hero-text">
+      <p class="crumbs"><a href="/">House Hunt</a> / <a href="/tools/">Tools</a> / <span>House age map</span></p>
+      <p class="kicker">House age map</p>
+      
+      <p class="lede">Every Ontario neighbourhood coloured by when its homes were built, from the 2021 census. Pan and zoom the map above: each hexagon shows the median year built and how many homes it covers. Point at or tap one to see its homes by decade. Across Ontario, 50% of homes were built before 1981.</p>
+      <p class="caption"><b>The map</b> shows the median year built of occupied homes, from the 2021 census. The number in a hexagon is that year; the small number is the homes counted. Zoom in for smaller hexagons, down to 2.8 km across.</p>
+      <form class="search" action="/" method="get" role="search">
+        <span class="search-pin" aria-hidden="true"></span>
+        <input type="search" name="q" placeholder="Enter a house address" aria-label="House address" required
+               autocomplete="street-address" enterkeyhint="search">
+        <input type="hidden" name="from" value="house-age-map">
+        <button type="submit">Search</button>
+      </form>
+      <p class="fine">Free for any address in Canada or the US. No ads, no sign-up for your first searches.</p>
+      <p class="updated">Updated <time datetime="2026-12-17">December 17, 2026</time> with data from December 15, 2026</p>
+    </div>
+    
+  </div></section>
   <section class="block"><div class="wrap">
       <p class="label"><span>§1</span> By city</p>
       <h2>How old are the homes in Ontario's cities?</h2>
@@ -270,7 +276,7 @@
   
   </script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="/tools/house-age.js?v=4"></script>
+  <script src="/tools/house-age.js?v=6"></script>
   <script src="/track.js?v=80"></script>
   <script>Track.send("page_view", { tool: "house-age-map" });</script>
 </body>

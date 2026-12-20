@@ -636,20 +636,26 @@ function houseAgePage(D) {
   const byYear = cities.slice().sort((a, b) => a.year - b.year);
   const oldest = byYear[0], newest = byYear[byYear.length - 1];
   const city = (n) => cities.find((c) => c.name === n);
-  const legend = `<ul class="legend age-legend">${H.CLASSES.map((c) => `<li><i style="background:${c.color}"></i>${esc(c.label)}</li>`).join("")}</ul>`;
+  const legend = `<ol class="age-ramp">${H.CLASSES.map((c) => `<li><i style="background:${c.color}"></i><span>${esc(c.label).replace("Before ", "&lt;").replace(/^(\d{4})–(\d{4})$/, (m, a, b) => `${a}–${b.slice(2)}`)}</span></li>`).join("")}</ol>`;
   return {
     hero: { kicker: "House age map", h1: "How old are the houses? <em>Ontario, hexagon by hexagon.</em>",
-      lede: `Every Ontario neighbourhood coloured by when its homes were built, from the 2021 census. Pan and zoom the map: each hexagon shows the median year built and how many homes it covers. Point at or tap one to see its homes by decade. Across Ontario, ${onPre81}% of homes were built before 1981.` },
-    head: `<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">\n  <link rel="stylesheet" href="/tools/house-age.css?v=4">`,
-    scripts: ["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", "/tools/house-age.js?v=4"],
-    figureBelow: true,
+      lede: `Every Ontario neighbourhood coloured by when its homes were built, from the 2021 census. Pan and zoom the map above: each hexagon shows the median year built and how many homes it covers. Point at or tap one to see its homes by decade. Across Ontario, ${onPre81}% of homes were built before 1981.` },
+    head: `<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">\n  <link rel="stylesheet" href="/tools/house-age.css?v=6">`,
+    scripts: ["https://unpkg.com/leaflet@1.9.4/dist/leaflet.js", "/tools/house-age.js?v=6"],
+    fullMap: true,
     figure: `<div class="age-stage">
         <div id="age-map" class="age-map">${ageFigure(A)}</div>
-        <aside id="age-panel" class="age-panel" aria-live="polite"><p class="ap-what">All of Ontario</p><p class="ap-year"><b>${H.yearText(on.median)}</b><span>median year built</span></p><p class="ap-homes">${onTotal.toLocaleString("en-CA")} homes counted</p></aside>
-      </div>
-      <div class="age-tools"><div id="age-cities" class="age-cities" aria-label="Jump to a city"></div><button type="button" id="age-locate" class="age-locate" hidden>Near me</button></div>
-      ${legend}
-      <p class="caption"><b>Fig. 1</b> Median year built of occupied homes, 2021 census. The number in a hexagon is that year; the small number is the homes counted. Zoom in for smaller hexagons, down to ${A.levels[A.levels.length - 1] * 2} km across.</p>`,
+        <div class="age-card age-head">
+          <h1>How old are the houses? <em>Ontario, hexagon by hexagon.</em></h1>
+          <div class="age-tools"><div id="age-cities" class="age-cities" aria-label="Jump to a city"></div><button type="button" id="age-locate" class="age-locate" hidden>Near me</button></div>
+        </div>
+        <aside id="age-panel" class="age-card age-panel" aria-live="polite">
+          <div class="ap-legend"><p class="ap-what">Median year built</p>${legend}</div>
+          <div id="age-panel-body"><p class="ap-what">All of Ontario</p><p class="ap-year"><b>${H.yearText(on.median)}</b><span>median year built</span></p><p class="ap-homes">${onTotal.toLocaleString("en-CA")} homes counted</p></div>
+        </aside>
+        <a class="age-more" href="#about">About this map <span aria-hidden="true">↓</span></a>
+      </div>`,
+    caption: `<b>The map</b> shows the median year built of occupied homes, from the 2021 census. The number in a hexagon is that year; the small number is the homes counted. Zoom in for smaller hexagons, down to ${A.levels[A.levels.length - 1] * 2} km across.`,
     sections: [
       { label: "By city", h2: "How old are the homes in Ontario's cities?", intro: `Homes within 5 km of each downtown, from the census. Downtowns are often older than their suburbs, except where condo towers have gone up since 2000. The oldest housing here is in ${oldest.name} (median ${H.yearText(oldest.year)}); the newest in ${newest.name} (median ${newest.year}).`,
         html: dataTable(["Within 5 km of downtown", "Median year built", "Built before 1961", "Built before 1981", "Built since 2001", "Homes counted"],
@@ -809,19 +815,19 @@ function toolPage(t, D) {
   jsonld.push({ "@context": "https://schema.org", "@type": "WebPage", name: title, url: `${SITE}${path}`, description, dateModified: LASTMOD,
     inLanguage: "en-CA", isPartOf: { "@type": "WebSite", name: "House Hunt", url: `${SITE}/` } });
   return head({ title, description, path, jsonld, image: `${SITE}/tools/og/${t.slug}.png`, extra: p.head }) + `  <main>
-  <section class="hero${p.wideFigure ? " hero-wide" : ""}${p.figureBelow ? " hero-solo" : ""}"><div class="wrap">
+${p.fullMap ? `  <section class="fullmap" aria-label="${esc(t.card)}">${p.figure}</section>\n` : ""}  <section class="hero${p.wideFigure ? " hero-wide" : ""}${p.fullMap ? " hero-solo" : ""}"${p.fullMap ? ' id="about"' : ""}><div class="wrap">
     <div class="hero-text">
       <p class="crumbs"><a href="/">House Hunt</a> / <a href="/tools/">Tools</a> / <span>${esc(t.card)}</span></p>
       <p class="kicker">${esc(p.hero.kicker)}</p>
-      <h1>${p.hero.h1}</h1>
-      <p class="lede">${esc(p.hero.lede)}</p>
+      ${p.fullMap ? "" : `<h1>${p.hero.h1}</h1>`}
+      <p class="lede">${esc(p.hero.lede)}</p>${p.caption ? `\n      <p class="caption">${p.caption}</p>` : ""}
       ${p.noSearch ? "" : `${searchForm(t.slug)}
       <p class="fine">Free for any address in Canada or the US. No ads, no sign-up for your first searches.</p>`}
       <p class="updated">Updated <time datetime="${LASTMOD}">${longDate(LASTMOD)}</time> with data from ${longDate(D.dataBuilt)}</p>
     </div>
-    ${p.figureBelow ? "" : `<figure class="hero-fig">${p.figure}</figure>`}
+    ${p.fullMap ? "" : `<figure class="hero-fig">${p.figure}</figure>`}
   </div></section>
-${p.figureBelow ? `  <section class="stage"><div class="wrap"><figure class="hero-fig">${p.figure}</figure></div></section>\n` : ""}${sections}  <section class="block faq"><div class="wrap">
+${sections}  <section class="block faq"><div class="wrap">
       <p class="label"><span>§${p.sections.length + 1}</span> Questions</p>
       <h2>${esc(p.faqTitle || `${t.card}: questions and answers`)}</h2>
 ${p.faq.map(([q, a]) => `      <details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("\n")}

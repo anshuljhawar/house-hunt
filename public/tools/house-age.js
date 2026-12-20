@@ -80,21 +80,19 @@
     const L = root.L;
     el.textContent = "";   // the static figure, for readers without scripts
     el.classList.add("live");
-    const map = L.map(el, { minZoom: 5, maxZoom: 15, zoomControl: true, scrollWheelZoom: true, preferCanvas: true,
-      maxBounds: [[40.5, -96], [57.5, -73]] }).setView([43.72, -79.45], 10);
+    const map = L.map(el, { minZoom: 5, maxZoom: 15, zoomControl: false, preferCanvas: true,
+      maxBounds: [[40.5, -96], [57.5, -73]] }).setView([43.76, -79.58], 10);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19, className: "age-tiles",
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · 2021 Census, <a href="https://www.statcan.gc.ca/">Statistics Canada</a>',
     }).addTo(map);
-    // A plain wheel scrolls the page until the map is clicked, so readers don't get stuck in it.
-    // A trackpad pinch arrives as a wheel event with ctrlKey set, so it always zooms the map.
-    let wheelZooms = false;
-    map.on("click focus", () => { wheelZooms = true; });
-    map.on("mouseout blur", () => { wheelZooms = false; });
-    el.addEventListener("wheel", (e) => { if (!e.ctrlKey && !wheelZooms) e.stopPropagation(); }, { capture: true });
+    L.control.zoom({ position: "bottomright" }).addTo(map);
     const renderer = L.canvas({ padding: 0.3 });
     const hexLayer = L.layerGroup().addTo(map), labelLayer = L.layerGroup().addTo(map);
-    const panel = document.getElementById("age-panel");
+    const panel = document.getElementById("age-panel-body") || document.getElementById("age-panel");
+    // On a phone the panel is a small card; tapping it shows the breakdown by period.
+    const card = document.getElementById("age-panel");
+    card.addEventListener("click", (e) => { if (e.target.closest(".ap-toggle")) card.classList.toggle("open"); });
     let meta = null, ontario = null, pinned = null, pinnedPoly = null;
     const levels = [];
 
@@ -118,7 +116,7 @@
       const max = Math.max(...n);
       panel.innerHTML = `<p class="ap-what">${what}</p>
         <p class="ap-year"><i style="background:${c.color}"></i><b>${yearText(year)}</b><span>median year built · ${ageText(year)} old</span></p>
-        <p class="ap-homes">${homes.toLocaleString("en-CA")} homes counted</p>
+        <p class="ap-homes">${homes.toLocaleString("en-CA")} homes counted <button type="button" class="ap-toggle"><span class="ap-more">By period ▾</span><span class="ap-less">Hide ▴</span></button></p>
         <table class="ap-bars"><caption class="sr">Homes by period built</caption><tbody>${n.map((v, k) => `<tr><th scope="row">${PERIOD_LABELS[k]}</th>
           <td><span class="ap-bar"><i style="width:${max ? (v / max * 100).toFixed(1) : 0}%"></i></span></td><td class="num">${homes ? Math.round(v / homes * 100) : 0}%</td></tr>`).join("")}</tbody></table>
         ${cell ? `<p class="ap-hint">${pinned ? "Click elsewhere on the map to go back to Ontario." : "Click to keep this hexagon here."}</p>` : `<p class="ap-hint">Point at or tap a hexagon to see its homes.</p>`}`;
