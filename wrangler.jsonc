@@ -2,7 +2,7 @@
   // House Hunt on Cloudflare's free plan: the static site and place data from ./public,
   // plus a small Worker (worker/index.js) for the live lookups under /api/*.
   //
-  // Deploy:  npx wrangler deploy        Run locally:  npx wrangler dev --port 4317
+  // Deploy:  npx wrangler deploy        Run locally:  npm run dev (see tools/dev-watch-shim.cjs)
   // Optional keys are secrets, never in this file (locally they go in .dev.vars):
   //   npx wrangler secret put GOOGLE_MAPS_KEY   Google map (browser key, restricted to your site)
   //   npx wrangler secret put GOOGLE_KEY        "Search Google too" button (Places API)

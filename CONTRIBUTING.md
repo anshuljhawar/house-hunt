@@ -15,7 +15,7 @@ By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Setting up
 
-You need Node.js 22 and Python 3. Follow [Run locally](README.md#run-locally) in the
+You need Node.js 22.19 or newer and Python 3. Follow [Run locally](README.md#run-locally) in the
 README. The data builds download about 1.5 GB once and need no keys. Google keys
 are optional (`.dev.vars.example`).
 
