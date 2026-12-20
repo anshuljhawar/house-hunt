@@ -27,9 +27,9 @@ const CATEGORY_COLORS = [
 const DEFAULT_CATEGORIES = [
   {
     id: "schools", label: "Schools", icon: "🏫", color: "#f9ab00",
+    osm: ["school"], osmWithin: 300, mergeNear: 150, mergeLevels: true, mergeWords: 2,
     ratings: true,   // add test-result ratings where they are published (see schools.js)
     match: { cats: "^((elementary|high|middle|public|private|montessori|religious|charter)_)?school$" },
-    osm: ["school"], osmWithin: 300, mergeNear: 150, mergeLevels: true, mergeWords: 2,
     // School board offices, unions, early-years centres and the odd jail are filed under schools too.
     exclude: "public schools$|school district|\\bdistrict\\b|holding cent|detention|correctional|jail|board of education|department of education|central office|school board|board office|\\bboard\\b|educators|federation|trustee|student services|learning centres?|preschool|pre-school|early years|early learning|day ?care|child care|przedszkole|tutoring|kumon|driving|nursing|aquatics|swim|ymca|spirit of math|prep cent|medix|career|college of|dance|music|parents of|\\bpt[ao]\\b|booster|alumni|students in recovery|school of (business|law|international|public (policy|health|affairs)|nursing|medicine|management|engineering|social work|dentistry|pharmacy|journalism|architecture|graduate)|commission scolaire|traffic school|admissions|outreach program|art of problem solving|aops|department|seminary|theological|reunion|foundation$|together we are|talent search|\\bat [\\w .]*university$|university -|school of (electrical|building|computer|computing|industrial|mechanical|civil|chemical|aerospace|biomedical|materials|physics|mathematics|biology|chemistry|economics|history|modern languages|literature|public|city|music|health sciences|arts and sciences)|real estate|chess|ajedrez|english (language|spanish)? ?(center|centre|institute|school)?$|language (center|centre|institute)|esl\\b|teatro|theat(er|re)|web secret|ironhack|coding|bootcamp|division of|curriculum|^mdcps$|art education program|county public schools?$|virtual|play fun|tennis|yoga|pilates|fitness|beauty|barber|cosmetology|flight|martial|karate|taekwondo|\\bcpr\\b|first aid|real estate|^(?!.*(cent(er|re)|school|board|acad)).*\\beducation$|(code|golf|basketball|sound|performing arts) academy|\\bschool of education|regional office|\\baro$|summer school|parent university|community engagement|hyperloop|tata center|^(?!.*(school|academy|charter|lab|prep)).*\\buniversit(y|e|é)$|\\bdist\\.? ?\\d+|parent group|orchestra$|\\bchoir$|marching band",
   },
@@ -74,30 +74,14 @@ const DEFAULT_CATEGORIES = [
     exclude: "terminal|station|parking|dental|clinic|medical|office|\\bofc\\b|customer service|management|administration|bitcoin|\\batm\\b|party city|charming charlie|pharmacy|townhouses?|apartments?|condo|\\barea$|\\bwest shops$|^cent(er|re) &|inc\\b|ltd\\b|business improvement|\\bbid\\b|video|jewel|garment|design (living )?cent|home and design|^td centre|silver city|professional plaza|^\\d+ penn plaza$|rivi[eè]re-du-loup",
   },
   {
-    id: "indian-grocery", label: "Indian grocery store", icon: "🥭", color: "#3cb44b",
-    exclude: "west indian|\\bw indian|caribbean|africa|restaurant|sweets|tandoor|cuisine|kitchen|grill|curry$|vape|mediterranean|minimarket|deli (&|and) grocery|delivery|\\b(corp|corporation)$",
-    google: {
-      phrase: "Indian grocery store",
-      categories: "grocery|supermarket|food_store|market|convenience_store|wholesaler",
-      exclude: "restaurant|sweets|tandoor|grill|paan|cuisine|chaat|gali|meat shop|freshco|walmart|no frills|fortinos|costco|metro|sobeys|food basics",
-    },
-    match: [
-      { cats: "^indian_grocery_store$" },
-      { cats: GROCERY_CATS, name: INDIAN_NAMES },
-      // Some Indian grocers are filed as restaurants; a grocery-style name gives them away.
-      { cats: "^(indian_restaurant|restaurant|pakistani_restaurant|sri_lankan_restaurant)$", name: "\\b(bazaar|grocer(s|y)?|supermarket|sabzi|subzi|sabji|mandi)\\b" },
-    ],
-  },
-  {
-    id: "temple", label: "Temple", icon: "🛕", color: "#e6194b",
-    osm: ["worship_hindu", "worship_jain"],
-    exclude: "church|chapel|yeshiva|synagogue|masjid|mosque|gurdwara|\\bjesus\\b|christ\\b|buddhist",
-    google: { phrase: "Hindu temple", categories: "hindu_temple|place_of_worship" },
-    match: [
-      { cats: "^(hindu|jain)_place_of_worship$" },
-      // "Temple" alone isn't enough: many US churches are called Temple.
-      { cats: "place_of_worship|religious_organization", name: "mandir|hindu|iskcon|hare krishna|swaminarayan|baps|vedic|devasthanam|venkateswara|balaji|ganesh|shiva|siva|krishna|murugan|durga|sai baba|vishnu|hanuman|\\b(sri|shri)\\b", excludeCats: NOT_CHRISTIAN_ETC + "|sikh" },
-    ],
+    id: "library", label: "Library", icon: "📚", color: "#3cb44b",
+    // Overture's library category also holds firms' and agencies' in-house collections
+    // ("Holland & Knight"), so its entries must be named as libraries; OpenStreetMap
+    // supplies the public libraries Overture lacks.
+    match: { cats: "^library$", name: "librar|biblioth[eè]que|biblioteca|\\bbranch\\b|\\bbpl\\b|\\btpl\\b|\\bepl\\b|\\bcpl\\b|idea store|learning centre" },
+    osm: ["library"], mergeNear: 150,
+    // Public libraries: not university, law, hospital or museum collections, or book-swap boxes.
+    exclude: "universit|\\bcollege (library|$)|\\bcollege$|community college|\\blaw\\b|legal|lawyers|hospital|medical|health|clinical|museum|seminary|archives?\\b|institute|research|faculty|department|astronomy|zine|little (free )?library|free library|bookcase|book (box|exchange)|massey|innis|uhn\\b|\\bllp\\b|friends\\b|counsel|internal revenue|ophthalm|\\bfans\\b|engineer|company|\\bcorp|\\binc\\b|\\bltd\\b|foundation|theolog|divinity|special collections|resource (center|centre|library)|learning (center|centre|commons)|media cent|school library|high school|corrections|\\bepa\\b|state library of|government|interior library|storage annex|patient|association for|library systems?\\b|division library|legislative|reference library|society library|\\bmd library|earth resources|council\\b|guild\\b|association of|\\bpresents$|tool library|\\btoy\\b|game lending|fabric|textile|fashion library|bridgeman|pj library|library service\\b|solomon cordwell|commonwealth edison|study hall|theatres library|children's room|teen'?scape|digital library|rare book|\\bhec\\b|\\bsait\\b|library of congress,|at the library of congress|international collections|auditorium$|\\broom @|study cent(er|re)",
   },
   {
     // Subway, light rail, streetcar and train stations from the agencies' timetables.
@@ -164,15 +148,6 @@ const CATEGORY_PRESETS = [
   { label: "Dentist", icon: "🦷", match: { cats: "^(dental_clinic|general_dentistry|pediatric_dentistry|cosmetic_dentistry)$" },
     exclude: "office solutions|tooth gems|laborator|\\blabs?\\b|laboratoire|practice (development|management|sales)|dental management|joinery|suppl(y|ies)|equipment|omnident|\\bconsult|\\bschool of\\b" },
   { label: "Daycare", icon: "🧸", chains: ["kindercare"], match: { cats: "^(child_care_and_day_care|day_care_preschool|preschool)$" }, exclude: "accounting|nutrition|weecare|cottageclass|conservation|\\bcbd\\b|^the children's place$|way south$|stranger things|science labs|au pair|start a daycare|tutor|day camp|nann(y|ies)|sitter|caregivers|resource and research|lillio|himama|software|learning care group|staffing|\\bconnection$|brush party|strong families" },
-  // Overture's library category also holds firms' and agencies' in-house collections
-  // ("Holland & Knight"), so its entries must be named as libraries; OpenStreetMap
-  // supplies the public libraries Overture lacks. Not university, law, hospital or
-  // museum collections, or book-swap boxes.
-  {
-    label: "Library", icon: "📚", osm: ["library"], mergeNear: 150,
-    match: { cats: "^library$", name: "librar|biblioth[eè]que|biblioteca|\\bbranch\\b|\\bbpl\\b|\\btpl\\b|\\bepl\\b|\\bcpl\\b|idea store|learning centre" },
-    exclude: "universit|\\bcollege (library|$)|\\bcollege$|community college|\\blaw\\b|legal|lawyers|hospital|medical|health|clinical|museum|seminary|archives?\\b|institute|research|faculty|department|astronomy|zine|little (free )?library|free library|bookcase|book (box|exchange)|massey|innis|uhn\\b|\\bllp\\b|friends\\b|counsel|internal revenue|ophthalm|\\bfans\\b|engineer|company|\\bcorp|\\binc\\b|\\bltd\\b|foundation|theolog|divinity|special collections|resource (center|centre|library)|learning (center|centre|commons)|media cent|school library|high school|corrections|\\bepa\\b|state library of|government|interior library|storage annex|patient|association for|library systems?\\b|division library|legislative|reference library|society library|\\bmd library|earth resources|council\\b|guild\\b|association of|\\bpresents$|tool library|\\btoy\\b|game lending|fabric|textile|fashion library|bridgeman|pj library|library service\\b|solomon cordwell|commonwealth edison|study hall|theatres library|children's room|teen'?scape|digital library|rare book|\\bhec\\b|\\bsait\\b|library of congress,|at the library of congress|international collections|auditorium$|\\broom @|study cent(er|re)",
-  },
   // OpenStreetMap maps whole campuses; the open data lists every department, office and lab.
   { label: "University / college", icon: "🎓", osm: ["university"], osmOnly: true, osmWithin: 500, match: { cats: "^college_university$" },
     exclude: "^\\d+ [\\w ]+ (street|st|avenue|ave|road|rd)$|study cent(er|re)|^royal-victoria$|lighthouse labs|pizza|studio\\b|athletic|recreation|student (campus )?cent|department|faculty|\\bdivision\\b|office|admissions|financial aid|students'? (union|association)|alumni|\\blab(oratory)?\\b|gallery|research|cent(er|re) (for|of)|institute for|program|class of|parking|residence|\\bhall$|building|\\bbldg\\b|thesis|tutor|friends of" },
@@ -198,6 +173,16 @@ const CATEGORY_PRESETS = [
     exclude: "tunnel of terror|fight club|^(?!.*(restaurant|resto|caf[eé]|coffee|espresso|pizz|bar\\b|grill|kitchen|cuisine|bistro|diner|eatery|bakery|sushi|ramen|thai|chicken|burger|taco|noodle|tea|deli|food|bbq|pho\\b|curry|donut|bagel|wing|steak|seafood|fish|shawarma|kebab|falafel|dumpling|pasta|trattoria|taqueria|cantina|pubs?\\b|spicy|greens|toast|yummy|tavern|brew|smokehouse|creamery|sandwich|sub\\b|poke|juice|crepe|waffle|pancake|ice cream|gelato|breakfast|brunch|bibimbap|bento|house\\b|rice\\b|barbecue|hot ?pot|chocolate|bread|donair|pie\\b|oyster|kimchi|grind|cook|subs\\b|snack|eat|cheese|bullfrog|chef|dining|cafe)).*\\b(llc|l\\.l\\.c|inc|ltd|corp|corporation|limited|enterprises?|holdings|investments?|development|group)\\b\\.?$|regional office|^office$|services$|fournitures|salon\\b|imports$|smoke|cannabis|weed|vape|hookah" },
   // From Tim Hortons' own store list (All The Places); the open data only if that list is missing.
   { label: "Tim Hortons", icon: "🍩", chains: ["tim-hortons"], listOnly: true, match: { name: "tim hortons" } },
+  {
+    label: "Indian grocery store", icon: "🥭",
+    exclude: "west indian|\\bw indian|caribbean|africa|restaurant|sweets|tandoor|cuisine|kitchen|grill|curry$|vape|mediterranean|minimarket|deli (&|and) grocery|delivery|\\b(corp|corporation)$",
+    match: [
+      { cats: "^indian_grocery_store$" },
+      { cats: GROCERY_CATS, name: INDIAN_NAMES },
+      // Some Indian grocers are filed as restaurants; a grocery-style name gives them away.
+      { cats: "^(indian_restaurant|restaurant|pakistani_restaurant|sri_lankan_restaurant)$", name: "\\b(bazaar|grocer(s|y)?|supermarket|sabzi|subzi|sabji|mandi)\\b" },
+    ],
+  },
   { label: "Supermarket", icon: "🛒", osm: ["supermarket"], chains: ["publix", "safeway", "aldi", "no-frills", "fortinos", "whole-foods", "trader-joes", "loblaw", "albertsons", "iga", "meijer",
     "heb", "sprouts", "save-on-foods", "stop-and-shop", "wegmans", "winn-dixie", "hannaford", "ingles", "shoprite", "giant-eagle"], exclude: "damaged freight|impex|poultry|carnicer[ií]a|meat shops?|^(?!.*(market|grocer|food|supermarket|mart\\b|fresh|produce|halal|kosher|fruit|store|[ée]picerie|march[ée]|alimentation|bazaa?r|trading|\\bco\\b)).*\\b(inc|ltd|llc|corp|enterprises)\\b\\.?$|kombucha|\\bnuts$|import export|[ée]pices$|\\boli(ve|ves)\\b|tomate|d[öo]ner|\\bjus\\b|juice|boucherie|butcher|fruits au travail|\\blimited$|^entreprises\\b|capital inc|chop suey|\\bsales$|sandwich|\\bwholesaler?s?\\b|lawyers|\\b(llc|corp|corporation)\\b\\.?$|d[ée]panneur|carry ?out|bodega\\b|mushroom|cheese|honey|chocolat|caviar|waffle|burger|cakes?\\b|bakes\\b|\\bsalt\\b|cereals|bitcoin|\\batm\\b|pet suppl|creative|logos|cook'?s supply|edu group|ham and|munchies|spice shop|brewery|tortilleria|\\bnews\\b|labels?\\b|staffing|vaccin|seqirus|akkodis|episcopal|church|kroger co\\b|^\\d+ [nsew]\\.? |gourmet creations|oils? (&|and) vinegar|vom fass|\\bwines?\\b(?!.*(market|grocer))|mini ?(mart|market)|\\bdeli\\b|convenience|variety|tuck shop|snack|catering|restaurant|sushi|coffee|\\bcaf[eé]\\b|grill|importers?\\b|pharmac|wholesale|distribut|\\bbar\\b|bakery|butcher|liquor", match: { cats: "^(grocery_store|supermarket)$" } },
   { label: "Costco", icon: "📦", chains: ["costco"], nearestWithin: 40000 },
@@ -219,6 +204,15 @@ const CATEGORY_PRESETS = [
     exclude: "property clerk|warrants?\\b|economic crime|dog services|special victims|emergency service unit|\\bsquad\\b|^department of public safety$|code enforcement|campus safety|postal inspection|fraternal|lodge|pension|union|association|board\\b|review|commission|arbitration|chaplain|shooting range|academy|training|classroom|records|support\\b|licensing|gun registration|impound|recruit|join|reserve|former|marriage|\\binc\\b|solutions|\\b(fbi|atf|dea)\\b|bureau|drug enforcement|immigration|marshal|customs|court" },
   { label: "Fire station", icon: "🚒", osm: ["fire_station"], osmOnly: true, match: { cats: "^fire_station$" },
     exclude: "clubhouse|survive alive|air mask|office$|dispatch|training|academy|administration|inspection|public education|support service|ems division|emergency management|historic|museum|safety\\b(?! station)|narfire|\\binc\\b" },
+  {
+    label: "Hindu temple", icon: "🛕", osm: ["worship_hindu", "worship_jain"],
+    exclude: "church|chapel|yeshiva|synagogue|masjid|mosque|gurdwara|\\bjesus\\b|christ\\b|buddhist",
+    match: [
+      { cats: "^(hindu|jain)_place_of_worship$" },
+      // "Temple" alone isn't enough: many US churches are called Temple.
+      { cats: "place_of_worship|religious_organization", name: "mandir|hindu|iskcon|hare krishna|swaminarayan|baps|vedic|devasthanam|venkateswara|balaji|ganesh|shiva|siva|krishna|murugan|durga|sai baba|vishnu|hanuman|\\b(sri|shri)\\b", excludeCats: NOT_CHRISTIAN_ETC + "|sikh" },
+    ],
+  },
   { label: "Gurdwara", icon: "🪯", osm: ["worship_gurdwara"], match: worship("sikh") },
   { label: "Mosque", icon: "🕌", osm: ["worship_mosque"], exclude: "institute of islamic|forum of|information cent|^fondation|community foundation", match: worship("muslim") },
   { label: "Church", icon: "⛪", osm: ["worship_church"], mergeNear: 150, mergeWords: 2, exclude: "dance ministry|gift (market|shop)|^connections at|religious education|\\bdiocese\\b|daughters of|wesley foundation|canterbury association|\\bhdfc\\b|youth ministr|young adult ministr|^jeunesse\\b|properties$|holdings$|realty|buddhist|\\bradio\\b|event venue|banquet|parishioners|young adults|youth group|food (pantry|bank)|thrift|\\bmissions\\b|book ?store|day ?care|\\bschool\\b|academy|cemetery|funeral", match: { cats: "(christian|catholic|baptist|anglican|pentecostal|protestant|orthodox|lutheran|presbyterian|methodist)[a-z_]*_place_of_worship$" } },

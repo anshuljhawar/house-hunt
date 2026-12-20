@@ -11,7 +11,7 @@ const preset = (label) => CATEGORY_PRESETS.find((p) => p.label === label);
 const place = (name, category) => ({ name, cat: category });
 
 test("Indian grocery: Indian stores in, West Indian and restaurants out", () => {
-  const c = cat("indian-grocery");
+  const c = preset("Indian grocery store");
   assert.ok(matches(c, place("FoodAsia Indian Grocery", "indian_grocery_store")));
   assert.ok(matches(c, place("Kerala Grocery", "grocery_store")));
   assert.ok(matches(c, place("Swadesh Supermarket", "grocery_store")));
@@ -28,7 +28,7 @@ test("Indian grocery: Indian stores in, West Indian and restaurants out", () => 
 });
 
 test("Temple: Hindu temples in, Sikh and Christian places out", () => {
-  const c = cat("temple");
+  const c = preset("Hindu temple");
   assert.ok(matches(c, place("Shiva Ganesh Mandir", "hindu_place_of_worship")));
   assert.ok(matches(c, place("ISKCON Burlington", "religious_organization")));
   assert.ok(!matches(c, place("Guru Ravidass Sabha", "sikh_place_of_worship")));
