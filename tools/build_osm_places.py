@@ -32,6 +32,7 @@ import math
 import os
 import queue
 import re
+import socket
 import sys
 import threading
 import time
@@ -134,6 +135,12 @@ DETAIL = re.compile(r"^(addr:|contact:|website|url|phone|operator|opening_hours|
 def bare_import(t):
     """A GNIS point no one has added anything to since: likely gone or misplaced."""
     return "gnis:feature_id" in t and not any(DETAIL.match(k) for k in t)
+
+
+# GitHub's Ubuntu 26.04 runners have no IPv6 route, yet resolve Geofabrik to IPv6 first: every
+# download failed with "Network is unreachable" (December 2026). Try IPv4 addresses first.
+_getaddrinfo = socket.getaddrinfo
+socket.getaddrinfo = lambda *a, **k: sorted(_getaddrinfo(*a, **k), key=lambda r: r[0] != socket.AF_INET)
 
 
 def fetch_url(url):
@@ -271,6 +278,7 @@ def refresh(codes, limit, workers=2):
     todo = queue.Queue()
     for c in missing + stale[:limit]:
         todo.put(c)
+    todo_count = todo.qsize()
     failed = []
 
     def worker():
@@ -295,6 +303,9 @@ def refresh(codes, limit, workers=2):
     lost = [c for c in failed if not readable(c)]
     if lost:
         raise SystemExit(f"no data for {' '.join(lost)}")
+    # Older copies keep the site going, but most failing means the downloads are broken.
+    if len(failed) > todo_count / 2:
+        raise SystemExit(f"{len(failed)} of {todo_count} downloads failed: {' '.join(sorted(failed))}")
 
 
 def dedupe(rows):
