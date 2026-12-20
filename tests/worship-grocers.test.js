@@ -1,4 +1,4 @@
-// Mosques and Indian grocers filed under vague categories are recognised by name.
+// Places of worship, Indian grocers and liquor stores filed under vague categories are recognised by name.
 const test = require("node:test");
 const assert = require("node:assert");
 const { CATEGORY_PRESETS } = require("../public/categories.js");
@@ -16,4 +16,21 @@ test("mosques filed as just a religious organization", () => {
 test("Indian grocers by name", () => {
   for (const name of ["Indian Frootland", "Jeevan Groceries", "Namaste Plaza", "Himalayan Grocery"]) assert.ok(listed("Indian grocery store", name, "grocery_store"), name);
   for (const name of ["Indian Trail Country Market", "Petes & Sons West Indian Market", "Publix", "Scottsdale - Indian School"]) assert.ok(!listed("Indian grocery store", name, "grocery_store"), name);
+});
+
+test("other faiths' places filed as a religious organization", () => {
+  for (const [label, yes, no] of [
+    ["Church", ["Redeemer Lutheran Church", "Iglesia Nuevo Pacto", "Paroisse Saint-Esprit de Rosemont", "Antioch Community Church Office"], ["Oregon Synod", "Tzu Chi Foundation", "Desert Outreach Synagogue"]],
+    ["Gurdwara", ["Nanaksar Brampton", "Gurudwara Sahib Reno", "Maritime Sikh Society"], ["Sikh 4 Humanity", "Khalsa Collection"]],
+    ["Synagogue", ["Chabad of Dallas", "Temple Beth Chai", "Beit Rayim Synagogue & School"], ["Beit Shalom Messianic Synagogue", "Beth El Sisterhood"]],
+    ["Buddhist temple", ["Ithaca Zen Center", "Wat Rio Linda Temple", "Chùa Phật Từ"], ["Superior Senior Citizen Center", "Sanatan Dharma Temple-Hindu"]],
+  ]) {
+    for (const name of yes) assert.ok(listed(label, name, "religious_organization"), `${label}: ${name}`);
+    for (const name of no) assert.ok(!listed(label, name, "religious_organization"), `${label}: ${name}`);
+  }
+});
+
+test("liquor stores filed as convenience stores", () => {
+  for (const name of ["Alamo Liquor", "Wine & Spirits", "Fiesta Market and Liquor"]) assert.ok(listed("Liquor store (LCBO)", name, "convenience_store"), name);
+  for (const name of ["Virginia Market", "7-Eleven"]) assert.ok(!listed("Liquor store (LCBO)", name, "convenience_store"), name);
 });
