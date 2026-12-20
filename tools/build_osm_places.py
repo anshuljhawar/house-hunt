@@ -53,6 +53,10 @@ REGIONS = [f"US-{s}" for s in US] + [f"CA-{p}" for p in CA]
 KEYS = ("amenity", "shop", "leisure", "railway")
 SPORTS_NAME = re.compile(r"community|recreation|\brec\b|ymca|leisure|aquatic|civic|arena", re.I)
 
+# Filed as fitness centres, but not what someone looking for a gym wants.
+STUDIO = re.compile(r"yoga|pilates|\bbarre?\b|lagree|megaformer|solidcore|karat|martial|ji?u.?jitsu|taekwondo|danc|cycl|\bspin"
+                    r"|climb|boulder|escalade|stretch|therap|wellness", re.I)
+
 RELIGIONS = {"christian": "church", "muslim": "mosque", "sikh": "gurdwara", "hindu": "hindu", "jewish": "synagogue",
              "buddhist": "buddhist", "jain": "jain"}
 
@@ -79,7 +83,11 @@ def kind_of(t):
         return a
     # A hotel's, office's or building's own gym isn't one to join.
     if t.get("leisure") == "fitness_centre" and t.get("access") not in ("customers", "residents", "no", "permit"):
-        return "fitness_centre"
+        return None if STUDIO.search(f"{t.get('sport', '')} {t.get('name', '')}") else "fitness_centre"
+    if a in ("childcare", "kindergarten"):
+        return "childcare"
+    if a in ("clinic", "doctors", "dentist"):
+        return a
     if a == "school":
         return "school"
     if a == "pharmacy":
@@ -136,12 +144,14 @@ def extract_url(code):
 # (2: hospitals, universities, police, fire stations, post offices, cinemas,
 # golf courses, playgrounds, dog parks, bus stations).
 # Until a region has been, the build reads its older copy.
-CACHE_VERSION = 4   # 3: charging stations; 4: banks, gas stations, gyms
+CACHE_VERSION = 5   # 3: charging stations; 4: banks, gas stations, gyms; 5: clinics, doctors, dentists, childcare, edit dates
 
 
 # Read into the cache but left out of the tiles: of 8 banks and 8 gyms only OpenStreetMap had,
 # Google Maps showed 4 and 3 still there (December 2026; gas stations: 8 of 8).
-HELD = {"bank", "fitness_centre"}
+# The rest are there to be measured. Their rows in the cache carry a fifth field: the day the
+# place was last edited or checked.
+HELD = {"bank", "fitness_centre", "childcare", "clinic", "doctors", "dentist"}
 
 
 def cache_path(code):
@@ -155,6 +165,9 @@ def readable(code):
         if os.path.exists(path):
             return path
     return None
+
+
+CHECKED = ("check_date", "survey:date", "check_date:opening_hours")
 
 
 def places_in(pbf):
@@ -184,7 +197,10 @@ def places_in(pbf):
             if not pts:
                 continue
             lat, lng = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
-        rows.append([name, kind, round(lat, 5), round(lng, 5)])
+        row = [name, kind, round(lat, 5), round(lng, 5)]
+        if kind in HELD:
+            row.append(max([o.timestamp.strftime("%Y-%m-%d")] + [t[k][:10] for k in CHECKED if re.match(r"20\d\d-", t.get(k, ""))]))
+        rows.append(row)
     return rows
 
 
