@@ -52,6 +52,8 @@ test("walk in with a space is a walk-in clinic; a gym's company suffix keeps it"
   const shows = (c, name, kind) => PlaceData._test.matches(c, { name, cat: kind }) && !new RegExp(c.exclude, "iu").test(name);
   const clinic = get("Walk-in clinic / doctor"), gym = get("Gym");
   assert.ok(shows(clinic, "Golfdale Walk In Clinic", "family_practice"));
+  assert.ok(shows(clinic, "Queen's Medical Centre", "pharmacy"));
+  assert.ok(!shows(clinic, "Queen's Drug Mart and Pharmacy", "pharmacy"));
   assert.ok(shows(gym, "Sun Fitness and Therapy Inc.", "gym"));
   assert.ok(!shows(gym, "Hsh Investments Inc", "gym"));
   assert.ok(!shows(gym, "Crossfit Inc", "gym"));
