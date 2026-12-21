@@ -7,7 +7,8 @@ province publishes every daycare it licenses:
     Ontario           monthly, Open Government Licence - Ontario
     Alberta           quarterly, Open Government Licence - Alberta
     Quebec            CC-BY 4.0
-    British Columbia  daily, Open Government Licence - British Columbia
+    British Columbia  daily, Open Government Licence - British Columbia; only the daycares
+                      the ministry funds, so it adds places but never drops one (kind daycare_bc)
 
 The United States has no current list. tools/data/us-daycares.csv.gz holds the centers in the
 Department of Homeland Security's last one (HIFLD "Child Care Centers", public domain, states'
@@ -46,6 +47,9 @@ STAC = "https://stac.overturemaps.org/catalog.json"
 USER_AGENT = "Mozilla/5.0 (compatible; open data build)"
 CELL = 1
 KIND, OLDER = "licensed_daycare", "daycare_2022"
+# British Columbia's map lists only ministry-funded daycares (Vancouver: 12 of 25 of Google's
+# were missing while it was trusted as complete, December 2026).
+PARTIAL = {"BC": "daycare_bc"}
 # A register with fewer daycares than this came down broken.
 LEAST = {"ON": 3000, "AB": 800, "QC": 3000, "BC": 3000}
 
@@ -303,7 +307,7 @@ def main():
                     print("  not found:", prov, name, "|", address, code)
                 continue
             placed += 1
-            cells[(math.floor(at[0] / CELL) * CELL, math.floor(at[1] / CELL) * CELL)].append([name, KIND, round(at[0], 5), round(at[1], 5)])
+            cells[(math.floor(at[0] / CELL) * CELL, math.floor(at[1] / CELL) * CELL)].append([name, PARTIAL.get(prov, KIND), round(at[0], 5), round(at[1], 5)])
         counts[prov] = placed
         print(f"{prov}: {placed} of {len(list_)} daycares placed")
         if placed < 0.85 * len(list_):
