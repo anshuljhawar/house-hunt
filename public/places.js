@@ -378,6 +378,12 @@ const PlaceData = (() => {
       .filter((p, i, all) => !all.slice(0, i).some((q) => metres(p, q) <= 60 && wordsInside(p.name, q.name)
         && (!cat.mergeLevels || levels(p.name) === levels(q.name))
         && Math.min(nameWords(p.name).length, nameWords(q.name).length) >= (cat.mergeWords || 0)));
+    // A name that is only a banner's dotted initials ("I.D.A.") is usually a second entry for a
+    // named store a few doors off ("Aurora IDA Pharmacy"); with any other place of the category
+    // within 150 m, it is left out.
+    const initials = (n) => /^(\p{L}\.){2,}$/u.test(String(n || "").replace(/\s/g, ""));
+    picked = picked.filter((p) => !initials(p.name)
+      || ![...stores, ...picked].some((q) => q !== p && !initials(q.name) && metres(p, q) <= 150));
     // Where two places of the category rarely share a name word (libraries, community
     // centres, parks), entries that close together and alike are one place under two
     // names ("Washington Park Library", "Atlanta-Fulton Public Library - Washington Park Branch").
