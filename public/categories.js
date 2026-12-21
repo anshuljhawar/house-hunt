@@ -159,6 +159,8 @@ const CATEGORY_PRESETS = [
     { cats: "^urgent_care_clinic$", name: "care\\b|clini|health|med|doctor|\\bdocs?\\b" },
     { cats: "^(doctors_office|family_practice|primary_care_or_general_clinic|medical_center|public_health_clinic|pediatric_clinic|internal_medicine|emergency_or_urgent_care_facility|outpatient_care_facility|medical_service_organization|health_care)$",
       name: CLINIC_WORDS },
+    // Medical centres filed as pharmacies ("Queen's Medical Centre"), when the name has no pharmacy word.
+    { cats: "^(pharmacy|drugstore)$", name: "^(?!.*(pharm|farmac|prescri|drug|\\brx\\b|apothe|chemist|dispens)).*(medical (cent(re|er)|clinic|group)|walk[- ]?in|family (health|medical|practice))" },
     // In Canada a "Medical Centre" is a clinic, often filed as a hospital; in the US it is one.
     { cats: "^hospital$", name: "medical centre|community health cent|walk[- ]?in\\b|urgent care|medical clinic|family (medicine|practice|physicians)|clinique m[ée]dicale" },
     // Quebec's clinics often show up as hospitals or public health clinics: "Clinique Angus", "Polyclinique Masson".
