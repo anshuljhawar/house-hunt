@@ -46,3 +46,19 @@ test("Ahmadiyya mosques, mosques filed as charities and Indo Pak / Taj grocers a
   assert.ok(PD._test.matches(grocer, { name: "Taj Grocers Plano", cat: "grocery_store" }));
   assert.ok(!PD._test.matches(grocer, { name: "Penzeys Spices", cat: "grocery_store" }));
 });
+
+test("Hindu temples filed as churches, mosques filed as cultural centres, more South Asian grocers", () => {
+  const { CATEGORY_PRESETS: P } = require("../public/categories.js");
+  const PD = require("../public/places.js");
+  const get = (l) => P.find((c) => c.label === l);
+  const hindu = get("Hindu temple"), mosque = get("Mosque"), grocer = get("Indian grocery store");
+  assert.ok(PD._test.matches(hindu, { name: "ISKCON Calgary", cat: "christian_place_of_worship" }));
+  assert.ok(PD._test.matches(hindu, { name: "Shri Baba Balak Nath Temple", cat: "christian_place_of_worship" }));
+  assert.ok(!PD._test.matches(hindu, { name: "Sri Lankan Tamil Church", cat: "christian_place_of_worship" }));
+  assert.ok(!PD._test.matches(hindu, { name: "Shiloh Temple", cat: "christian_place_of_worship" }));
+  assert.ok(PD._test.matches(mosque, { name: "Ibrahim Islamic Center", cat: "cultural_center" }));
+  for (const name of ["Waheguru Fresh Produce and Groceries", "Indo Fiji Supermarket", "Farm And Spice Grocers", "MahaLakshmi Grocery", "Bangla Bazar"])
+    assert.ok(PD._test.matches(grocer, { name, cat: "grocery_store" }), name);
+  for (const name of ["Ethiopian Spice And Grocery Store", "Jamaica Halal Food Bazar", "Island Market"])
+    assert.ok(!PD._test.matches(grocer, { name, cat: "grocery_store" }), name);
+});
