@@ -231,6 +231,14 @@ const CATEGORY_PRESETS = [
         name: "^(the )?home depot\\b|^lowe'?s\\b|\\brona\\b|^canadian tire\\b|\\bhome hardware\\b|\\bace hardware\\b|\\btrue value\\b|^menards\\b|^bmr\\b|^harbor freight\\b|^northern tool\\b|^kent building\\b|^timber mart\\b|^do it best\\b" },
     ],
     exclude: "pro desk|comptoir pro|garden cent|centre de jardinage|kitchen design|home services|regional office|corporate|head office|\\bgas\\+?$|gas bar|furniture hardware|decorative hardware|cabinet|\\bdoors?\\b|fastener|industrial|wholesale|distribut|software|computer|plumbing|hvac|electri|builders hardware|marine hardware|\\bbath\\b|\\bauto\\b|car wash|tire (&|and) auto|tire centre$|tirelink|lock ?(&|and)? ?safe|locksmith|warehouse$|restoration hardware|^rh\\b" },
+  // Weekly markets and market halls. farmers_market also files farm stands, fruit stores and
+  // vendors inside a market ("Gull Valley Growers"), so the name has to say market.
+  { label: "Farmers market", icon: "🧺", mergeNear: 150, mergeWords: 1,
+    match: [
+      { cats: "^(farmers_market|public_market|market|flea_market)$", name: "farm[a-z']*'? (and \\w+ )?market|march[ée] (public|fermier|des fermiers|jean-talon|atwater)|public market|community market|green city market|crossroads market|\\bmarket hall\\b" },
+      { cats: ".", name: "\\bfarmers'? ?markets?\\b|farmer's market|march[ée] fermier" },
+    ],
+    exclude: "fruit market|meat|poultry|produce|supermarket|food mart|market place$|\\bdeli\\b|best market|kitchen|restaurant|cafe|\\bbar\\b|\\bpizz|burger|taco|insurance|realty|\\bat (the )?.*market|@" },
   { label: "Liquor store (LCBO)", icon: "🍷", chains: ["lcbo", "saq", "total-wine"], match: [{ cats: "^(liquor_store|beer_wine_spirits_store)$" },
       { cats: "^(convenience_store|grocery_store|food_and_beverage_store|specialty_foods_store)$", name: "\\bliquors?\\b|(wine|beer)s? (&|and|n|\\+) (spirits|wines?|beer)" }],
     exclude: "associ[ée]s|make wine|wine ?making|champagne pommery|wine svc|basket$|importat|\\bagence\\b|^(?!.*\\bliquor).*\\b(ltd|inc|corp|llc)\\b\\.?|brand|delivery|liquor corp\\b|partnership|parking|food hall|coffee|joint|brokers|lemonade|agency|importer|winestyr|reserve$" },
