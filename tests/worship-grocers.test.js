@@ -21,9 +21,9 @@ test("Indian grocers by name", () => {
 test("other faiths' places filed as a religious organization", () => {
   for (const [label, yes, no] of [
     ["Church", ["Redeemer Lutheran Church", "Iglesia Nuevo Pacto", "Paroisse Saint-Esprit de Rosemont", "Antioch Community Church Office"], ["Oregon Synod", "Tzu Chi Foundation", "Desert Outreach Synagogue"]],
-    ["Gurdwara", ["Nanaksar Brampton", "Gurudwara Sahib Reno", "Maritime Sikh Society"], ["Sikh 4 Humanity", "Khalsa Collection"]],
+    ["Gurdwara", ["Nanaksar Brampton", "Gurudwara Sahib Reno", "Maritime Sikh Society", "Guru Nanak Mission Center Brampton"], ["Sikh 4 Humanity", "Guru Nanak Dental", "Khalsa Collection"]],
     ["Synagogue", ["Chabad of Dallas", "Temple Beth Chai", "Beit Rayim Synagogue & School"], ["Beit Shalom Messianic Synagogue", "Beth El Sisterhood"]],
-    ["Buddhist temple", ["Ithaca Zen Center", "Wat Rio Linda Temple", "Chùa Phật Từ"], ["Superior Senior Citizen Center", "Sanatan Dharma Temple-Hindu"]],
+    ["Buddhist temple", ["Ithaca Zen Center", "Wat Rio Linda Temple", "Chùa Phật Từ", "Guanyin Citta Dharma Door Vancouver Centre", "Won-Buddhism of Vancouver"], ["Superior Senior Citizen Center", "Sanatan Dharma Temple-Hindu"]],
   ]) {
     for (const name of yes) assert.ok(listed(label, name, "religious_organization"), `${label}: ${name}`);
     for (const name of no) assert.ok(!listed(label, name, "religious_organization"), `${label}: ${name}`);
