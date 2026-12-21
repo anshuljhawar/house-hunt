@@ -246,6 +246,9 @@ const PlaceData = (() => {
         if (copies.has(p) || !sameStore(p, s)) continue;
         const d = metres(p, s);
         if (d <= 60) { copies.add(p); close = true; } else if (d < bestD) { best = p; bestD = d; }
+        // The store's own name, when it says more than the brand ("Cynthia's NOFRILLS Calgary"),
+        // is that store wherever it is within reach, even after a closer copy was claimed.
+        if (d > 60 && compact(p.name) === compact(s.name) && compact(s.name).length > compact(s.brand).length + 3) copies.add(p);
       }
       if (best && !close) copies.add(best);
     }
@@ -341,7 +344,7 @@ const PlaceData = (() => {
   // kinds add OpenStreetMap places that the open data doesn't have; its `registers` kinds add
   // officially licensed places, which replace the others' entries for the same place.
   async function find(cat, home, radius) {
-    const [stores, pool, osm, licensed] = await Promise.all([
+    const [listed, pool, osm, licensed] = await Promise.all([
       cat.chains ? chainStoresNear(home, radius, cat.chains) : [],
       cat.source === "plazas" ? plazasNear(home, radius)
         : cat.source === "transit" ? stationsNear(home, radius)
@@ -350,6 +353,10 @@ const PlaceData = (() => {
       cat.osm ? layerNear("osm", home, radius) : [],
       cat.registers ? layerNear("registers", home, radius) : [],
     ]);
+    // A chain's list can hold one store twice on one spot ("Hector & Alicja's NOFRILLS Brampton"
+    // and "NOFRILLS Brampton"): within 25 m, one store of a brand, under the longer name.
+    const stores = listed.sort((a, b) => String(b.name).length - String(a.name).length)
+      .filter((s, i, all) => !all.slice(0, i).some((t) => t.brand === s.brand && metres(s, t) <= 25));
     const dLat = radius / 111320, dLng = radius / (111320 * Math.cos(home.lat * Math.PI / 180));
     const inBox = (p) => Math.abs(p.lat - home.lat) <= dLat && Math.abs(p.lng - home.lng) <= dLng;
     let picked = pool.filter(inBox)
