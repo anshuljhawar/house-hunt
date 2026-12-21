@@ -62,3 +62,10 @@ test("Hindu temples filed as churches, mosques filed as cultural centres, more S
   for (const name of ["Ethiopian Spice And Grocery Store", "Jamaica Halal Food Bazar", "Island Market"])
     assert.ok(!PD._test.matches(grocer, { name, cat: "grocery_store" }), name);
 });
+
+test("liquor stores named as companies count, liquor boards' offices don't", () => {
+  const PD = require("../public/places.js");
+  const liquor = CATEGORY_PRESETS.find((c) => c.label === "Liquor store (LCBO)");
+  for (const name of ["Daily Liquor Ltd", "Urban Liquor Inc", "Liquor Drops Downtown"]) assert.ok(PD._test.matches(liquor, { name, cat: "liquor_store" }), name);
+  for (const name of ["Nb Liquor Corp", "Liquor Stores Ltd Partnership", "Vintage Wine Imports Ltd"]) assert.ok(!PD._test.matches(liquor, { name, cat: "liquor_store" }), name);
+});
