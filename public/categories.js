@@ -248,7 +248,7 @@ const CATEGORY_PRESETS = [
       { cats: "place_of_worship|religious_organization", name: "mandir|hindu|iskcon|hare krishna|swaminarayan|baps|vedic|devasthanam|venkateswara|balaji|ganesh|shiva|siva|krishna|murugan|durga|sai baba|vishnu|hanuman|\\b(sri|shri)\\b", excludeCats: NOT_CHRISTIAN_ETC + "|sikh" },
     ],
   },
-  { label: "Gurdwara", icon: "🪯", osm: ["worship_gurdwara"], match: worship("sikh", "gur(u)?dwara|sikh (temple|society|cent(re|er)|sabha|sangat|association|religious society)|singh sabha|nanaksar|khalsa (darbar|diwan)|dasmesh darbar"),
+  { label: "Gurdwara", icon: "🪯", osm: ["worship_gurdwara"], match: worship("sikh", "gur(u)?dwara|sikh (temple|society|cent(re|er)|sabha|sangat|association|religious society)|singh sabha|nanaksar|khalsa (darbar|diwan)|dasmesh darbar|guru (nanak|gobind|ravidass?|ram das|har\\w+|teg bahadur|arjan dev)( ji| sahib)? (mission|nishkam|darbar|cent(re|er)|sikh)"),
     exclude: "academy|\\bschool\\b|parade|federation|humanity|seva food|collection|dharma$|missionary|museum$|institute" },
   { label: "Mosque", icon: "🕌", osm: ["worship_mosque"], exclude: "institute of islamic|information cent|^fondation|community foundation|\\bschool\\b|academy|cemetery|funeral|student|\\bmsa\\b|media|relief|charit|aid\\b|hands\\b|social services|council|thrift|restaurant|halal|market",
     match: worship("muslim", "masjid|mosqu[ée]e?\\b|musall?a\\b|\\bjam(i?a|e|ia)\\b.*(islam|muslim|imam)|jamat ?khana|imam ?b(argah|ara)|islamic (cent|society|association|community)|(centre|association|soci[ée]t[ée]) (culturel(le)? |communautaire )?(islami|musulman)|muslim (cent|community|association|society)|hussaini(a|yya)?\\b|ahmadiyya|salat cent") },
@@ -257,7 +257,7 @@ const CATEGORY_PRESETS = [
     { cats: "^(religious_organization|place_of_worship)$", name: "\\bchurch\\b(?! (outside|plant))|[ée]glise|iglesia|\\bchapel\\b|\\b(roman )?catholic parish|paroisse|cathedral|cath[ée]drale|basili(ca|que)|kingdom hall" },
   ] },
   { label: "Synagogue", icon: "🕍", osm: ["worship_synagogue"], exclude: "^(?!.*(synagog|congregation|shul)).*hevra kadisha|^the coach$|church|ministr|messianic|sisterhood|brotherhood|^(?!.*(synagog|congregation|temple)).*(\\bschool\\b|academy)|pre-?school|camp\\b|cemetery", match: worship("jewish", "synagog|congregation (beth|b'?nai|shaar|adath|anshe|ohev|am|or|kol)\\b|\\bshul\\b|chabad|\\btemple (beth|b'?nai|emanu|israel|sinai|sholom|shalom)\\b") },
-  { label: "Buddhist temple", icon: "☸️", osm: ["worship_buddhist"], match: worship("buddhist", "buddh(ist|a\\b|aram|aja|aman|avan)|\\bzen (cent|temple|group)|^wat \\w|\\bch[uù]a \\w|fo guang|dharma (cent|temple|realm)|pagoda"),
+  { label: "Buddhist temple", icon: "☸️", osm: ["worship_buddhist"], match: worship("buddhist", "buddh(ist|a\\b|aram|aja|aman|avan)|\\bzen (cent|temple|group)|^wat \\w|\\bch[uù]a \\w|fo guang|dharma (cent|temple|realm|door)|pagoda|guan ?yin (citta|temple)|kwan ?um|tzu chi|won[- ]buddhism"),
     exclude: "hindu|yoga|foundation|digital resource|academy|\\binc\\.?$|garden$|statue|monument|book|shop|store|institute" },
 ];
 
