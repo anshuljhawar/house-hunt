@@ -344,7 +344,7 @@ const PlaceData = (() => {
   // kinds add OpenStreetMap places that the open data doesn't have; its `registers` kinds add
   // officially licensed places, which replace the others' entries for the same place.
   async function find(cat, home, radius) {
-    const [listed, pool, osm, licensed] = await Promise.all([
+    const [listed, pool, osm, licensed, hosts] = await Promise.all([
       cat.chains ? chainStoresNear(home, radius, cat.chains) : [],
       cat.source === "plazas" ? plazasNear(home, radius)
         : cat.source === "transit" ? stationsNear(home, radius)
@@ -352,6 +352,7 @@ const PlaceData = (() => {
         : placesNear(home, radius),
       cat.osm ? layerNear("osm", home, radius) : [],
       cat.registers ? layerNear("registers", home, radius) : [],
+      cat.inside ? chainStoresNear(home, radius, cat.inside.map((c) => c.brand)) : [],
     ]);
     // A chain's list can hold one store twice on one spot ("Hector & Alicja's NOFRILLS Brampton"
     // and "NOFRILLS Brampton"): within 25 m, one store of a brand, under the longer name.
@@ -486,6 +487,18 @@ const PlaceData = (() => {
       extra = extra.filter((p) => !now.some(same(p)));
       const have = [...stores, ...picked, ...extra];
       extra = [...extra, ...now.filter(inBox), ...regs.filter((p) => !current(p) && inBox(p) && !have.some(same(p)))];
+    }
+    // A category's `inside` chains hold one in nearly every store ("Publix" -> "Publix Pharmacy"):
+    // added where nothing listed is within 120 m of the store.
+    if (hosts.length) {
+      const have = [...stores, ...picked, ...extra];
+      for (const h of hosts) {
+        const c = cat.inside.find((x) => x.brand === h.brand);
+        if (!inBox(h) || (c.only && !rx(c.only).test(h.name)) || CLOSED.test(h.name || "")) continue;
+        if (have.some((q) => metres(h, q) <= 120)) continue;
+        const p = { ...h, name: c.name, cat: `inside:${h.brand}` };
+        extra.push(p); have.push(p);
+      }
     }
     // Closed entries are dropped last, so they still hide an OpenStreetMap copy of the place.
     return [...stores.filter(inBox), ...picked, ...extra].filter((p) => !CLOSED.test(p.name || ""))
