@@ -34,3 +34,14 @@ test("an old banner next to its new one is dropped (Lowe's Canada became RONA+)"
   const names = (await P.find({ ...cat, chains: undefined }, home, 5000)).map((p) => p.name).sort();
   assert.deepStrictEqual(names, ["Lowe's Home Improvement", "RONA+ Brampton (South)"]);
 });
+
+test("farmers markets: weekly markets and market halls, not the stores and stalls in them", () => {
+  const fm = CATEGORY_PRESETS.find((c) => c.label === "Farmers market");
+  const yes = (name, kind) => PlaceData._test.matches(fm, { name, cat: kind }) && !new RegExp(fm.exclude, "i").test(name);
+  for (const [name, kind] of [["Green City Market West Loop", "farmers_market"], ["Vancouver Farmers Markets", "grocery_store"],
+    ["Crossroads Market", "flea_market"], ["Pilsen Community Market", "market"], ["Oak Park Farmers' Market", "farmers_market"]])
+    assert.ok(yes(name, kind), name);
+  for (const [name, kind] of [["Gull Valley Growers", "farmers_market"], ["Nicky's Fruit Market", "farmers_market"],
+    ["Alliance Poultry Farm Market", "farmers_market"], ["CRAFTED @ Calgary Farmers' Market", "farmers_market"], ["Bazaar 10", "night_market"]])
+    assert.ok(!yes(name, kind), name);
+});
