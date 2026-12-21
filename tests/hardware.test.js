@@ -64,3 +64,13 @@ test("walk in with a space is a walk-in clinic; a gym's company suffix keeps it"
   assert.ok(!shows(pharmacy, "Wellspring Pharmaceutical Canada Corp", "drugstore"));
   assert.ok(shows(pharmacy, "Neighborhood Chemists Corp.", "pharmacy"));
 });
+
+test("a family health team named New Vision is a clinic; an eye clinic is not", () => {
+  const C = require("../public/categories.js");
+  const c = [...C.DEFAULT_CATEGORIES, ...C.CATEGORY_PRESETS].find((x) => x.label === "Walk-in clinic / doctor");
+  const PlaceData = require("../public/places.js");
+  const shows = (name, kind) => PlaceData._test.matches(c, { name, cat: kind }) && !new RegExp(c.exclude, "iu").test(name);
+  assert.ok(shows("New Vision Family Health Network", "family_practice"));
+  assert.ok(!shows("Vision Medical Clinic", "medical_center"));
+  assert.ok(!shows("Fraser Northwest Division of Family Practice", "family_practice"));
+});
