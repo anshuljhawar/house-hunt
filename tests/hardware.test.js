@@ -45,3 +45,14 @@ test("farmers markets: weekly markets and market halls, not the stores and stall
     ["Alliance Poultry Farm Market", "farmers_market"], ["CRAFTED @ Calgary Farmers' Market", "farmers_market"], ["Bazaar 10", "night_market"]])
     assert.ok(!yes(name, kind), name);
 });
+
+test("walk in with a space is a walk-in clinic; a gym's company suffix keeps it", () => {
+  const C = require("../public/categories.js");
+  const get = (l) => [...C.DEFAULT_CATEGORIES, ...C.CATEGORY_PRESETS].find((c) => c.label === l);
+  const shows = (c, name, kind) => PlaceData._test.matches(c, { name, cat: kind }) && !new RegExp(c.exclude, "iu").test(name);
+  const clinic = get("Walk-in clinic / doctor"), gym = get("Gym");
+  assert.ok(shows(clinic, "Golfdale Walk In Clinic", "family_practice"));
+  assert.ok(shows(gym, "Sun Fitness and Therapy Inc.", "gym"));
+  assert.ok(!shows(gym, "Hsh Investments Inc", "gym"));
+  assert.ok(!shows(gym, "Crossfit Inc", "gym"));
+});
