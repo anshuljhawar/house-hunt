@@ -16,6 +16,9 @@ names like "Milton" are shared by many plazas). Copies more than 2.5 km from it 
 unless they too sit in a retail area of their own name. Entries named only "Mall" or
 "Shopping Centre" are dropped too.
 
+A one-vowel misspelling of a long word is the same word: "Bramlea City Centre" pinned 6 km
+from "Bramalea City Centre" is a copy (see spellings()).
+
 Run:  python3 tools/clean_malls.py           (rewrites public/data/places/t/*.json)
       python3 tools/clean_malls.py --dry     (only lists what it would remove)
       HOUSE_HUNT_DATA=dir python3 tools/clean_malls.py   (another data folder; the tests use this)
@@ -53,7 +56,45 @@ def words(name):
     part = next((x for x in parts if MALL_RE.search(x)), parts[0])
     s = unicodedata.normalize("NFD", part)
     s = re.sub(r"[^a-z0-9 ]", " ", "".join(c for c in s if not unicodedata.combining(c)))
-    return [w for w in s.split() if len(w) >= 3 and w not in REGIONS]
+    return [SPELLING.get(w, w) for w in s.split() if len(w) >= 3 and w not in REGIONS]
+
+
+SPELLING = {}   # misspelt word -> the common spelling, filled by spellings()
+VOWELS = re.compile(r"[aeiouy]")
+
+
+def one_vowel_apart(a, b):
+    """True when a and b differ by one vowel added, dropped or changed: "bramlea", "bramalea".
+    Not at the end: "American Plaza" and "Americana Plaza" are two places."""
+    if a == b or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        diff = [k for k in range(len(a)) if a[k] != b[k]]
+        return len(diff) == 1 and diff[0] < len(a) - 1 and VOWELS.match(a[diff[0]]) is not None and VOWELS.match(b[diff[0]]) is not None
+    short, long_ = sorted((a, b), key=len)
+    return any(long_[:k] + long_[k + 1:] == short and VOWELS.match(long_[k]) for k in range(len(long_) - 1))
+
+
+def spellings(names):
+    """Map each rare spelling of a distinctive word of 7+ letters to a more common one a vowel
+    away. Shorter words are left alone: "Milton" and "Malton" are two towns."""
+    count = defaultdict(int)
+    for n in names:
+        for w in set(words(n)):
+            if w not in GENERIC and len(w) >= 7:
+                count[w] += 1
+    by_skeleton = defaultdict(list)
+    for w in count:
+        by_skeleton[VOWELS.sub("", w)].append(w)
+    out = {}
+    for group in by_skeleton.values():
+        group.sort(key=lambda w: (-count[w], w))
+        for k, w in enumerate(group):
+            for common in group[:k]:
+                if common not in out and one_vowel_apart(w, common):
+                    out[w] = common
+                    break
+    return out
 
 
 def core(name):
@@ -201,6 +242,13 @@ def main():
     mall_ci = meta["cats"].index("shopping_mall")
     grid = load_plazas()
     tiles, malls = {}, []
+    names = []
+    for path in glob.glob(os.path.join(DATA, "places", "t", "*.json")):
+        with open(path, encoding="utf-8") as f:
+            names += [r[0] for r in json.load(f) if r[1] == mall_ci]
+    for p in grid.values():
+        names += [x[0] for x in p if x[0]]
+    SPELLING.update(spellings(names))
     for path in glob.glob(os.path.join(DATA, "places", "t", "*.json")):
         with open(path, encoding="utf-8") as f:
             rows = json.load(f)
