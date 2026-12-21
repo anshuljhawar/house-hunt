@@ -479,7 +479,10 @@ const PlaceData = (() => {
         return !!best && current(best);
       };
       const now = regs.filter(current), same = (p) => (q) => samePlace(p, q, 250);
-      picked = picked.filter((p) => !covered(p));
+      // The registers leave out programs only before and after school, so they can't vouch
+      // against one ("Upper Canada Child Care at Buttonville PS", "PLASP - St. Charles").
+      const atSchool = (p) => /before (and|&) after|school[- ]age|\bplasp\b|\bat .*\b(p\.?s|e\.?s|c\.?s|c\.?e\.?s|public school|elementary|catholic school|school)\.?$/iu.test(p.name || "");
+      picked = picked.filter((p) => atSchool(p) || !covered(p));
       extra = extra.filter((p) => !now.some(same(p)));
       const have = [...stores, ...picked, ...extra];
       extra = [...extra, ...now.filter(inBox), ...regs.filter((p) => !current(p) && inBox(p) && !have.some(same(p)))];
