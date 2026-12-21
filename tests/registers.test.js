@@ -38,3 +38,9 @@ test("the older list adds what the open data lacks and replaces nothing", async 
     [["Preston Meadow Kindercare", "daycare_2022", ...at(us, 0.001)], ["La Petite", "daycare_2022", ...at(us, -0.01)]]);
   assert.deepStrictEqual(names, ["La Petite", "Lightbridge Academy", "New Daycare"]);
 });
+
+test("programs at a school stay, since the registers leave those out", async () => {
+  const names = await daycares(ca, [["Upper Canada Child Care at Buttonville PS", 0, ...at(ca, 0.005), 0.9], ["Mississauga Derry West YMCA Before and After School Program", 0, ...at(ca, 0.008), 0.9], ["Long Gone Daycare", 0, ...at(ca, 0.01), 0.9]],
+    [["Lullaboo", "licensed_daycare", ...at(ca, -0.01)]]);
+  assert.deepStrictEqual(names, ["Lullaboo", "Mississauga Derry West YMCA Before and After School Program", "Upper Canada Child Care at Buttonville PS"]);
+});
