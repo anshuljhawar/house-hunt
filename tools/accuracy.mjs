@@ -118,7 +118,8 @@ check("malls found", gFound / gN, 0.52);
 
 // Other lists: how many of the places Google lists we have too, at the same spot or with a
 // shared word of the name within 300 m (`near`: for large grounds,
-// any name within that many metres and a shared word within three times that). To cover another category, add a set to the file.
+// any name within that many metres and a shared word within three times that; `nameNear`: a
+// shared word within that many metres, for big parks whose pins sit far apart). To cover another category, add a set to the file.
 const googles = JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/google-lists.json"), "utf8"));
 for (const set of googles.sets) {
   const cat = [...DEFAULT_CATEGORIES, ...CATEGORY_PRESETS].find((c) => c.label === set.category);
@@ -130,7 +131,7 @@ for (const set of googles.sets) {
     const found = await PlaceData.find(cat, { lat: area.lat, lng: area.lng }, 13000);
     const missing = area.places.filter(([name, lat, lng]) => !found.some((p) => {
       const d = metres({ lat, lng }, p.pos);
-      return d < (set.near || 60) || (d < Math.max(300, 3 * (set.near || 0)) && own(p.name).some((w) => own(name).includes(w)));
+      return d < (set.near || 60) || (d < Math.max(300, 3 * (set.near || 0), set.nameNear || 0) && own(p.name).some((w) => own(name).includes(w)));
     }));
     n += area.places.length; have += area.places.length - missing.length;
     lines.push(`  ${area.name.padEnd(13)} listed ${String(found.length).padStart(4)}  Google's found ${area.places.length - missing.length}/${area.places.length}`);
