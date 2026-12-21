@@ -210,7 +210,28 @@ const PlaceData = (() => {
   function oneInOther(a, b) {
     const wa = nameWords(a), wb = nameWords(b);
     const ca = compact(a), cb = compact(b);
+    // A name in another script ("하늘둥지교회") has no letters left here, and mustn't match every name.
+    if (!ca || !cb) return false;
     return ca.includes(cb) || cb.includes(ca) || (wa.length > 0 && wa.every((w) => wb.includes(w))) || (wb.length > 0 && wb.every((w) => wa.includes(w)));
+  }
+
+  // The shorter name, as whole words, inside the longer one ("barBurrito" in "BarBurrito Canada",
+  // "Tasty Burger Corp." in "Tasty Burger Corporation"), ignoring "the", "and" and company
+  // suffixes; a fragment of a word isn't enough ("Eat" in "Great Thai Chef").
+  const FILLER = new Set("the and et a la le inc llc ltd corp corporation co company dba pa pc".split(" "));
+  const tokens = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f']/g, "")
+    .split(/[^a-z0-9]+/).filter((w) => w && !FILLER.has(w));
+  function wordsInside(a, b) {
+    let [x, y] = [tokens(a), tokens(b)];
+    if (x.join("").length > y.join("").length) [x, y] = [y, x];
+    const want = x.join("");
+    if (want.length < 3) return false;
+    for (let i = 0; i < y.length; i++) {
+      let run = "";
+      for (let j = i; j < y.length && run.length < want.length; j++) run += y[j];
+      if (run === want) return true;
+    }
+    return false;
   }
 
   // The entries that are copies of a list store. Within 60 m any entry of the brand is; farther
@@ -343,6 +364,13 @@ const PlaceData = (() => {
     // The copy with the larger outline is kept: its centre is the better spot for the pin.
     picked = picked.sort((a, b) => (b.area || 0) - (a.area || 0))
       .filter((p, i, all) => !all.slice(0, i).some((q) => key(q) === key(p) && metres(p, q) <= 200));
+    // On the very same spot (60 m), one name inside the other is one place too, whatever the
+    // category: "barBurrito" and "BarBurrito Canada", "I.D.A." and "Bay College Drug Mart I.D.A.".
+    // The fuller name is kept.
+    picked = picked.sort((a, b) => tokens(b.name).length - tokens(a.name).length)
+      .filter((p, i, all) => !all.slice(0, i).some((q) => metres(p, q) <= 60 && wordsInside(p.name, q.name)
+        && (!cat.mergeLevels || levels(p.name) === levels(q.name))
+        && Math.min(nameWords(p.name).length, nameWords(q.name).length) >= (cat.mergeWords || 0)));
     // Where two places of the category rarely share a name word (libraries, community
     // centres, parks), entries that close together and alike are one place under two
     // names ("Washington Park Library", "Atlanta-Fulton Public Library - Washington Park Branch").
