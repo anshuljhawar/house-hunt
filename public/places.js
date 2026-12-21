@@ -369,15 +369,15 @@ const PlaceData = (() => {
     }
     // `osmOnly`: where the OpenStreetMap tiles have the kind at all, their places replace the
     // open data's (hospitals: the open data lists departments, entrances and closed hospitals).
-    if (cat.osmOnly && osm.some((p) => cat.osm.includes(p.cat.slice(4)))) picked = [];
+    // Only OpenStreetMap places the category would show count, here and for `osmFirst`: an
+    // excluded office mustn't hide the station next to it (Chicago's 19th District).
+    const shown = osm.filter((p) => cat.osm && cat.osm.includes(p.cat.slice(4)) && !(cat.exclude && rx(cat.exclude).test(p.name))
+      && (!cat.osmName || rx(cat.osmName).test(p.name)));
+    if (cat.osmOnly && shown.length) picked = [];
     // `osmFirst` (metres): the open data's entries only where OpenStreetMap has none of the kind
     // that close: its stations fill the map, the open data the few it lacks ("Plano Fire Station 3").
-    // Only OpenStreetMap places the category would show count: an excluded office mustn't hide
-    // the station next to it (Chicago's 19th District beside a police training office).
     if (cat.osmFirst) {
-      const own = osm.filter((p) => cat.osm.includes(p.cat.slice(4)) && !(cat.exclude && rx(cat.exclude).test(p.name))
-        && (!cat.osmName || rx(cat.osmName).test(p.name)));
-      picked = picked.filter((p) => !own.some((q) => metres(p, q) <= cat.osmFirst));
+      picked = picked.filter((p) => !shown.some((q) => metres(p, q) <= cat.osmFirst));
     }
     const notExcluded = (p) => !(cat.exclude && rx(cat.exclude).test(p.name));
     const within = cat.osmWithin || 200;
