@@ -28,3 +28,22 @@ test("one store per spot, and a full-name copy is the store", async () => {
   const names = (await P.find({ label: "S", chains: ["no-frills"], match: { cats: "^grocery_store$" } }, home, 3000)).map((p) => p.name).sort();
   assert.deepStrictEqual(names, ["Cynthia's NOFRILLS Calgary", "Hector & Alicja's NOFRILLS Calgary", "Sunterra Market"]);
 });
+
+test("a bare banner (I.D.A.) beside a named store is left out; alone it stays", async () => {
+  const home = { lat: 43.59, lng: -79.64 };
+  const open = [
+    ["I.D.A.", 0, 43.5900, -79.6400, 0.9],
+    ["Parkside Pharmacy", 0, 43.5905, -79.6400, 0.9],   // 56 m
+    ["I.D.A.", 0, 43.6000, -79.6400, 0.9],              // alone
+  ];
+  global.fetch = async (url) => {
+    const p = String(url).replace(/^\//, "");
+    if (p === "data/places/meta.json") return { ok: true, json: async () => ({ cats: ["pharmacy"], maxLevel: 0, tiles: ["0_43_-80"] }) };
+    if (/places\/t\//.test(p)) return { ok: true, json: async () => open };
+    return { ok: false, status: 404 };
+  };
+  delete require.cache[require.resolve("../public/places.js")];
+  const P = require("../public/places.js");
+  const got = (await P.find({ label: "P", match: { cats: "^pharmacy$" } }, home, 3000)).map((p) => `${p.name}@${p.pos.lat}`).sort();
+  assert.deepStrictEqual(got, ["I.D.A.@43.6", "Parkside Pharmacy@43.5905"]);
+});
