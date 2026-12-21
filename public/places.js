@@ -372,8 +372,11 @@ const PlaceData = (() => {
     if (cat.osmOnly && osm.some((p) => cat.osm.includes(p.cat.slice(4)))) picked = [];
     // `osmFirst` (metres): the open data's entries only where OpenStreetMap has none of the kind
     // that close: its stations fill the map, the open data the few it lacks ("Plano Fire Station 3").
+    // Only OpenStreetMap places the category would show count: an excluded office mustn't hide
+    // the station next to it (Chicago's 19th District beside a police training office).
     if (cat.osmFirst) {
-      const own = osm.filter((p) => cat.osm.includes(p.cat.slice(4)));
+      const own = osm.filter((p) => cat.osm.includes(p.cat.slice(4)) && !(cat.exclude && rx(cat.exclude).test(p.name))
+        && (!cat.osmName || rx(cat.osmName).test(p.name)));
       picked = picked.filter((p) => !own.some((q) => metres(p, q) <= cat.osmFirst));
     }
     const notExcluded = (p) => !(cat.exclude && rx(cat.exclude).test(p.name));

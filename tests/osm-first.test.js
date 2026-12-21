@@ -27,6 +27,25 @@ test("open-data fire stations fill only the gaps in OpenStreetMap's", async () =
   assert.deepStrictEqual(names, ["Plano Fire Station 3", "Plano Fire-Rescue Station 1"]);
 });
 
+test("an OpenStreetMap place the category excludes doesn't hide an open-data one", async () => {
+  const open = [["Plano Fire Station 2", 0, north(50), home.lng, 0.9]];
+  const osm = [["Fire Safety Equipment Supply", "fire_station", north(0), home.lng]];
+  const files = {
+    "data/places/meta.json": { cats: ["fire_station"], maxLevel: 0, tiles: [`0_${tile}`] },
+    "data/osm/meta.json": { cell: 1, tiles: [tile] },
+    [`data/osm/t/${tile}.json`]: osm,
+  };
+  global.fetch = async (url) => {
+    const path = String(url).replace(/^\//, "");
+    if (/data\/places\/t\//.test(path)) return { ok: true, json: async () => open };
+    return files[path] ? { ok: true, json: async () => files[path] } : { ok: false, status: 404 };
+  };
+  delete require.cache[require.resolve("../public/places.js")];
+  const PlaceData = require("../public/places.js");
+  const names = (await PlaceData.find(cat, home, 5000)).map((p) => p.name);
+  assert.deepStrictEqual(names, ["Plano Fire Station 2"]);
+});
+
 test("police stations use osmFirst and drop offices and labs", () => {
   const PlaceData = require("../public/places.js");
   const police = CATEGORY_PRESETS.find((c) => c.label === "Police station");
