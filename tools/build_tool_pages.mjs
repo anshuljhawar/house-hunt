@@ -693,7 +693,7 @@ function houseAgePage(D) {
 // Search titles (under 60 characters with " | House Hunt") and descriptions (under 155).
 const META = {
   "school-ratings": ["Ontario school rankings and ratings by address", "Ontario school rankings by board and school ratings near any address: EQAO results on a map, plus BC, Alberta and US schools. Free, no sign-up."],
-  "school-zone-lookup": ["School zone lookup: find a house's zoned schools", "Free school zone lookup by address: see the elementary, middle and high schools a house is zoned for, with the boundary on a map and school scores."],
+  "school-zone-lookup": ["School zone lookup: zoned schools by address", "Free school zone lookup by address: see the elementary, middle and high schools a house is zoned for, with the boundary on a map and school scores."],
   "commute-time": ["Commute time calculator: drive and transit", "Free commute time calculator for house hunters: drive and public transit time from any house to work or school, compared side by side. Canada and US."],
   "go-train-map": ["GO train map: all GO stations, line by line", "GO train map with every GO and UP Express station at its real location, line by line from Union. Click a station to see schools and shops near it."],
   "whats-nearby": ["What's near this address? Neighbourhood map", "See what's near any address in Canada or the US: schools, grocery stores, transit, parks, malls and places of worship, sorted by drive time. Free."],
