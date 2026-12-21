@@ -35,3 +35,26 @@ test("mall copies far from the real mall are removed, real malls kept", () => {
   const kept = JSON.parse(readFileSync(tile, "utf8")).map((r) => r[0]);
   assert.deepEqual(kept, ["Yorkdale Shopping Centre", "Yorkdale Plaza", "SmartCentres Mississauga", "SmartCentres Toronto", "Pizza Pizza"]);
 });
+
+test("a misspelt copy is the same mall; a name a vowel longer at the end is not", () => {
+  const dir = mkdtempSync(join(tmpdir(), "malls-"));
+  mkdirSync(join(dir, "places", "t"), { recursive: true });
+  mkdirSync(join(dir, "plazas", "t"), { recursive: true });
+  writeFileSync(join(dir, "places", "meta.json"), JSON.stringify({ cats: ["restaurant", "shopping_mall"] }));
+  writeFileSync(join(dir, "plazas", "t", "43_-80.json"), JSON.stringify([
+    ["Bramalea City Centre", 43.7156, -79.7220, 300000],
+    ["Americana Plaza", 43.6000, -79.6000, 300000],
+  ]));
+  const M = 1;
+  const rows = [
+    ["Bramalea City Centre", M, 43.7156, -79.7220, 1],
+    ["Bramlea City Centre", M, 43.6915, -79.7851, 0.78],   // 5.7 km off, one vowel short: a copy
+    ["Americana Plaza", M, 43.6000, -79.6000, 0.9],
+    ["American Plaza", M, 43.6500, -79.6500, 0.9],          // another place
+  ];
+  const tile = join(dir, "places", "t", "k_43_-80.json");
+  writeFileSync(tile, JSON.stringify(rows));
+  execFileSync("python3", ["tools/clean_malls.py"], { env: { ...process.env, HOUSE_HUNT_DATA: dir }, stdio: "pipe" });
+  const kept = JSON.parse(readFileSync(tile, "utf8")).map((r) => r[0]);
+  assert.deepEqual(kept, ["Bramalea City Centre", "Americana Plaza", "American Plaza"]);
+});
