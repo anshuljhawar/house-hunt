@@ -69,3 +69,12 @@ test("liquor stores named as companies count, liquor boards' offices don't", () 
   for (const name of ["Daily Liquor Ltd", "Urban Liquor Inc", "Liquor Drops Downtown"]) assert.ok(PD._test.matches(liquor, { name, cat: "liquor_store" }), name);
   for (const name of ["Nb Liquor Corp", "Liquor Stores Ltd Partnership", "Vintage Wine Imports Ltd"]) assert.ok(!PD._test.matches(liquor, { name, cat: "liquor_store" }), name);
 });
+
+test("gym chains filed as boot camps or leagues, and chai snack shops, count", () => {
+  const PD = require("../public/places.js");
+  const gym = CATEGORY_PRESETS.find((c) => c.label === "Gym"), cafe = CATEGORY_PRESETS.find((c) => c.label === "Cafe");
+  assert.ok(PD._test.matches(gym, { name: "F45 Training Breckinridge Park", cat: "boot_camp" }));
+  assert.ok(PD._test.matches(gym, { name: "Life Time", cat: "sport_league" }));
+  assert.ok(!PD._test.matches(gym, { name: "Plano Youth Soccer League", cat: "sport_league" }));
+  assert.ok(PD._test.matches(cafe, { name: "Gentleman Chai And Snaks", cat: "indian_restaurant" }));
+});
