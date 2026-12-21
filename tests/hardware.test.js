@@ -57,4 +57,10 @@ test("walk in with a space is a walk-in clinic; a gym's company suffix keeps it"
   assert.ok(shows(gym, "Sun Fitness and Therapy Inc.", "gym"));
   assert.ok(!shows(gym, "Hsh Investments Inc", "gym"));
   assert.ok(!shows(gym, "Crossfit Inc", "gym"));
+  assert.ok(!shows(gym, "Master George Tae Kwon-Do", "gym"));
+  assert.ok(!shows(gym, "Ontario Royals Baseball Club", "gym"));
+  assert.ok(shows(gym, "iLoveKickboxing", "gym"));
+  const pharmacy = get("Pharmacy");
+  assert.ok(!shows(pharmacy, "Wellspring Pharmaceutical Canada Corp", "drugstore"));
+  assert.ok(shows(pharmacy, "Neighborhood Chemists Corp.", "pharmacy"));
 });
