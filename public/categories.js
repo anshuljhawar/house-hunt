@@ -10,7 +10,7 @@
 // Google key is set up; its `categories`/`name`/`exclude` filter Google's results.
 
 // Words that mark a grocery store as Indian / South Asian, since the data rarely says so.
-const INDIAN_NAMES = "\\b(indian?|taj|desi|punjabi?|patel|bombay|apna|swadesh|subzi|sabzi|sabji|mandi|panchvati|masala|asian food|foodasia|kerala|chalo|luxshi|best price|fruiticana|singh|gujarati?|tamil|lanka|sri lankan|iqbal|bazaar|namaste|himalayan?|nepal[ie]?|nepalese|bharat|hindustan|pakistani?|indo[- ]?pak|bangladeshi?|deshi|hyderabadi?|madras|maharaja|shree|shri|ganesh|krishna|jeevan|leela|motherland|kirana|dukaan|raithu|gokul|la(x|ksh)mi|triveni|turmeric)\\b";
+const INDIAN_NAMES = "\\b(indian?|taj|desi|punjabi?|patel|bombay|apna|swadesh|subzi|sabzi|sabji|mandi|panchvati|masala|asian food|foodasia|kerala|chalo|luxshi|best price|fruiticana|singh|gujarati?|tamil|lanka|sri lankan|iqbal|bazaar|namaste|himalayan?|nepal[ie]?|nepalese|bharat|hindustan|pakistani?|indo[- ]?pak|bangladeshi?|deshi|hyderabadi?|madras|maharaja|shree|shri|ganesh|krishna|jeevan|leela|motherland|kirana|dukaan|raithu|gokul|(maha)?la(x|ksh)mi|triveni|turmeric|waheguru|surabhi|fiji|aggarwal|agarwal|vinayak|bangla|haat|bazar|spice (bazaa?r|hub|mart)|grocers? (&|and) spices?|spices? (&|and) grocer(s|y)|farm and spice)\\b";
 // Words that make a retail area or mall sound like one (US data names many after a single store).
 const PLAZA_WORDS = "\\b(mall|cent(re|er)|plaza|square|village|commons?|place|outlets?|market(place)?|crossing|corners|galleria|shops|promenade|town cent(re|er)|power cent(re|er)|junction|pointe?)\\b";
 // A place that sees patients who walk in or sign up, not one doctor or specialty.
@@ -145,7 +145,7 @@ function appliesHere(cat, region) {
 // A faith's places of worship. The open data files many as just a religious organization, or
 // under Christianity (24,000 churches, a third of the mosques); those go by their name.
 const worship = (faith, name) => [{ cats: `^${faith}_place_of_worship$` },
-  { cats: "^(religious_organization|place_of_worship|christian_place_of_worship|social_or_community_service|community_center|social_and_human_service|charity_organization|non_profit_organization)$", name }];
+  { cats: "^(religious_organization|place_of_worship|christian_place_of_worship|social_or_community_service|community_center|cultural_center|social_and_human_service|charity_organization|non_profit_organization)$", name }];
 const CATEGORY_PRESETS = [
   // OpenStreetMap's hospitals replace the open data's, which lists departments, entrances and closed hospitals.
   { label: "Hospital", icon: "🏥", osm: ["hospital"], osmOnly: true, osmWithin: 400,
@@ -209,7 +209,7 @@ const CATEGORY_PRESETS = [
   { label: "Tim Hortons", icon: "🍩", chains: ["tim-hortons"], listOnly: true, match: { name: "tim hortons" } },
   {
     label: "Indian grocery store", icon: "🥭",
-    exclude: "west indian|indian (trail|mound|school|river|head|creek|lake|hills?|wells|valley|land|springs?|rocks|summer|point|orchard)|\\bw indian|caribbean|africa|restaurant|sweets|tandoor|cuisine|kitchen|grill|curry$|vape|mediterranean|minimarket|\\bmomo\\b|\\bvideo\\b|batter house|deli (&|and) grocery|delivery|\\b(corp|corporation)$",
+    exclude: "west indian|indian (trail|mound|school|river|head|creek|lake|hills?|wells|valley|land|springs?|rocks|summer|point|orchard)|\\bw indian|caribbean|africa|ethiopia|jamaica|gourmet|restaurant|sweets|tandoor|cuisine|kitchen|grill|curry$|vape|mediterranean|minimarket|\\bmomo\\b|\\bvideo\\b|batter house|deli (&|and) grocery|delivery|\\b(corp|corporation)$",
     match: [
       { cats: "^indian_grocery_store$" },
       { cats: GROCERY_CATS, name: INDIAN_NAMES },
@@ -246,6 +246,8 @@ const CATEGORY_PRESETS = [
       { cats: "^(hindu|jain)_place_of_worship$" },
       // "Temple" alone isn't enough: many US churches are called Temple.
       { cats: "place_of_worship|religious_organization", name: "mandir|hindu|iskcon|hare krishna|swaminarayan|baps|vedic|devasthanam|venkateswara|balaji|ganesh|shiva|siva|krishna|murugan|durga|sai baba|vishnu|hanuman|\\b(sri|shri)\\b", excludeCats: NOT_CHRISTIAN_ETC + "|sikh" },
+      // Some are filed as churches ("ISKCON Calgary", "Shri Baba Balak Nath Temple"); only names no church would carry.
+      { cats: "^christian_place_of_worship$", name: "mandir|hindu|iskcon|hare krishna|swaminarayan|\\bbaps\\b|vedic|devasthanam|venkateswara|balaji|murugan|durga|sai baba|hanuman|balak nath|\\b(sri|shri|shree)\\b.*\\btemple\\b" },
     ],
   },
   { label: "Gurdwara", icon: "🪯", osm: ["worship_gurdwara"], match: worship("sikh", "gur(u)?dwara|sikh (temple|society|cent(re|er)|sabha|sangat|association|religious society)|singh sabha|nanaksar|khalsa (darbar|diwan)|dasmesh darbar|guru (nanak|gobind|ravidass?|ram das|har\\w+|teg bahadur|arjan dev)( ji| sahib)? (mission|nishkam|darbar|cent(re|er)|sikh)"),
