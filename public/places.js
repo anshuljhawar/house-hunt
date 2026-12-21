@@ -367,6 +367,14 @@ const PlaceData = (() => {
       picked = picked.sort((a, b) => dir * (nameWords(b.name).length - nameWords(a.name).length))
         .filter((p, i, all) => !all.slice(0, i).some((q) => alike(p, q)));
     }
+    // `renamed`: {old banner: new banner} (regexes); an old-banner entry with a new-banner one
+    // within 300 m is the same store under its former name (Lowe's Canada became RONA+ in 2024).
+    if (cat.renamed) {
+      for (const [was, now] of Object.entries(cat.renamed)) {
+        const isNow = picked.filter((q) => rx(now).test(q.name));
+        picked = picked.filter((p) => !rx(was).test(p.name) || !isNow.some((q) => metres(p, q) <= 300));
+      }
+    }
     // `osmOnly`: where the OpenStreetMap tiles have the kind at all, their places replace the
     // open data's (hospitals: the open data lists departments, entrances and closed hospitals).
     // Only OpenStreetMap places the category would show count, here and for `osmFirst`: an
