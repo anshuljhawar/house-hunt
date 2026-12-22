@@ -19,8 +19,9 @@ provinces' lists are complete, so there the app also drops daycares no register 
 (of 12 such, 5 were right).
 
 Only British Columbia and Nova Scotia give coordinates. The others' addresses are looked up in Overture's
-open address layer by house number, street and postal code. Programs only before and
-after school, and daycares in homes, are left out.
+open address layer by house number, street and postal code. Daycares in homes are left out,
+and so are programs only before and after school, except in Ontario, where they are licensed
+centres at schools that Google Maps lists as daycares.
 
     pip install duckdb
     python tools/build_registers.py      # writes public/data/registers/
@@ -119,7 +120,9 @@ def sheet(body):
 # Each gives (name, address, postal code, lat, lng); no coordinates means look the address up.
 def ontario():
     for r in sheet(fetch(resources("https://data.ontario.ca", "licensed-child-care-facilities-in-ontario", "XLSX")[0])):
-        if r["Program Type Desc"] == "Child Care Centre" and r["Licence Status"] == "Active" and re.search(r"(full|half) day", r["Program Option"], re.I):
+        # Programs before and after school too: Google Maps lists them as daycares (Mississauga:
+        # 5 of 10 it showed that the site missed were PLASP sites at schools, December 2026).
+        if r["Program Type Desc"] == "Child Care Centre" and r["Licence Status"] == "Active":
             yield r["Child Care Site Name"], f"{r['Street Number']} {r['Street Name']} {r['Street Type']}", r["Postal Code"], None, None
 
 
