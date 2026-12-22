@@ -112,8 +112,9 @@ def mckesson_name(p):
     if brand == "Uniprix" or not name:
         return f"{brand} {p.get('addr:city') or ''}".strip()
     if name.isupper():
-        name = re.sub(r"\b(Ida|Iii|Ii)\b", lambda m: m.group(1).upper(), name.title())
-    return name
+        name = re.sub(r"\b(Ida|Iii|Ii)\b", lambda m: m.group(1).upper(), " ".join(w[:1].upper() + w[1:].lower() for w in name.split()))
+    # The banner in front where the name lacks it, as on the sign: "I.D.A. Faith Pharmacy".
+    return name if squash(brand) in squash(name) else f"{brand} {name}"
 
 
 def pair_fuel(features):
