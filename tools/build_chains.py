@@ -26,6 +26,8 @@ import urllib.request
 from collections import defaultdict
 
 LATEST = "https://data.alltheplaces.xyz/runs/latest.json"
+HISTORY = "https://data.alltheplaces.xyz/runs/history.json"
+RUNS = "https://alltheplaces-data.openaddresses.io/runs"
 USER_AGENT = "HouseHunt/1.0 (+https://github.com/anshuljhawar/house-hunt)"
 HERE = os.path.dirname(__file__)
 OUT = os.path.join(HERE, "..", "public", "data", "chains")
@@ -129,25 +131,46 @@ def fetch(url):
         return res.read()
 
 
-def spider_file(run, spider):
+def spider_file(runs, spider, least=0):
+    """A spider's list from the newest run where it is whole: a run can hold a list cut off
+    part way (Walmart's of 2026-12-19 stopped after 65 stores, Publix's after 108), so older
+    runs are tried next. `least`: fewer entries than this is a cut-off list."""
     os.makedirs(CACHE, exist_ok=True)
     path = os.path.join(CACHE, f"{spider}.geojson")
-    if not os.path.exists(path) or time.time() - os.path.getmtime(path) > 86400:
-        data = fetch(f"{run['output_url'].rsplit('/', 1)[0]}/output/{spider}.geojson")
+    if os.path.exists(path) and time.time() - os.path.getmtime(path) <= 86400:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    last, short = None, None
+    for run_id in runs:
+        try:
+            data = fetch(f"{RUNS}/{run_id}/output/{spider}.geojson")
+            found = json.loads(data)
+        except Exception as e:
+            last = e
+            continue
+        if len(found.get("features") or []) < least:
+            short = short or (data, found)
+            continue
+        if run_id != runs[0]:
+            print(f"  {spider}: broken or cut off in run {runs[0]}, using run {run_id}", file=sys.stderr)
         with open(path, "wb") as f:
             f.write(data)
-    with open(path, encoding="utf-8") as f:
-        return json.load(f)
+        return found
+    if short:   # no run has it whole: the newest readable one, and the counts below decide
+        return short[1]
+    raise last
 
 
 def main():
     run = json.loads(fetch(LATEST))
     print(f"All The Places run {run['run_id']}")
+    older = [r["run_id"] for r in json.loads(fetch(HISTORY)) if r["run_id"] < run["run_id"]]
+    runs = [run["run_id"], *sorted(older, reverse=True)[:3]]
     files, stores, counts = {}, [], defaultdict(int)
     for brand, (spider, is_store) in BRANDS.items():
         if spider not in files:
             try:
-                files[spider] = spider_file(run, spider)
+                files[spider] = spider_file(runs, spider, max((MIN_STORES.get(b, 0) for b, (sp, _) in BRANDS.items() if sp == spider), default=0))
             except Exception as e:   # a missing list: a required brand stops the build below
                 print(f"  {spider}: {e}", file=sys.stderr)
                 files[spider] = {"features": []}
