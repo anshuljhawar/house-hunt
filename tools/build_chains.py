@@ -97,6 +97,11 @@ BRANDS = {
     "circle-k": ("circle_k", lambda p: p.get("shop") == "convenience" and "yes" in (p.get("fuel:gasoline"), p.get("fuel:diesel"))),
     "seven-eleven": ("seven_eleven_ca_us", lambda p: p.get("amenity") == "fuel" and p.get("brand") != "Speedway"),
     "quiktrip": ("quiktrip_us", lambda p: p.get("shop") == "convenience"),
+    # More gyms and US daycare chains.
+    "orangetheory": ("orangetheory_fitness", lambda p: not re.search(r"\b(prod|test)\b", p.get("name") or "", re.I)),
+    "snap-fitness": ("snap_fitness", lambda p: True), "crunch": ("crunch_fitness", lambda p: True), "golds-gym": ("golds_gym", lambda p: True),
+    "goddard": ("goddard_school_us", lambda p: True), "primrose": ("primrose_school_us", lambda p: True),
+    "childtime": ("childtime_us", lambda p: True),
 }
 # A store's name where the list has none or shouts it ("BELLE COTE PO").
 NAME = {"usps-post-office": lambda p: f"{(p.get('addr:city') or '').title()} Post Office".strip(),
@@ -166,6 +171,8 @@ MIN_STORES = {"walmart": 3500, "walmart-ca": 300, "costco": 700, "target": 1700,
               "blink": 2500, "ionna": 100, "rivian": 200, "saq": 600, "total-wine": 200,
               "kroger": 2000, "kroger-pharmacy": 1800, "kroger-fuel": 1200,
               "mckesson-pharmacy": 1400, "pharmachoice": 600, "circle-k": 4000, "seven-eleven": 3000, "quiktrip": 900,
+              "orangetheory": 1000, "snap-fitness": 300, "crunch": 450, "golds-gym": 60,
+              "goddard": 550, "primrose": 450, "childtime": 180,
               "home-depot": 1800, "home-depot-ca": 150, "menards": 300}
 # Brands the default categories need: too few of these stops the build.
 REQUIRED = {"walmart", "walmart-ca", "costco", "target", "trader-joes", "whole-foods", "no-frills", "fortinos"}
@@ -242,6 +249,7 @@ def main():
                 name = f"{banner} {name.split(' | ')[-1]}"
             if banner and brand not in NAME and squash(banner) not in squash(name):
                 name = f"{banner} {name}"
+            name = re.sub(r",\s*[A-Z]{2}$", "", name)   # "Snap Fitness Cheney, WA", "Orangetheory Fitness Kennewick,WA"
             if p.get("addr:country") == "CA":   # Walmart Canada's stores are Supercentres
                 name = name.replace("Supercenter", "Supercentre")
             row = [name, round(lat, 5), round(lng, 5), SAME_AS.get(brand, brand), address]
