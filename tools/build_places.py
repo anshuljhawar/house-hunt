@@ -132,7 +132,13 @@ def build_places(con, release):
     con.execute(f"""
         CREATE TABLE places AS
         SELECT name, cat, conf, lat, lng FROM (
-            SELECT names.primary AS name, taxonomy.primary AS cat, confidence AS conf,
+            -- A gas station named by its operator's store code ("SEI 13194", "ROCKET 6548",
+            -- "TX0150") gets its fuel brand's name instead ("Conoco", "Phillips 66", "Valero").
+            SELECT CASE WHEN taxonomy.primary IN ('gas_station', 'fueling_station', 'truck_gas_station')
+                         AND brand.names.primary IS NOT NULL
+                         AND regexp_matches(names.primary, '^[A-Z&]{{2,8}}\\s*#?\\s*\\d{{3,}}$')
+                        THEN brand.names.primary ELSE names.primary END AS name,
+                   taxonomy.primary AS cat, confidence AS conf,
                    ST_Y(geometry) AS lat, ST_X(geometry) AS lng
             FROM {overture(release, 'places', 'place')}
             WHERE {in_box()}
