@@ -7,6 +7,7 @@ province publishes every daycare it licenses:
     Ontario           monthly, Open Government Licence - Ontario
     Alberta           quarterly, Open Government Licence - Alberta
     Quebec            CC-BY 4.0
+    Nova Scotia       Child Care Directory, Open Government Licence - Nova Scotia
     British Columbia  daily, Open Government Licence - British Columbia; only the daycares
                       the ministry funds, so it adds places but never drops one (kind daycare_bc)
 
@@ -17,7 +18,7 @@ had, Google Maps still showed 9 at the spot (December 2026). It only adds places
 provinces' lists are complete, so there the app also drops daycares no register knows
 (of 12 such, 5 were right).
 
-Only British Columbia gives coordinates. The others' addresses are looked up in Overture's
+Only British Columbia and Nova Scotia give coordinates. The others' addresses are looked up in Overture's
 open address layer by house number, street and postal code. Programs only before and
 after school, and daycares in homes, are left out.
 
@@ -51,7 +52,7 @@ KIND, OLDER = "licensed_daycare", "daycare_2022"
 # were missing while it was trusted as complete, December 2026).
 PARTIAL = {"BC": "daycare_bc"}
 # A register with fewer daycares than this came down broken.
-LEAST = {"ON": 3000, "AB": 800, "QC": 3000, "BC": 3000}
+LEAST = {"ON": 3000, "AB": 800, "QC": 3000, "BC": 3000, "NS": 250}
 
 
 def fetch(url, tries=4):
@@ -132,6 +133,15 @@ def quebec():
     for r in table(fetch(resources("https://www.donneesquebec.ca/recherche", "be36f85e-e419-4978-9c34-cb5795622595", "CSV")[0])):
         if r["TYPE"] in ("CPE", "GARD"):
             yield r["NOM"], r["ADRESSE"], r["CODE_POSTAL_COMPO"], None, None
+
+
+def nova_scotia():
+    # The province's Child Care Directory, with coordinates; not family homes or school-age only.
+    for r in json.loads(fetch("https://data.novascotia.ca/resource/3j9v-yimg.json?$limit=50000")):
+        if r.get("family_home") == "Yes" or "Yes" not in (r.get("prog_full_day"), r.get("prog_part_day")):
+            continue
+        at = (r.get("georeference") or {}).get("coordinates")
+        yield r.get("facility_name") or "", r.get("address") or "", r.get("postal") or "", at[1] if at else None, at[0] if at else None
 
 
 def british_columbia():
@@ -280,7 +290,7 @@ def same_names(wanted):
 
 def main():
     rows, wanted = {}, set()
-    for prov, read in (("ON", ontario), ("AB", alberta), ("QC", quebec), ("BC", british_columbia)):
+    for prov, read in (("ON", ontario), ("AB", alberta), ("QC", quebec), ("BC", british_columbia), ("NS", nova_scotia)):
         seen = {}
         for name, address, code, lat, lng in read():   # Alberta has a row per inspection
             code = re.sub(r"\W", "", code).upper()
@@ -326,7 +336,7 @@ def main():
     with open(os.path.join(OUT, "meta.json"), "w", encoding="utf-8") as f:
         json.dump({"cell": CELL, "fields": ["name", "kind", "lat", "lng"], "tiles": sorted(f"{a}_{b}" for a, b in cells),
                    "counts": counts, "built": time.strftime("%Y-%m-%d"),
-                   "licence": "Open Government Licences of Ontario, Alberta and British Columbia; Quebec CC-BY 4.0; US public domain; addresses: Overture Maps Foundation"},
+                   "licence": "Open Government Licences of Ontario, Alberta, British Columbia and Nova Scotia; Quebec CC-BY 4.0; US public domain; addresses: Overture Maps Foundation"},
                   f, separators=(",", ":"))
 
 
