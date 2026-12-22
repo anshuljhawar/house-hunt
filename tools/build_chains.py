@@ -84,10 +84,26 @@ BRANDS = {
     # Hardware stores (Lowe's, Canadian Tire, RONA and Home Hardware have no list; the open data has them).
     "home-depot": ("home_depot", lambda p: True), "home-depot-ca": ("home_depot_ca", lambda p: True), "menards": ("menards", lambda p: True),
     "jean-coutu": ("jean_coutu_ca", lambda p: True), "saq": ("saq_ca", lambda p: True), "total-wine": ("total_wine_and_more_us", lambda p: True),
+    # Kroger's banners (King Soopers, Ralphs, Fred Meyer, Smith's, Fry's, QFC, Mariano's...): the
+    # stores, the pharmacies in them (not The Little Clinic, a walk-in clinic) and the fuel centres.
+    "kroger": ("kroger_us", SUPERMARKET),
+    "kroger-pharmacy": ("kroger_us", lambda p: p.get("amenity") == "pharmacy" and p.get("brand") != "The Little Clinic"),
+    "kroger-fuel": ("kroger_us", FUEL),
 }
 # A store's name where the list has none or shouts it ("BELLE COTE PO").
 NAME = {"usps-post-office": lambda p: f"{(p.get('addr:city') or '').title()} Post Office".strip(),
-        "canada-post": lambda p: canada_post_name(p.get("name") or "")}
+        "canada-post": lambda p: canada_post_name(p.get("name") or ""),
+        "kroger": lambda p: kroger_name(p), "kroger-pharmacy": lambda p: f"{kroger_banner(p)} Pharmacy", "kroger-fuel": lambda p: f"{kroger_banner(p)} Fuel Center"}
+
+
+def kroger_banner(p):
+    return (p.get("brand") or "Kroger").replace(" Food Stores", "")   # "Fry's Food Stores" -> "Fry's"
+
+
+def kroger_name(p):
+    """A store's own name when it starts with its banner ("Fry's Marketplace"), else the banner."""
+    name, banner = p.get("name") or "", kroger_banner(p)
+    return name if name.split(" ")[:1] == banner.split(" ")[:1] else banner
 
 
 def squash(s):
@@ -116,6 +132,7 @@ MIN_STORES = {"walmart": 3500, "walmart-ca": 300, "costco": 700, "target": 1700,
               "save-on-foods": 130, "stop-and-shop": 250, "wegmans": 80, "winn-dixie": 160, "hannaford": 130, "ingles": 130,
               "shoprite": 200, "giant-eagle": 150, "jean-coutu": 300, "flo": 4000, "circuit-electrique": 1800, "electrify-america": 700, "electrify-canada": 30,
               "blink": 2500, "ionna": 100, "rivian": 200, "saq": 600, "total-wine": 200,
+              "kroger": 2000, "kroger-pharmacy": 1800, "kroger-fuel": 1200,
               "home-depot": 1800, "home-depot-ca": 150, "menards": 300}
 # Brands the default categories need: too few of these stops the build.
 REQUIRED = {"walmart", "walmart-ca", "costco", "target", "trader-joes", "whole-foods", "no-frills", "fortinos"}
@@ -134,7 +151,7 @@ def fetch(url):
 def spider_file(runs, spider, least=0):
     """A spider's list from the newest run where it is whole: a run can hold a list cut off
     part way (Walmart's of 2026-12-19 stopped after 65 stores, Publix's after 108), so older
-    runs are tried next. `least`: fewer entries than this is a cut-off list."""
+    runs, back about two months, are tried next (Kroger's has read 0 since 2026-12-05). `least`: fewer entries than this is a cut-off list."""
     os.makedirs(CACHE, exist_ok=True)
     path = os.path.join(CACHE, f"{spider}.geojson")
     if os.path.exists(path) and time.time() - os.path.getmtime(path) <= 86400:
@@ -165,7 +182,7 @@ def main():
     run = json.loads(fetch(LATEST))
     print(f"All The Places run {run['run_id']}")
     older = [r["run_id"] for r in json.loads(fetch(HISTORY)) if r["run_id"] < run["run_id"]]
-    runs = [run["run_id"], *sorted(older, reverse=True)[:3]]
+    runs = [run["run_id"], *sorted(older, reverse=True)[:7]]   # about two months of weekly runs
     files, stores, counts = {}, [], defaultdict(int)
     for brand, (spider, is_store) in BRANDS.items():
         if spider not in files:
