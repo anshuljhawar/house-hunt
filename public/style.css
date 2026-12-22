@@ -28,7 +28,7 @@ body {
   height: var(--appbar-h); padding: 0 16px;
   background: #fff; border-bottom: 1px solid var(--line);
 }
-#appbar .brand { margin: 0; font-size: 18px; white-space: nowrap; }
+#appbar .brand { margin: 0; font-size: 18px; font-weight: 700; white-space: nowrap; }
 #appbar .brand a { color: inherit; text-decoration: none; }
 #appbar .tagline { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .appbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
@@ -517,7 +517,7 @@ main { position: relative; height: calc(100vh - var(--appbar-h)); }
 
 /* ---------- panel: welcome, house card, lists ---------- */
 .welcome, .house-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
-.welcome h2 { margin: 0 0 6px; font-size: 16px; text-transform: none; letter-spacing: 0; color: var(--text); }
+.welcome h1, .welcome h2 { margin: 0 0 6px; font-size: 16px; text-transform: none; letter-spacing: 0; color: var(--text); }
 .welcome p { margin: 0 0 12px; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .examples { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .examples span { color: var(--muted); font-size: 12px; margin-right: 2px; }

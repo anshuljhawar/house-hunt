@@ -3,14 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>House Hunt: what's near a house</title>
+  <title>House Hunt: Schools, Transit and Amenities Near Any Address</title>
   <meta name="description" content="Enter a house address in Canada or the US and see the schools, groceries, transit, parks and more nearby, with drive distance and time. Free and open source.">
   <meta name="theme-color" content="#f7f6f3">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%A0%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
   <link rel="canonical" href="https://househunt.pro/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="House Hunt">
-  <meta property="og:title" content="House Hunt: what's near a house">
+  <meta property="og:title" content="House Hunt: Schools, Transit and Amenities Near Any Address">
   <meta property="og:description" content="Schools, groceries, transit, parks and more near any house in Canada or the US, with drive distance and time. Free and open source.">
   <meta property="og:url" content="https://househunt.pro/">
   <meta property="og:image" content="https://househunt.pro/share.png">
@@ -38,6 +41,7 @@
         "@id": "https://househunt.pro/#organization",
         "name": "House Hunt",
         "url": "https://househunt.pro/",
+        "logo": "https://househunt.pro/icon-512.png",
         "sameAs": [
           "https://github.com/anshuljhawar/house-hunt"
         ]
@@ -46,11 +50,11 @@
   }
   </script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=83">
+  <link rel="stylesheet" href="style.css?v=84">
 </head>
 <body>
   <header id="appbar">
-    <h1 class="brand"><a href="/" title="House Hunt home">🏠 House Hunt</a></h1>
+    <div class="brand"><a href="/" title="House Hunt home">🏠 House Hunt</a></div>
     <span class="tagline">What's near a house, free</span>
     <div class="appbar-right">
       <a id="tools-link" class="appbar-link" href="/tools/" title="Free house hunting tools: school ratings, school zones, commute times and more"><span>Tools</span></a>
@@ -87,7 +91,7 @@
       <div id="sheet-body" class="sheet-body">
 
     <section id="welcome" class="welcome sheet-grab">
-      <h2>See what's near any house</h2>
+      <h1>See what's near any house</h1>
       <p>Type an address in Canada or the US to see schools, groceries, transit, parks and more around it, with drive times.</p>
       <div class="examples" id="examples"><span>Try</span></div>
     </section>
