@@ -193,9 +193,11 @@ const PlaceData = (() => {
     const keys = [compact(s.brand), compact(String(s.name || "").split(/\s+/)[0])].filter((k) => k.length >= 2);
     const brandWords = String(s.brand || "").split("-").filter((w) => w.length >= 3 && !GENERIC.has(w));
     // ...or the entry's whole name is in the store's ("Your Independent Grocer" for
-    // "Belfiore's Your Independent Grocer Kitchener").
+    // "Belfiore's Your Independent Grocer Kitchener"), or all its words are ("I.D.A." for
+    // "Town Care IDA Pharmacy", from a list of several banners under one brand id).
+    const own = nameWords(s.name), words = placeWords(p.name);
     return keys.some((k) => pc.startsWith(k)) || (pc.length >= 6 && compact(s.name).includes(pc)) ||
-      placeWords(p.name).some((w) => brandWords.includes(w));
+      words.some((w) => brandWords.includes(w)) || (words.length > 0 && words.every((w) => own.includes(w)));
   }
 
   // Two names for one place: a shared distinctive word ("Mister Pharmacist Pharmacy" and
