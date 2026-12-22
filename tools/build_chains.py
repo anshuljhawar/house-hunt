@@ -89,11 +89,42 @@ BRANDS = {
     "kroger": ("kroger_us", SUPERMARKET),
     "kroger-pharmacy": ("kroger_us", lambda p: p.get("amenity") == "pharmacy" and p.get("brand") != "The Little Clinic"),
     "kroger-fuel": ("kroger_us", FUEL),
+    # Independent pharmacies under McKesson's banners (I.D.A., Guardian, Remedy'sRx, Uniprix) and PharmaChoice.
+    "mckesson-pharmacy": ("mckesson_ca", lambda p: p.get("amenity") == "pharmacy"),
+    "pharmachoice": ("pharma_choice_ca", lambda p: p.get("amenity") == "pharmacy"),
+    # Gas: Circle K and Couche-Tard stores that sell fuel; 7-Eleven's pumps (Speedway's are in its own
+    # list); QuikTrip, whose stores all have pumps.
+    "circle-k": ("circle_k", lambda p: p.get("shop") == "convenience" and "yes" in (p.get("fuel:gasoline"), p.get("fuel:diesel"))),
+    "seven-eleven": ("seven_eleven_ca_us", lambda p: p.get("amenity") == "fuel" and p.get("brand") != "Speedway"),
+    "quiktrip": ("quiktrip_us", lambda p: p.get("shop") == "convenience"),
 }
 # A store's name where the list has none or shouts it ("BELLE COTE PO").
 NAME = {"usps-post-office": lambda p: f"{(p.get('addr:city') or '').title()} Post Office".strip(),
         "canada-post": lambda p: canada_post_name(p.get("name") or ""),
+        "mckesson-pharmacy": lambda p: mckesson_name(p), "seven-eleven": lambda p: p.get("brand") or "7-Eleven",
         "kroger": lambda p: kroger_name(p), "kroger-pharmacy": lambda p: f"{kroger_banner(p)} Pharmacy", "kroger-fuel": lambda p: f"{kroger_banner(p)} Fuel Center"}
+
+
+def mckesson_name(p):
+    """Uniprix lists its owners ("K. Lavallée, F. Dupuis et P. Bergeron"): "Uniprix Anjou". The others
+    have a store name, shouted in some ("HERITAGE IDA PHARMACY" -> "Heritage IDA Pharmacy")."""
+    name, brand = (p.get("name") or "").strip(), p.get("brand") or ""
+    if brand == "Uniprix" or not name:
+        return f"{brand} {p.get('addr:city') or ''}".strip()
+    if name.isupper():
+        name = re.sub(r"\b(Ida|Iii|Ii)\b", lambda m: m.group(1).upper(), name.title())
+    return name
+
+
+def pair_fuel(features):
+    """A list's pumps can be entries apart from its stores ("45408" beside "45408_SHOP") with no
+    name or brand: they get the store's brand."""
+    shops = {str(p.get("ref")).rsplit("_", 1)[0]: p.get("brand") for p in (f.get("properties") or {} for f in features)
+             if str(p.get("ref") or "").endswith("_SHOP") and p.get("brand")}
+    for f in features:
+        p = f.get("properties") or {}
+        if p.get("amenity") == "fuel" and not p.get("brand") and str(p.get("ref")) in shops:
+            p["brand"] = shops[str(p["ref"])]
 
 
 def kroger_banner(p):
@@ -133,6 +164,7 @@ MIN_STORES = {"walmart": 3500, "walmart-ca": 300, "costco": 700, "target": 1700,
               "shoprite": 200, "giant-eagle": 150, "jean-coutu": 300, "flo": 4000, "circuit-electrique": 1800, "electrify-america": 700, "electrify-canada": 30,
               "blink": 2500, "ionna": 100, "rivian": 200, "saq": 600, "total-wine": 200,
               "kroger": 2000, "kroger-pharmacy": 1800, "kroger-fuel": 1200,
+              "mckesson-pharmacy": 1400, "pharmachoice": 600, "circle-k": 4000, "seven-eleven": 3000, "quiktrip": 900,
               "home-depot": 1800, "home-depot-ca": 150, "menards": 300}
 # Brands the default categories need: too few of these stops the build.
 REQUIRED = {"walmart", "walmart-ca", "costco", "target", "trader-joes", "whole-foods", "no-frills", "fortinos"}
@@ -191,6 +223,7 @@ def main():
             except Exception as e:   # a missing list: a required brand stops the build below
                 print(f"  {spider}: {e}", file=sys.stderr)
                 files[spider] = {"features": []}
+            pair_fuel(files[spider]["features"])
         for f in files[spider]["features"]:
             p = f.get("properties") or {}
             g = f.get("geometry") or {}
