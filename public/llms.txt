@@ -1,49 +1,47 @@
 # househunt.pro
 
-> House Hunt is a free and open-source web tool for home buyers in Canada and the United States to view nearby schools, transit, groceries, parks, and drive times around any address.
+> House Hunt is a free and open-source web application for people purchasing a home in Canada or the United States to map nearby schools, transit, groceries, parks, and drive times around any address.
 
-Visitors can look up designated school zones and test-score ratings, compare side-by-side driving and public transit commutes, and review an interactive home-buying checklist.
+Visitors can check school zones and test ratings, compare side-by-side drive and public transit commute times, and explore neighbourhood home ages across Ontario.
 
-The site also maps GO train stations and displays the median age of homes across Ontario neighbourhoods using census data.
+The site also includes an interactive 23-point checklist covering neighbourhood factors, home inspection, paperwork, and finances.
 
 All tools are free to use without advertisements or initial registration.
 
-## Home
+## Address Lookup & House Hunting Tools
 
-Start a search for any address in Canada or the United States.
+The main address lookup app and all 7 free tools for checking neighbourhoods, commutes, transit stations, home ages, and buying checklists.
 
-- [Free house hunting tools for Canada and the US](https://househunt.pro/tools): Hub for all 7 free lookup tools, maps, and checklists for home buyers.
-- [What's near this address? Neighbourhood map](https://househunt.pro/tools/whats-nearby): Neighbourhood map showing nearby schools, grocery stores, transit, parks, malls, and places of worship sorted by drive time.
+- [househunt.pro](https://househunt.pro/)
+- [Free house hunting tools for Canada and the US](https://househunt.pro/tools): Hub listing all free tools for school ratings, commute times, transit maps, nearby amenities, and checklists.
+- [What's near this address? Neighbourhood map](https://househunt.pro/tools/whats-nearby): Map schools, grocery stores, transit, parks, malls, and places of worship near any Canadian or US address, sorted by drive time.
+- [Commute time calculator: drive and transit](https://househunt.pro/tools/commute-time): Compare side-by-side driving and public transit commute times from any house to work or school.
+- [House hunting checklist: 23 things to check](https://househunt.pro/tools/house-hunting-checklist): Printable and interactive checklist covering neighbourhood, home inspection, paperwork, and financial checks.
+- [GO train map: all GO stations, line by line](https://househunt.pro/tools/go-train-map): Interactive map of every GO and UP Express station from Union Station with nearby schools and shops.
+- [House age map: how old are Ontario's homes?](https://househunt.pro/tools/house-age-map): Census hexagon map showing the median year homes were built across Ontario neighbourhoods.
 
-## School Zones and Ratings
+## School Ratings & Catchment Tools
 
-Lookup tools among the site's 7 tools for checking school boundaries and provincial or state test scores by address.
+Dedicated tools from the 7-tool suite for checking designated school boundaries and provincial or state test results by address.
 
-- [School zone lookup: find a house's zoned schools](https://househunt.pro/tools/school-zone-lookup): Map of zoned elementary, middle, and high school boundaries and scores for an address.
-- [Ontario school rankings and ratings by address](https://househunt.pro/tools/school-ratings): Ontario EQAO school rankings by board on a map, alongside British Columbia, Alberta, and US school ratings.
+- [Ontario school rankings and ratings by address](https://househunt.pro/tools/school-ratings): Map EQAO results and school rankings by board in Ontario, alongside BC, Alberta, and US school ratings.
+- [School zone lookup: find a house's zoned schools](https://househunt.pro/tools/school-zone-lookup): Look up zoned elementary, middle, and high school boundaries and scores for a specific street address.
 
-## Commutes, Maps, and Checklists
+## Home Buying & School Guides
 
-Remaining tools in the 7-tool collection covering transit, travel times, census housing ages, and property checks.
+Part of the site's 8 home-buying guides, covering neighbourhood research checklists, school rankings, Toronto school catchments, and common GTA buying mistakes.
 
-- [Commute time calculator: drive and transit](https://househunt.pro/tools/commute-time): Side-by-side comparison of driving and public transit times from a house to work or school.
-- [GO train map: all GO stations, line by line](https://househunt.pro/tools/go-train-map): Interactive map of every GO and UP Express station by line, with nearby schools and shops.
-- [House age map: how old are Ontario's homes?](https://househunt.pro/tools/house-age-map): Hexagon map of median home construction years across Ontario neighbourhoods from the 2021 census.
-- [House hunting checklist: 23 things to check](https://househunt.pro/tools/house-hunting-checklist): Printable checklist covering neighbourhood factors, home inspection, paperwork, and finances.
-
-## Guides
-
-All 5 home-buying guides, covering amenity checklists, school zone verification, ranking comparisons, suburb comparisons, and common Toronto and GTA mistakes.
-
-- [House Hunting Guides](https://househunt.pro/guides): Index of all home-buying guides and neighbourhood comparisons.
-- [How to Check Nearby Amenities Before Buying](https://househunt.pro/guides/how-to-check-nearby-amenities-before-buying): Step-by-step checklist for verifying drive times, GO and TTC transit trips, school catchments, and errands.
+- [House Hunting Guides](https://househunt.pro/guides): Index of all 8 step-by-step guides and regional comparisons for home buyers.
+- [How to Check Nearby Amenities Before Buying](https://househunt.pro/guides/how-to-check-nearby-amenities-before-buying): Step-by-step checklist for verifying drive times, transit trips, school catchments, and errands before making an offer.
 - [Check TDSB and TCDSB School Zones by Address](https://househunt.pro/guides/check-tdsb-and-tcdsb-school-zones-by-address): How to verify Toronto public and Catholic school catchments, French Immersion splits, enrolment caps, and EQAO scores.
-- [Fraser Institute School Rankings vs EQAO Scores](https://househunt.pro/guides/fraser-institute-school-rankings-vs-eqao): Comparison of Fraser Institute Ontario school rankings and raw EQAO results.
-- [Markham vs. Richmond Hill: Schools & Commutes](https://househunt.pro/guides/markham-vs-richmond-hill-schools-and-commutes): Comparison of YRDSB and YCDSB school zones, GO train lines, Highway 404 drives, and housing age.
-- [7 Toronto & GTA Home Buying Mistakes to Avoid](https://househunt.pro/guides/7-toronto-and-gta-home-buying-mistakes-to-avoid): Guide to checking street-level school zones, TRCA flood lines, morning commutes, status certificates, and land transfer taxes.
+- [Fraser Institute School Rankings vs EQAO Scores](https://househunt.pro/guides/fraser-institute-school-rankings-vs-eqao): Comparison of Fraser Institute rankings and raw EQAO test results for evaluating Ontario schools.
+- [Free Online Tools for Ontario Home Buyers](https://househunt.pro/guides/free-online-tools-for-ontario-home-buyers): Comparison of free online tools for checking amenities, EQAO ratings, transit access, and driving distances in Ontario.
+- [7 Toronto & GTA Home Buying Mistakes to Avoid](https://househunt.pro/guides/7-toronto-and-gta-home-buying-mistakes-to-avoid): Guide to checking street-level school zones, TRCA flood lines, rush-hour commutes, status certificates, and land transfer taxes.
 
-## Optional
+## GTA Commute & Town Comparisons
 
-Main entry point.
+The remaining regional guides from the 8-part series, comparing Greater Toronto Area transit corridors and suburban municipalities.
 
-- [househunt.pro](https://househunt.pro/): Main address search map for schools, groceries, transit, and parks in Canada and the US.
+- [Best GO Train Commuter Towns Near Toronto](https://househunt.pro/guides/best-go-train-commuter-towns-near-toronto): Comparison of seven GTA commuter towns by rail schedules to Union Station, highway access, school zones, and home ages.
+- [GO Transit vs. TTC Subway: GTA Commute Guide](https://househunt.pro/guides/go-transit-vs-ttc-subway-gta-commute-guide): Comparison of GO rail and TTC subway corridors covering weekday travel times, One Fare costs, parking, and taxes.
+- [Markham vs. Richmond Hill: Schools & Commutes](https://househunt.pro/guides/markham-vs-richmond-hill-schools-and-commutes): Side-by-side comparison of York Region school zones, GO train lines, Highway 404 drives, housing age, and amenities.
